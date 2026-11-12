@@ -1,0 +1,655 @@
+# AutoJs6 JetBrains 插件路线图 (ROADMAP)
+
+`AutoJs6-JetBrains-Plugin` (Marketplace 名称 `AutoJs6`) 是 AutoJs6 的 JetBrains IDE 开发插件: 在 IDEA, WebStorm, PyCharm, Android Studio 等基于 IntelliJ 平台的 IDE 里连接设备, 运行与停止脚本, 查看日志, 保存文件与同步项目, 浏览与编辑设备文件. 目标是与 `AutoJs6-VSCode-Extension` 1.1.0 的全部功能对齐, 并补上几项 JetBrains 侧的增强.
+
+本文件是本仓库唯一的路线图, 覆盖插件 1.0.0 (全部非调试功能). 立项于 2026-11-13 (主题 `jetbrains`), 经四轮选择题 (Q1 - Q16) 定稿. 断点调试不在本文件: 它属于 3-Probe Debugger 路线图 (`D:/idea-projects/AutoJs6-Plugin-Three-Probe-Debugger/ROADMAP.md` 的 P9), 在本文件的 1.0.0 之上接入, 随插件 1.1.0 发布. 涉及三个仓库: 本仓库, 宿主 `AutoJs6` (握手与文案的配套修改), `AutoJs6-VSCode-Extension` (协议文档与握手字段).
+
+## 0. 当前结论
+
+- 状态: 立项完成, 尚未开工. 仓库只有本文件与 `.gitattributes`.
+- 调度: 看板 `D:/idea-projects/.claude/boards/jetbrains.md`, 调研笔记 `D:/idea-projects/.claude/boards/notes/jetbrains/` (brief.md 是选择题逐题结果, research-01 是 VSCode 扩展功能清单, research-02 是 JetBrains 平台现状). 调度由维护者在新会话 (桌面端已保存环境 dispatch) 输入 `/dispatch jetbrains` 启用.
+- 第一批建议: [P0.1 + P0.2 + P0.3 + P0.7] (仓库骨架, 本仓库唯一写者) 与 [P7.1 + P7.2 + P7.3] (宿主配套) 两张卡片并行, 见第 6.2 节.
+- 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答).
+- 不依赖 3-Probe: 1.0.0 的全部功能只需要已公开的宿主 6.8.0 (协议 v2); 宿主配套修改 (P7) 只改善显示与校验, 不是前置条件.
+
+## 1. 固定决策 (维护者拍板, 不再重问)
+
+来源列的 Qn 是本主题立项选择题编号 (逐题原文与选项见 `notes/jetbrains/brief.md`); "3-probe Qn" 指 3-Probe Debugger 立项时的选择题. 标 "非推荐项" 的是维护者有意选择的方案, 后续会话不要建议改回.
+
+| 编号 | 事项 | 决定 | 来源 |
+|---|---|---|---|
+| D1 | 归属与版本 | 本主题负责 JetBrains 插件 1.0.0 的全部非调试功能, 包括仓库骨架, 设备连接, 运行 / 停止 / 日志 (这三块原先划在 3-Probe 路线图的 P9, 现移到本主题). 1.0.0 不含调试, 只依赖已公开的宿主 6.8.0. 调试由 3-Probe 的 P9 在 1.0.0 之上接入, 随插件 1.1.0 发布 | Q1 |
+| D2 | 仓库与名称 | 仓库 `AutoJs6-JetBrains-Plugin`; Marketplace 名称 `AutoJs6` (上架规则不允许名称含 Plugin / IntelliJ / JetBrains 及其产品名, 上限 30 字符); 插件 id `io.github.supermonster003.autojs6.jetbrains` | Q4, 3-probe Q20 |
+| D3 | 支持的 IDE | 全部基于 IntelliJ 平台的 IDE. 只硬依赖平台模块 `com.intellij.modules.platform`; JavaScript 相关增强与调试 (LSP4IJ) 是可选依赖, IDE 里有才启用 | Q2 |
+| D4 | 最低 IDE 版本 | 2024.2 (since-build 242), 与 LSP4IJ 的下限一致. 不设 until-build; 每次发布对 242 至当时最新的全部大版本做兼容性校验 (立项时为 242 - 263 共 8 个) | Q3 |
+| D5 | 功能范围 | 对齐 VSCode 扩展 1.1.0 的全部功能 (12 组, 38 条命令, 22 个配置项, 见附录 A). 非推荐项 (3-Probe 立项时的推荐是只做调试 + 运行与日志) | 3-probe Q13 |
+| D6 | 界面布局 | 侧边工具窗口 `AutoJs6` (上: 设备, 下: 设备文件), 底部工具窗口 `AutoJs6 Log` (每台设备一个标签), 状态栏指示器 `AutoJs6: N` | Q5 |
+| D7 | 运行入口与快捷键 | 提供 `AutoJs6 Script` / `AutoJs6 Project` 运行配置 (工具栏运行按钮, 行号槽与右键菜单, 标准的 Shift+F10 运行与 Ctrl+F2 停止); 其余动作用两段式快捷键 Ctrl+Alt+6 接字母 (沿用 VSCode 扩展已有的 R / N / S / Q 并补齐); 默认不占用 F6 系列 (JetBrains 默认键位里是重构快捷键). 另附一套可在 Keymap 设置里切换的键位方案, 启用后 F6 系列与 VSCode 扩展完全一致. 非推荐项 (推荐是不附带键位方案) | Q6 |
+| D8 | 语言 | 界面文案英文 + 简体中文, 跟随 IDE 语言, 设置里可显式指定; README 十种语言, changelog 十种语言 (与 VSCode 扩展仓库一致) | Q7 |
+| D9 | 额外增强 | 四项都做: (a) 声明文件自动挂载 (带 JavaScript 支持的 IDE 里把 AutoJs6 的 d.ts 挂为 JS 库); (b) project.json 补全与校验 (JSON Schema); (c) 保存时自动同步 (可开关, 默认关); (d) 日志跳转与过滤 (按级别着色与过滤, 日志里的 文件:行号 可点击) | Q8 |
+| D10 | 宿主配套 | 宿主配套修改: 握手增加客户端身份字段 (类型, 版本, IDE 名称), 宿主按客户端类型显示与校验; 约 12 条写死 VSCode 的文案改为按客户端类型显示 (11 个语言目录); 管理器对话框显示 IDE; 随宿主当时的开发版本 (立项时 6.8.1). 插件对已发布的 6.8.0 以兼容方式握手 | Q9 |
+| D11 | adb | 插件不内置 adb. 探测不到时提供一键下载: 从 Google 官方地址下载 platform-tools 到插件数据目录 (Windows / macOS / Linux, 下载前显示许可提示并由用户确认). 非推荐项 (推荐是不内置也不下载, 只提示配置路径) | Q10 |
+| D12 | 发布渠道 | JetBrains Marketplace + GitHub Release (附签名的 zip, 可从磁盘安装). CI 在打 tag 时构建, 签名并发布 | Q11 |
+| D13 | 发布节奏 | 1.0.0 一次到位: 全部非调试功能与四项增强做完后发布; 开发期间只做本地构建与真机验证, 不发预览版 | Q12 |
+| D14 | 设备目录进项目视图 | VSCode 的 "浏览设备文件" 能把设备目录加为工作区文件夹, JetBrains 的项目视图只接受本地目录. 处理: 设备文件在工具窗口里浏览与编辑, 另提供 "下载目录到本地"; 外加一条评估 (P0.6): 试验在项目视图里加 "设备" 节点的可行性, 可行就做, 不可行在文档里写明差异, 结论由维护者拍板 (待决 Q32). 非推荐项 (推荐是不评估, 只用下载代替) | Q13 |
+| D15 | 多设备目标 | 工具栏有目标设备下拉框 (全部设备 / 某一台), 运行与保存都对下拉框选中的目标生效, 默认 "全部设备"; 另保留 "指定设备运行 / 保存到指定设备" 动作. 非推荐项 (推荐是固定为全部已连接设备) | Q14 |
+| D16 | 默认端口 | 与 VSCode 扩展相同: 监听 6347 (设备连入), 本机 HTTP 命令桥 10347; 连接设备的默认端口 7347. 端口被占用时提示并可在设置里改 | Q15 |
+| D17 | 声明文件来源 | 项目的 `node_modules` 里有 `@sm003/autojs6-dts` 时用它; 没有时用插件内置的压缩包 (约 3 MB); 设置里可检查并下载更新的版本 | Q16 |
+| D18 | 立项会话交付 | 立项会话 (local_16d18192) 只交付本文件, `git init` 与首次 docs 提交, 看板与批次 1 卡片草稿; 不启动调度, 不发任务卡片 | 任务说明 |
+
+## 2. 派生决策 (立项会话根据调研定的技术取舍, 子会话可在实施中提出修订并登记)
+
+| 编号 | 事项 | 决定 |
+|---|---|---|
+| T1 | 仓库结构 | Gradle 多模块. `protocol`: 纯 JVM 库, 不依赖 IntelliJ 平台, 只用 JDK 与 Gson (`compileOnly`, 运行时用平台自带的; 测试用独立依赖), 不用协程, 对外是回调与 `CompletableFuture`; 包 `io.github.supermonster003.autojs6.devprotocol`. `plugin`: IntelliJ 插件, 包 `io.github.supermonster003.autojs6.jetbrains`. 协议与同步算法都放 `protocol`, 这样单测不需要启动 IDE |
+| T2 | 构建 | IntelliJ Platform Gradle Plugin 2.x (建仓时的最新版, 立项时 2.20.1), Kotlin, JVM 21, Gradle Wrapper; since-build 242, 不设 until-build; 编译目标平台取 2024.2 (保证不误用新 API), Plugin Verifier 覆盖到最新 |
+| T3 | 依赖声明 | `plugin.xml` 硬依赖只有 `com.intellij.modules.platform`. 可选依赖各带独立配置文件: `JavaScript` (声明文件挂载, JS / TS 文件的行号槽), JSON 模块 (project.json Schema 与行号槽; 2024.2 里 JSON 在平台内, 2024.3 起是独立模块 `com.intellij.modules.json`, 两种情况都要生效), `com.redhat.devtools.lsp4ij` (留给 3-Probe 的 P9, 本主题不加) |
+| T4 | 服务划分 | 应用级服务: 设备管理 (连接表与事件), 监听 (6347), 已信任设备, HTTP 命令桥, 设置. 项目级服务: 同步清单, 目标设备选择, 工具窗口内容. IDE 进程内的所有项目窗口共享连接 (VSCode 多窗口抢端口的问题不存在); 动作作用于当前项目的当前文件或项目 |
+| T5 | 握手兼容 | hello 里 `extensionVersion` 固定报本插件实现的协议所对应的 VSCode 扩展版本 (立项时 `1.1.0`; 已发布的宿主要求该字段 >= 1.0.13), 自身身份放新字段 `client: "jetbrains"`, `clientVersion`, `ide`. 宿主新版本看到 `client` 后按类型校验与显示 (P7.1), 没有 `client` 的视为 VSCode 扩展. 草案见附录 B |
+| T6 | 协议规范 | `AutoJs6-VSCode-Extension/protocol.md` 是开发连接协议的唯一规范; 本仓库不另写协议文档, `docs/protocol-conformance.md` 只记录实现到的协议版本, features 与已知差异. 握手新字段由 P7.3 写进 protocol.md |
+| T7 | 最低宿主版本 | AutoJs6 6.8.0 (协议 v2). 更低版本握手时提示 "需要 AutoJs6 6.8.0 或更高" 并断开. VSCode 扩展对 6.7.0 的 v1 兼容路径 (无心跳, 无请求 / 响应) 不移植 |
+| T8 | 监听时机 | IDE 启动后 (第一个项目打开时) 开始监听 6347 与 HTTP 命令桥 10347, 与 VSCode 扩展在启动完成后激活对应; 两者各有设置开关. 端口被占用只发通知 (带 "打开设置" 动作), 不影响其他功能 |
+| T9 | 运行会话 | 运行配置执行 = 向目标设备发 `run` / `run_project`. 协议目前没有 "脚本结束" 的回报, 会话何时结束, Ctrl+F2 能否停止, 取决于 P0.5 的评估 (待决 Q31): 倾向由宿主新增脚本生命周期事件 (P7.4), 对 6.8.0 退化为 "命令发出即结束, 停止用 AutoJs6 动作". 日志统一显示在 `AutoJs6 Log` (D6), 不在 Run 工具窗口另开控制台 |
+| T10 | 脚本标识 | `run` / `stop` 的 `id` 用本地文件的绝对路径, 项目用项目目录路径 (与 VSCode 扩展一致, 这样两个编辑器对同一文件的运行可以互相停止) |
+| T11 | 远程文件的打开方式 | 两个候选: 本地临时副本 (下载到系统临时目录, 用本地文件系统打开, 保存时回传) 与自定义虚拟文件系统 (`com.intellij.virtualFileSystem` 扩展点, 标为 Internal). P0.4 做 spike 后定 (待决 Q30), 立项倾向前者 (不用内部 API) |
+| T12 | 同步清单 | 项目同步用的 "上次同步的文件与 md5" 存项目级状态 (工作区文件, 不进版本控制); 算法与 VSCode 扩展一致 (md5 比较, `deletedFiles`, `override`), 放在 `protocol` 模块 |
+| T13 | adb 下载 | 地址 `https://dl.google.com/android/repository/platform-tools-latest-<平台>.zip` (平台取 windows, darwin, linux), 解压到 IDE 系统目录下的 `autojs6/platform-tools`; 下载前对话框显示来源与 Android SDK 许可提示; 不自动更新, 设置里可重新下载或删除. 探测顺序: 设置里的路径, PATH, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, IDE 配置的 Android SDK (有 Android 插件时), 常见安装目录, 已下载的副本 |
+| T14 | 第三方库 | 二维码用 ZXing core (约 0.5 MB), mDNS 用 JmDNS (约 0.3 MB, 每个 IPv4 接口一个实例, 与扩展 "逐接口浏览" 对应), zip 与 md5 用 JDK. 不用 JCEF |
+| T15 | 持久化 | 应用级 `PersistentStateComponent`: 设置, 已信任设备, 连接历史, 上次连接, 二维码尺寸. 配对令牌只在内存里 (10 分钟, 一次性) |
+| T16 | 国际化 | `messages/AutoJs6Bundle.properties` (英文) 与 `_zh_CN`; `plugin.xml` 里的动作与配置文案走 bundle 键. 语言设置 `auto` / `en` / `zh-cn`: 非 `auto` 时界面文案按指定语言加载 (动作标题仍跟随 IDE 语言, 与扩展 `autojs6.language` 的语义一致) |
+| T17 | HTTP 命令桥 | JDK 自带的 `com.sun.net.httpserver` 监听 `127.0.0.1:10347`, URL 与 `cmd` 取值与 VSCode 扩展一致 (16 个), 给 VSCode 写的外部脚本不用改. `path` 指向的文件按路径直接处理, 不要求在已打开的项目里 |
+| T18 | 声明文件挂载 | 只在 JavaScript 可选依赖生效时启用, 只对 AutoJs6 项目生效 (目录里有 AutoJs6 的 `project.json`, 或用户在设置里对该项目开启). 内置压缩包在构建时取当时的 npm 版本, 首次使用时解压到 IDE 系统目录; 更新检查走 npm registry, 由用户触发 |
+| T19 | project.json Schema | 依据文档站 `AutoJs6-Documentation/api/projectConfig.md` 编写, 字段说明英文与简体中文各一份 (按界面语言选用). 文档页更新时 Schema 同步更新 |
+| T20 | 保存时自动同步 | 默认关. 开启后监听文档保存, 去抖 500 ms: 属于 AutoJs6 项目的文件做增量 "保存项目", 其余脚本文件做 "保存到设备"; 只对已连接的目标设备; 失败只发一次通知 |
+| T21 | 日志增强 | 按宿主日志行的级别前缀着色并提供级别过滤; 超链接过滤器把日志里的 文件:行号 映射回本地文件 (依据最近运行的文件表与项目同步根), 映射不到时不加链接 |
+| T22 | 键位 | 默认键位只加两段式快捷键 (附录 C). VSCode 键位方案做成捆绑的键位方案 (Windows / Linux 一份, macOS 一份, 父方案是各自的默认方案), 只覆盖附录 C 列出的 7 个键 |
+| T23 | 项目模板 | 与 VSCode 扩展 `assets/template` 相同 (main.js, modules, package.json, project.json, tsconfig.json), 复制进本仓库资源并记录来源提交; 之后两边模板改动要同步 |
+| T24 | 图标 | 插件图标与工具窗口图标用 AutoJs6 标志 (VSCode 扩展 `assets/icons/autojs6.svg` 为底), 按 JetBrains 规范出 40x40 插件图标 (亮 / 暗) 与单色工具窗口图标 (经典界面 13x13, 新界面 20x20); 动作图标优先用平台自带图标 |
+| T25 | 测试 | `protocol`: JUnit 5 + 进程内的假设备端 (服务端模式与客户端模式都能扮演, 可脚本化延迟, 丢心跳, 拒绝握手), 对照 VSCode 扩展 `src/test/*.test.ts` 的用例. `plugin`: 平台测试 (设置, 动作可用性, 运行配置, 路径映射). 真机集成测试用环境变量门控 (`AUTOJS6_TEST_DEVICE=<序列号>`, 经 ADB 转发), 不进 CI. 界面目检属 E4 |
+| T26 | CI | GitHub Actions: `build.yml` (ubuntu 与 windows: 构建, 单测, Plugin Verifier 对 242 与最新正式版), `release.yml` (tag 触发: 全矩阵校验, 签名, 发布, GitHub Release), `markdown.yml` (生成文件一致性). GitHub 仓库建好之前只能本地跑 |
+| T27 | changelog 与 README | 沿用 VSCode 扩展仓库的做法: `.changelog/lang_*.json` 十种语言 + `.python/generate_markdown.py` 生成 README 十语言与各语言 CHANGELOG; `plugin.xml` 的 change-notes 由英文 changelog 生成. 文案规范按 `COMMON_AGENTS.md` (ASCII 标点) |
+| T28 | 许可证 | GPL-3.0, 与 VSCode 扩展一致 (项目模板与同步算法移植自该扩展) |
+| T29 | 隐私与网络 | 不做遥测. 网络访问只有: 设备连接, 局域网 mDNS, 用户确认后的下载 (adb, 声明文件更新). 写进 README 与 Marketplace 描述 |
+| T30 | 并行开发的文件边界 | `plugin` 模块按功能分包 (`connection`, `run`, `log`, `project`, `remotefs`, `extras`), `plugin.xml` 用 `xi:include` 按功能拆成多个配置文件, bundle 文件按功能前缀分段. 同一时刻最多两个子会话写本仓库, 各自只提交自己的文件与自己的 hunk |
+| T31 | 与 3-Probe 的接口 | `protocol` 模块的请求 / 响应通道与 features 协商对调试开放 (3-Probe 的 `dap` feature, `debug.info`, `debug.start` 由其 P9 添加); 设备选择服务与连接事件是 P9 的接入点; P8.6 写一份接入说明 |
+| T32 | 发布门 | 1.0.0 在附录 A 的对齐表全部验证后发布; 推送, 建仓, 上架都要维护者逐次指示. 首次上架必须由维护者在 Marketplace 网站手动上传 |
+| T33 | 多语言 | 界面文案两种语言同时写全; README 与 changelog 十种语言一次写全并翻译; 宿主条目的 strings 写 11 个 values 目录, changelog 写 10 种语言 (`.claude/rules/all-languages.md`) |
+| T34 | 版本对应 | 附录 A 的对齐基线是 VSCode 扩展 1.1.0 (提交 3b5fb29). 扩展之后的新功能 (例如 1.2.0 的调试) 不自动进入本路线图, 由各自的主题安排 |
+
+## 3. 目标与范围
+
+目标:
+
+- JetBrains IDE 用户不用切到 VSCode 就能完成 AutoJs6 的日常开发: 连接, 运行, 看日志, 保存, 同步项目, 管理设备文件.
+- 行为与 VSCode 扩展一致 (同一套协议, 同样的端口, 同样的项目模板与同步语义), 两个编辑器可以混用.
+- 贴合 JetBrains 的习惯: 运行配置, 工具窗口, 设置页, 键位方案.
+
+非目标:
+
+- 断点调试 (3-Probe 的 P9, 插件 1.1.0).
+- 语言支持 (语法, 补全引擎, 检查): 由 IDE 自带的 JavaScript 支持承担, 本插件只挂声明文件 (D9).
+- 设备投屏, 布局检查器, 打包应用: 不在本路线图.
+- 对 AutoJs6 6.8.0 以下版本的兼容 (T7).
+
+现状 (调研结论, 细节见 `notes/jetbrains/research-01` 与 `research-02`):
+
+- VSCode 扩展 1.1.0: `src/*.ts` 约 5000 行, 38 条命令, 22 个配置项, 两个视图; 协议 v2 (握手, 心跳, bye, 重连, 请求 / 响应, 分块, 配对, mDNS, 二维码).
+- 宿主只认 VSCode: 客户端模式握手要求 `extensionVersion >= 1.0.13` (`version.properties` 的 `VSCODE_EXT_REQUIRED_VERSION`), 约 12 条界面文案写死 VSCode.
+- JetBrains 平台: 自定义虚拟文件系统的扩展点标为 Internal; 项目视图只接受本地目录; F6 系列是内置重构快捷键; IDEA 2026.1 起免费层带 JS / TS 核心支持, Android Studio 没有 JavaScript 插件.
+- 本仓库尚不存在任何代码.
+
+## 4. 身份表
+
+| 项 | 值 |
+|---|---|
+| 仓库目录 | `D:/idea-projects/AutoJs6-JetBrains-Plugin` |
+| GitHub 仓库 | `SuperMonster003/AutoJs6-JetBrains-Plugin` (维护者待建) |
+| Marketplace 名称 / 厂商 | `AutoJs6` / `SuperMonster003` |
+| 插件 id | `io.github.supermonster003.autojs6.jetbrains` |
+| Gradle 根项目名 / 模块 | `autojs6-jetbrains-plugin` / `protocol`, `plugin` |
+| 包名 | `io.github.supermonster003.autojs6.devprotocol` (protocol), `io.github.supermonster003.autojs6.jetbrains` (plugin) |
+| 版本 | `1.0.0` |
+| since-build / JVM | 242 (2024.2) / 21 |
+| 发布产物 | `autojs6-jetbrains-plugin-<版本>.zip` (签名) |
+| 工具窗口 | `AutoJs6` (侧边), `AutoJs6 Log` (底部) |
+| 设置入口 | Settings > Tools > AutoJs6 |
+| 运行配置类型 | `AutoJs6 Script`, `AutoJs6 Project` |
+| 端口 | 监听 6347, HTTP 命令桥 10347, 设备默认端口 7347 (D16) |
+| 握手 | `extensionVersion: "1.1.0"`, `client: "jetbrains"`, `clientVersion: <插件版本>` (T5) |
+| 最低宿主 | AutoJs6 6.8.0 (T7) |
+| 界面语言 / 文档语言 | en, zh-CN / README 与 changelog 十种 (D8) |
+| 许可证 | GPL-3.0 (T28) |
+| 对齐基线 | `AutoJs6-VSCode-Extension` 1.1.0 (提交 3b5fb29) |
+
+规范: 标点与提交身份按 `D:/idea-projects/COMMON_AGENTS.md` (ASCII 标点; 提交用仓库级 `SuperMonster003` 的 noreply 身份, 不加 attribution 行); 多语言按 `.claude/rules/all-languages.md`. 本仓库不是 AutoJs6 宿主插件 (不是 APK), `AUTOJS6_PLUGIN_NEW_REPO_AGENTS.md` 不适用.
+
+## 5. 架构
+
+```text
+电脑 (IDE 进程)                                              手机
++----------------------------------------------------+        +---------------------------+
+| plugin 模块 (IntelliJ 平台)                        |        | AutoJs6 宿主 6.8.0+       |
+|  工具窗口 AutoJs6: 设备树, 设备文件树              |        |  pluginclient             |
+|  工具窗口 AutoJs6 Log: 每设备一个控制台            |  6347  |   客户端模式: 连到 IDE    |
+|  运行配置, 动作, 设备下拉框, 状态栏, 设置          | <------+                           |
+|  HTTP 命令桥 127.0.0.1:10347                       |  7347  |   服务端模式: 监听 7347   |
+|  (可选) JavaScript: 声明文件库; JSON: Schema       | ------>+   mDNS _autojs6._tcp      |
++--------------------------+-------------------------+  ADB   |                           |
+| protocol 模块 (纯 JVM)   |                         | 转发   |  握手身份字段, 文案 (P7)  |
+|  帧, 握手, 心跳, bye, 重连, 请求 / 响应, 分块      |        +---------------------------+
+|  v1 命令, 项目 zip 与同步清单, 拉取比较, 配对令牌  |
+|  ADB 封装, mDNS 浏览                               |
++----------------------------------------------------+
+```
+
+- `protocol` 不认识 IDE: 它向上提供设备连接对象 (事件: 日志, 状态, 断开原因) 与类型化的命令 / 请求接口; `plugin` 把它们接到工具窗口, 动作与运行配置上.
+- 四种连接方式: 设备连入 IDE (局域网, 二维码), IDE 连设备 (局域网含 mDNS 发现, ADB 转发).
+- 调试 (3-Probe 的 P9) 以后在 `plugin` 里新增一个可选依赖配置, 复用 `protocol` 的请求通道与这里的设备选择.
+
+## 6. 阶段
+
+### 6.1 总览
+
+| 阶段 | 内容 | 仓库 | 条目数 | 状态 |
+|---|---|---|---|---|
+| P0 | 骨架与评估: 仓库骨架, CI, changelog 与 README 生成器, 三个 spike (远程文件打开方式, 运行会话, 设备目录进项目视图), 图标 | 本仓库 | 7 | 未开始 |
+| P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 未开始 |
+| P2 | 设备连接与管理界面 | 本仓库 | 9 | 未开始 |
+| P3 | 运行, 停止, 日志, 保存 | 本仓库 | 6 | 未开始 |
+| P4 | 项目: 新建, 运行, 同步, 拉取, 保存时自动同步 | 本仓库 | 6 | 未开始 |
+| P5 | 远程文件 | 本仓库 | 7 | 未开始 |
+| P6 | 增强与周边: HTTP 命令桥, 快捷键与键位方案, 声明文件, Schema, 杂项, 国际化收尾 | 本仓库 | 7 | 未开始 |
+| P7 | 宿主配套: 握手身份字段, 文案通用化, 协议文档, 脚本生命周期事件 | 宿主, VSCode 扩展 | 4 | 未开始 |
+| P8 | 验证, 文档, 发布 1.0.0 | 全部 | 6 | 未开始 |
+
+合计 59 条. 每条开头的圆括号标注仓库 (插件 = 本仓库); 验收标准写在条目末尾; "设备" 指 `COMMON_AGENTS.md` > 可用测试设备里装有 AutoJs6 6.8.0 或更高版本的机器.
+
+### 6.2 依赖与批次建议
+
+- P0.1 (骨架) 最先; P0.2, P0.3, P0.7 紧跟其后, 建议同一个子会话. P0.4 - P0.6 三个 spike 在隔离副本 (`E:/.cache/<子会话名>`) 里做, 只产出笔记, 不提交产品代码.
+- P1 只依赖 P0.1. P2 依赖 P1; P3 依赖 P2.1 / P2.9 与 Q31 的结论; P4 依赖 P1.7 与 P3.1; P5 依赖 P1.7, P2.8 与 Q30 的结论; P6 各条依赖 P2.1 / P2.2, 彼此独立; P8 在最后.
+- P7 (宿主) 与本仓库的代码互不依赖 (握手字段名已在附录 B 定下), 可以随时并行; 宿主工作区同一时刻只放一个写宿主的子会话, 与其他主题的宿主子会话由各自的调度会话错开. P7.3 要改 VSCode 扩展仓库, 与 3-Probe 的 P5 (同一仓库) 错开. P7.4 取决于 Q31.
+- 本仓库同一时刻最多两个子会话 (T30): 例如 P3 与 P5, 或 P4 与 P6.
+- 建议批次: 批次 1 = [P0.1 + P0.2 + P0.3 + P0.7] + [P7.1 + P7.2 + P7.3]; 批次 2 = [P1.1 - P1.7] + [P0.4 + P0.5 + P0.6]; 批次 3 = [P2.1 - P2.9]; 批次 4 = [P3] + [P5]; 批次 5 = [P4] + [P6]; 批次 6 = [P8], P7.4 按 Q31 的结论插入.
+
+## P0 骨架与评估
+
+状态: 未开始. 设备: P0.4 - P0.6 的 spike 需要一台真机 (任意, 装有 AutoJs6 6.8.0+). 先读 `notes/jetbrains/research-02`.
+
+### P0.1 仓库骨架 (T1, T2, T3)
+
+- [ ] (插件) Gradle Wrapper 与多模块 (`protocol`, `plugin`), IntelliJ Platform Gradle Plugin 2.x, Kotlin, JVM 21; `plugin.xml`: id, 名称 `AutoJs6`, 厂商, 描述占位, 硬依赖 `com.intellij.modules.platform`, since-build 242, 不设 until-build, 按功能拆分的 `xi:include` 配置文件骨架 (T30).
+- [ ] (插件) `.gitignore`, `LICENSE` (GPL-3.0), 仓库 `AGENTS.md` (构建与测试命令, 标点与多语言规则, 提交身份, 文件边界, 本路线图的维护方式), 构建脚本断言 `protocol` 模块不依赖 IntelliJ 平台.
+- 验收: `gradlew build`, `:plugin:buildPlugin`, `:plugin:verifyPluginProjectConfiguration` 通过; 产物 zip 能在本机某个 IDE 里从磁盘安装并在插件列表里显示 (E4, 维护者确认或由子会话在沙箱 IDE 日志里确认已加载).
+
+### P0.2 CI 与兼容性校验 (T26, D4)
+
+- [ ] (插件) `.github/workflows/build.yml` (ubuntu 与 windows: 构建, 单测, Plugin Verifier 对 2024.2 与最新正式版), `markdown.yml`; Plugin Verifier 的 IDE 列表配置成 "日常两端, 发布前全矩阵" 两档.
+- 验收: 本地 `verifyPlugin` 对 242 与最新正式版无 compatibility problems; 工作流文件就绪 (GitHub 仓库未建时不能实际运行, 在汇报里写明).
+
+### P0.3 changelog 与 README 生成器 (T27, D8)
+
+- [ ] (插件) `.changelog/lang_*.json` 十种语言 (首个条目 1.0.0, 内容随功能阶段补充), `.python/generate_markdown.py` 与检查脚本 (移植自 VSCode 扩展仓库), README 十语言骨架 (安装, 功能, 使用, 动作与快捷键, 设置, 与 VSCode 扩展的差异, 更新日志), 由英文 changelog 生成 `plugin.xml` 的 change-notes.
+- 验收: 生成脚本的检查模式通过; 十种语言文件齐全, ASCII 标点.
+
+### P0.4 spike: 远程文件的打开与保存 (T11)
+
+- [ ] (插件, 隔离副本, 不提交产品代码) 两个最小原型: (a) 本地临时副本 + 保存回传; (b) 自定义虚拟文件系统. 比较: Plugin Verifier 的内部 API 报告, 语言功能是否可用 (高亮, 补全), 保存失败与设备断开时的表现, 外部改动检测, 多设备同名文件, 大文件.
+- 产出: `notes/jetbrains/spike-remote-file.md`. 验收: 给出推荐方案与数据, 登记待决 Q30 (按推荐项先行).
+
+### P0.5 spike: 运行会话 (T9)
+
+- [ ] (插件, 隔离副本) 评估运行配置的执行形态: (a) 宿主新增脚本生命周期事件, 会话持续到脚本结束, 停止按钮与 Ctrl+F2 可停 (对 6.8.0 退化为命令发出即结束); (b) 命令发出即结束, 停止只用 AutoJs6 动作. 同时确认 "日志只在 AutoJs6 Log 显示, Run 工具窗口不另开控制台" 的做法 (隐藏的运行内容, 或把设备日志标签登记为运行内容).
+- 产出: `notes/jetbrains/spike-run-session.md`, 含宿主事件的帧格式草案 (供 P7.4). 验收: 登记待决 Q31, 由维护者拍板 (决定 P7.4 做不做).
+
+### P0.6 spike: 设备目录进项目视图 (D14)
+
+- [ ] (插件, 隔离副本) 试验在项目视图里追加 "AutoJs6 设备" 节点 (树结构提供者或非本地根), 评估: 是否要用内部 API, 与 P0.4 结论的关系, 搜索 / 索引 / 版本控制对该节点的影响.
+- 产出: `notes/jetbrains/spike-project-view-node.md`. 验收: 给出 "可行 (做法与约 2 条的条目) / 不可行 (原因)" 的结论, 登记待决 Q32 请维护者拍板.
+
+### P0.7 图标 (T24)
+
+- [ ] (插件) `pluginIcon.svg` / `pluginIcon_dark.svg` (40x40), 工具窗口图标 (经典界面 13x13 与新界面 20x20, 亮 / 暗), 设备状态与文件类型用到的自定义图标; 其余用平台自带图标.
+- 验收: 尺寸与命名符合 JetBrains 图标规范 (脚本断言); 亮暗主题截图由维护者目检 (E4).
+
+## P1 协议核心 (`protocol` 模块)
+
+状态: 未开始. 不需要设备 (全部对着假设备端). 先读 `notes/jetbrains/research-01` 的 "协议面" 与 `AutoJs6-VSCode-Extension/protocol.md`; 行为以扩展的 `src/protocol.ts`, `src/device.ts`, `src/sync.ts`, `src/pullCore.ts` 为准.
+
+### P1.1 帧与消息模型
+
+- [ ] (插件) 8 字节帧头 (int32BE 长度 + int32BE 类型), JSON 帧与 BYTES 帧, 单帧上限 64 MB, 类型非法或超限视为失步并断开; 消息模型 (hello, command, bytes_command, log, ping, pong, bye, request, response).
+- 验收: 单测覆盖粘包, 拆包, 超限, 非法类型, 非 UTF-8 载荷.
+
+### P1.2 假设备端 (测试夹具, T25)
+
+- [ ] (插件) 进程内的假 AutoJs6: 可扮演服务端模式 (监听) 与客户端模式 (主动连入), 行为可脚本化 (握手延迟, 丢心跳, 拒绝握手, 不发 bye 直接断开, 回报指定 features), 内存文件系统实现 `fs.*`.
+- 验收: 夹具自身有单测; 之后各条的单测都用它.
+
+### P1.3 握手与版本 (T5, T7)
+
+- [ ] (插件) 等设备先发 hello, 回 hello (`extensionVersion` 兼容值, `protocolVersion`, `features`, `name`, `platform`, `client`, `clientVersion`, `ide`); 握手超时; 最低宿主版本检查 (6.8.0, 版本号取已发布的 6.8.0 的 versionCode); features 协商; `errorMessage` 与 `pending` (配对用的两段式 hello, 界面在 P2.7).
+- 验收: 单测覆盖正常握手, 超时, 版本过低, 设备带 `qr_token`, pending 后允许与拒绝.
+
+### P1.4 心跳与断开语义
+
+- [ ] (插件) ping / pong (间隔与超时可配, 任何入站消息都算存活), `bye` 四种原因 (user, shutdown, restart, replaced) 的发送与处理, 区分意外断开与对方有意关闭.
+- 验收: 单测覆盖心跳超时判定断开, 收到 `bye(user)` 后不重连, 同一目标的新连接替换旧连接.
+
+### P1.5 两个方向的连接
+
+- [ ] (插件) 主动连接 (IP, 域名, 自定义端口, IPv6, 连接超时, keepAlive) 与监听 (接受设备连入, 端口占用返回类型化错误); 连接对象的生命周期与事件 (状态, 日志行, 断开原因).
+- 验收: 单测两个方向各走通一次完整会话; 端口占用不抛未处理异常.
+
+### P1.6 自动重连与恢复
+
+- [ ] (插件) 主动连接意外断开后的重连: 指数退避 (1 s 起, 上限可配), 时间窗与最大次数, 立即重试, 取消; 显式断开后不重连; "上次连接" 的记录接口 (持久化由 `plugin` 实现).
+- 验收: 单测覆盖退避序列, 窗口结束后停止并回报一次, 取消, 显式断开不重连.
+
+### P1.7 命令, 请求与同步算法
+
+- [ ] (插件) v1 命令 (`run`, `stop`, `rerun`, `stopAll`, `save`, 带 `path` 的相对路径), 项目 zip + `bytes_command` (`run_project`, `save_project`, `override`, `deletedFiles`); 请求 / 响应 (id 分配, 30 s / 120 s 超时, 错误短语映射为类型化异常), `sys.info`, `fs.*`, `script.run` 的类型化接口; 分块读写 (1 MiB, 进度回调, 可取消).
+- [ ] (插件) 同步清单与比较 (全量, 增量, 删除, 重置), 拉取比较 (`fs.list` 带 hash, 新增 / 修改 / 仅本地, 无 md5 时按内容比较), `project.json` 的 ignore 规则.
+- 验收: 单测对照扩展的 sync / pull / remoteFs 用例; 3 MiB 文件分块上传下载后 md5 一致.
+
+## P2 设备连接与管理界面
+
+状态: 未开始. 设备: 真机一台 (四种连接方式都要走), 有条件时再加一台验证多设备. 依赖 P1.
+
+### P2.1 应用级服务 (T4, T8)
+
+- [ ] (插件) 设备管理服务 (连接表, 事件主题), 监听服务 (启动后监听 6347, 端口占用时通知并带 "打开设置" 动作), 随 IDE 退出发送 `bye(shutdown)` 并释放; 多个项目窗口共享.
+- 验收: 平台测试覆盖服务生命周期; 关闭 IDE 后设备端显示对方正常关闭 (E3).
+
+### P2.2 设置页与持久化 (T15, 附录 D)
+
+- [ ] (插件) Settings > Tools > AutoJs6: 附录 D 的全部设置项 (与 VSCode 扩展的 22 项一一对应, 另加本插件新增的几项), 应用级持久化; 修改端口后重启监听; 语言设置 (T16).
+- 验收: 平台测试覆盖读写与默认值; 设置项与附录 D 一致 (脚本核对).
+
+### P2.3 连接入口
+
+- [ ] (插件) "建立设备连接" 弹窗: 服务端模式 (局域网: 显示本机 IP, 过滤虚拟网卡, 默认网关接口优先; 二维码), 客户端模式 (局域网: 输入 IP / 域名 / 端口, 含发现的设备; ADB), 历史记录与清理; 断开全部, 断开指定设备, 重新连接上次的设备, 停止自动重连; IDE 启动时恢复上次由插件主动建立的连接.
+- 验收: 真机上四种方式各连接成功一次 (E3); 显式断开后重启 IDE 不恢复.
+
+### P2.4 ADB (D11, T13)
+
+- [ ] (插件) adb 探测 (顺序见 T13), `adb devices -l` 解析 (三个平台的换行), `forward` 随机端口与断开时 `forward --remove`; 探测不到时的一键下载 (许可确认, 进度, 解压, 校验 zip 完整), 设置里可重新下载与删除.
+- 验收: 单测覆盖输出解析; 真机 ADB 连接 (E3); 在没有 adb 的环境变量下走通下载并连接 (E3, Windows).
+
+### P2.5 局域网发现 (T14)
+
+- [ ] (插件) JmDNS 逐接口浏览 `_autojs6._tcp`, 解析 TXT (`v`, `p`, `n`, `id`), 列入连接列表 ("发现" 前缀), 设置开关.
+- 验收: 真机开启服务端模式与局域网发现后出现在列表并能连接 (E3).
+
+### P2.6 二维码 (T14)
+
+- [ ] (插件) 二维码对话框: 内容 `autojs6://connect?host=..&port=..&name=..&alt=..&v=2&token=..`, 切换网络接口, 调整大小并记住, 可复制的文本, 一次性令牌 (10 分钟, 刷新时更新).
+- 验收: 单测覆盖内容生成与令牌的有效期和一次性; 真机扫码后自动连接并被信任 (E3 + 维护者扫码).
+
+### P2.7 配对
+
+- [ ] (插件) 未知设备 (设备连入) 的确认: 允许并记住 / 仅本次允许 / 拒绝, 90 s 无响应视为拒绝, 期间发 `pending` hello; 已信任设备列表与管理对话框; "确认未知设备" 设置关闭时跳过询问.
+- 验收: 真机上三种选择各走一次 (E3 + 维护者在手机与 IDE 上操作); 移除信任后再次询问.
+
+### P2.8 设备树与状态栏 (D6)
+
+- [ ] (插件) 侧边工具窗口 `AutoJs6` 的 "设备" 区: 设备名, 连接方式, 应用与协议版本, 状态 (已连接 / 重连中); 右键与双击: 显示日志, 运行, 保存, 浏览文件, 断开; 没有设备时的引导 (连接按钮, 二维码按钮, 一句说明). 状态栏部件 `AutoJs6: N` (点击列出设备与操作, 重连中显示次数).
+- 验收: 平台测试覆盖模型; 界面由维护者目检 (E4).
+
+### P2.9 目标设备下拉框 (D15)
+
+- [ ] (插件) 主工具栏的目标设备下拉框: "全部设备" 与各已连接设备; 选择按项目记住; 没有设备时显示 "连接设备..." 并打开连接弹窗; 选中的设备断开后回到 "全部设备".
+- 验收: 平台测试覆盖选择逻辑; 两台设备时运行只发到选中的那台 (E3, 可用假设备端 + 一台真机).
+
+## P3 运行, 停止, 日志, 保存
+
+状态: 未开始. 设备: 真机一台. 依赖 P2.1, P2.9; P3.3 依赖 Q31 的结论.
+
+### P3.1 动作
+
+- [ ] (插件) 运行脚本, 指定设备运行, 重新运行, 停止当前脚本, 停止所有脚本, 保存到设备 (目标随下拉框), 保存到指定设备; 入口: 编辑器右键, 项目视图右键, 工具栏, Tools > AutoJs6 菜单; 编辑器里未保存的内容以编辑器文本为准; 不按扩展名过滤 (宿主按文件名选择引擎: js, ts, lua, node.js, bun.js, quickjs.js, py); `save` 带相对项目根的路径 (设置可关).
+- 验收: 平台测试覆盖动作可用性与发送的命令内容; 真机上各动作生效 (E3).
+
+### P3.2 运行配置 (D7)
+
+- [ ] (插件) 配置类型 `AutoJs6 Script` 与 `AutoJs6 Project`; 编辑界面 (文件或项目目录, 目标设备: 跟随下拉框 / 指定设备 / 每次询问); 从文件与 `project.json` 自动生成配置; 行号槽运行图标 (JS / TS 文件与 project.json, 在对应的可选依赖生效时).
+- 验收: 平台测试覆盖配置的保存恢复与自动生成; Shift+F10 能运行当前配置 (E3).
+
+### P3.3 运行会话 (T9, 按 Q31 的结论)
+
+- [ ] (插件) 按 Q31 选定的形态实现会话的开始与结束, 停止与重新运行按钮; 设备断开时结束会话; 不在 Run 工具窗口另开控制台, 运行后聚焦 `AutoJs6 Log` 里对应设备的标签.
+- 验收: 按 Q31 的结论写明预期并在真机上验证 (E3).
+
+### P3.4 日志工具窗口 (D6)
+
+- [ ] (插件) 底部工具窗口 `AutoJs6 Log`: 每台设备一个标签, 设备接入时自动显示 (设置可关), 断开后保留并标记或移除 (设置), 清空, 自动滚动; 插件自身的调试日志 (设置开关, 写到 IDE 日志的独立类别).
+- 验收: 真机运行循环输出脚本, 日志连续无丢失; 旋转屏幕, 切换语言后日志不中断 (E3, 方法见 VSCode 扩展 roadmap 第 8 节).
+
+### P3.5 日志跳转与过滤 (D9, T21)
+
+- [ ] (插件) 级别着色与级别过滤; 文件:行号 超链接 (映射表: 最近运行的文件, 项目同步根); 异常堆栈里的多行都能识别.
+- 验收: 单测覆盖日志行解析与路径映射; 真机上抛异常的脚本, 点击堆栈行跳到本地源码 (E3 + E4).
+
+### P3.6 通知与引导
+
+- [ ] (插件) 设备接入 / 断开的通知 (设备名与地址), 没有设备时执行动作的引导 (打开连接弹窗), 握手失败与版本过低的提示, 所有通知归入一个通知组 (可在 IDE 设置里调整).
+- 验收: 平台测试覆盖通知内容; 文案两种语言齐全.
+
+## P4 项目
+
+状态: 未开始. 设备: 真机一台. 依赖 P1.7, P3.1.
+
+### P4.1 项目模型
+
+- [ ] (插件) 由目录或 `project.json` 解析项目 (name, main, ignore 等), ignore 规则与扩展一致, 遍历时跳过被忽略的目录; 判断一个文件属于哪个 AutoJs6 项目.
+- 验收: 单测覆盖解析, 无效项目的错误提示, ignore.
+
+### P4.2 新建项目 (T23)
+
+- [ ] (插件) 动作 "新建 AutoJs6 项目" (选空目录或新建目录, 复制模板且不覆盖已有文件), IDE 的新建项目入口集成 (各 IDE 的入口不同, 至少覆盖 IDEA 与 WebStorm), 完成后提示声明文件的两种方式 (自动挂载, 或 npm 脚本).
+- 验收: 平台测试覆盖模板复制; 新建的项目能直接 "运行项目" (E3).
+
+### P4.3 运行项目与保存项目
+
+- [ ] (插件) 运行项目 (zip + `run_project`), 保存项目到设备 (增量: md5 比较, `deletedFiles`), 同步清单按项目持久化 (T12), 进度与取消.
+- 验收: 真机: 保存含子目录的项目, 本地删除一个文件后再次保存, 设备上对应文件被删除 (E3).
+
+### P4.4 重新完整同步
+
+- [ ] (插件) 强制全量覆盖 (`override`), 重置同步清单.
+- 验收: 真机上执行后设备目录与本地一致 (E3).
+
+### P4.5 从设备拉取变更
+
+- [ ] (插件) 比较设备上的项目副本与本地 (P1.7 的拉取比较), 多选对话框 (新增, 修改; 仅本地存在的只提示), 逐文件差异预览 (IDE 自带的差异查看器), 拉取 (大文件分块) 并刷新本地文件.
+- 验收: 真机: 在设备端修改一个文件, 新增一个文件, 拉取后本地一致, 再次比较无差异 (E3).
+
+### P4.6 保存时自动同步 (D9, T20)
+
+- [ ] (插件) 设置开关 (默认关); 保存后去抖, 项目内文件做增量保存项目, 其余脚本文件保存到设备; 状态栏短提示, 失败通知一次.
+- 验收: 平台测试覆盖触发条件与去抖; 真机上开启后修改并保存, 设备文件随之更新 (E3).
+
+## P5 远程文件
+
+状态: 未开始. 设备: 真机一台. 依赖 P1.7, P2.8; P5.2 依赖 Q30 的结论, P5.7 依赖 Q32 的结论.
+
+### P5.1 设备文件树 (D6)
+
+- [ ] (插件) 侧边工具窗口 `AutoJs6` 的 "设备文件" 区: 每台设备两个根 (工作目录, 外部存储), 懒加载, 刷新, 目录在前并按名称排序 (中文按拼音), 文件类型图标, 设备断开后置灰.
+- 验收: 平台测试覆盖树模型 (对着假设备端); 真机上浏览工作目录 (E3).
+
+### P5.2 打开, 编辑, 保存回设备 (按 Q30 的结论)
+
+- [ ] (插件) 单击或双击打开设备文件, 按扩展名识别文件类型, 用 IDE 的保存直接写回设备; 保存失败, 设备断开, 设备端文件已变化时的提示; 超过上限的文件提示改用下载.
+- 验收: 真机: 打开设备上的脚本, 修改保存, 设备上的内容更新; 断开设备后保存给出明确提示 (E3).
+
+### P5.3 文件操作
+
+- [ ] (插件) 新建文件, 新建文件夹, 重命名, 删除 (确认, 目录递归), 复制路径, 在设备上运行 (`script.run`); 错误短语 (`Not found`, `Already exists`, `Is a directory`, `Not a directory`, `Access denied`) 映射为两种语言的提示.
+- 验收: 平台测试对着假设备端覆盖各操作与错误; 真机各做一次 (E3).
+
+### P5.4 上传
+
+- [ ] (插件) 上传当前文件到此目录, 上传多个文件, 上传文件夹 (多选, 保留目录结构与空目录, 同名目录合并, 同名文件覆盖, 跳过符号链接并提示, 可取消且已上传内容保留, 进度显示当前路径), 从项目视图拖放到设备文件树.
+- 验收: 单测覆盖文件夹遍历与合并规则; 真机上传含子目录与空目录的文件夹后结构一致 (E3).
+
+### P5.5 下载
+
+- [ ] (插件) 下载文件或目录到本地 (选择目标目录, 进度, 取消), "下载目录到本地并打开为项目" (D14 的替代做法; 下载后可用保存项目 / 拉取变更继续同步).
+- 验收: 真机下载一个项目目录后本地内容与设备一致 (md5), 并能作为 AutoJs6 项目运行 (E3).
+
+### P5.6 分块传输与进度
+
+- [ ] (插件) 超过 1 MiB 的文件按 1 MiB 分块读写 (对端声明 `fs.chunked` 时), 可取消的进度, 取消后的提示 (设备上的文件可能不完整).
+- 验收: 真机: 3 MiB 随机文件上传再下载, md5 一致; 中途取消不留下卡住的任务 (E3).
+
+### P5.7 项目视图的设备节点 (D14, 按 Q32 的结论)
+
+- [ ] (插件) 维护者选 "做" 时: 按 P0.6 给出的做法展开为具体条目并实施; 选 "不做" 时: 本条标记为不做, 在 README 的 "与 VSCode 扩展的差异" 里写明.
+
+## P6 增强与周边
+
+状态: 未开始. 各条彼此独立, 依赖 P2.1 / P2.2. 设备: P6.1 需要真机一台.
+
+### P6.1 HTTP 命令桥 (T17)
+
+- [ ] (插件) `GET http://127.0.0.1:10347/exec?cmd=<命令>&path=<路径>`, 16 个 `cmd` 与 VSCode 扩展一致 (viewDocument, connect, disconnectAll, run, runOnDevice, stop, stopAll, rerun, save, saveToDevice, newUntitledFile, newProject, runProject, saveProject, showQrCode, rerunProject); 设置: 开关, 地址, 端口; 端口占用时通知.
+- 验收: 平台测试覆盖路由与参数解析; 真机上用 curl 触发 run 生效 (E3).
+
+### P6.2 默认快捷键 (D7, 附录 C)
+
+- [ ] (插件) 两段式快捷键 Ctrl+Alt+6 接字母 (附录 C 的建议表), 在 Windows, macOS, Linux 的默认键位下核对无冲突后定稿并更新附录 C; 所有动作都能在 Keymap 设置里重新绑定, 都能在 "查找动作" 里搜到.
+- 验收: 脚本核对 `plugin.xml` 里的快捷键与附录 C 一致; 冲突核对结果写进本条.
+
+### P6.3 VSCode 键位方案 (D7, T22)
+
+- [ ] (插件) 捆绑键位方案 `AutoJs6 (VSCode)` (Windows / Linux 与 macOS 各一份): F6 运行脚本, Ctrl+F6 停止当前脚本, Ctrl+Shift+F6 停止所有脚本, Alt+F6 运行项目, Ctrl+Alt+F6 建立设备连接, Ctrl+Alt+Shift+F6 断开所有连接, Alt+Shift+F6 查看在线文档; README 写明该方案下被覆盖的内置快捷键.
+- 验收: 平台测试断言方案加载且 7 个键绑定到对应动作; 切换方案后 F6 运行脚本 (E4).
+
+### P6.4 声明文件自动挂载 (D9, D17, T18)
+
+- [ ] (插件) JavaScript 可选依赖的配置文件; 判断 AutoJs6 项目; 优先使用项目 `node_modules/@sm003/autojs6-dts`; 否则解压内置压缩包并注册为 JS 库 (只对该项目生效); 设置里显示当前声明文件的来源与版本, 可检查并下载更新; 构建时把当时的 npm 版本打进插件.
+- 验收: 平台测试 (带 JavaScript 插件的测试环境) 断言库已注册; WebStorm 或 IDEA 里新建项目后不装 npm 包也有 `auto`, `images` 等的补全 (E4); 没有 JavaScript 支持的 IDE 里插件正常加载且不报错 (Plugin Verifier + Android Studio 冒烟).
+
+### P6.5 project.json 补全与校验 (D9, T19)
+
+- [ ] (插件) Schema 文件 (依据文档站 `api/projectConfig.md`), 经 JSON Schema 提供者只作用于 AutoJs6 项目的 `project.json`; 字段说明两种语言; 2024.2 (JSON 在平台内) 与 2024.3+ (独立模块) 都生效.
+- 验收: 平台测试断言 Schema 匹配到 `project.json`; 写错字段类型时有错误提示 (E4).
+
+### P6.6 杂项动作
+
+- [ ] (插件) 查看在线文档, 新建 AutoJs6 脚本文件 (对应扩展的 "新建文件"), 选择设备 (列出设备与操作), Tools > AutoJs6 菜单分组, 编辑器工具栏按钮 (对应扩展标题栏的 8 个按钮: 连接, 运行, 停止, 停止所有, 保存, 运行项目, 保存项目, 新建项目).
+- 验收: 平台测试覆盖动作注册与可用性; 附录 A 的 F11 行全部对应到动作.
+
+### P6.7 国际化收尾 (D8, T16)
+
+- [ ] (插件) 全部用户可见文案走 bundle (英文与简体中文), 语言设置 (auto / en / zh-cn) 生效, 检查脚本 (两种语言键一致, 没有硬编码文案, ASCII 标点).
+- 验收: 检查脚本通过; 切换语言设置后界面文案随之改变 (E4).
+
+## P7 宿主配套
+
+状态: 未开始. 仓库: 宿主 `D:/idea-projects/AutoJs6` (共享工作区, 只提交自己的文件, 不推送), `D:/idea-projects/AutoJs6-VSCode-Extension` (P7.3). 设备: 真机一台. 先读 `notes/jetbrains/research-01` 的 "宿主侧只认 VSCode 的地方".
+
+### P7.1 握手身份字段 (D10, T5, 附录 B)
+
+- [ ] (宿主) `pluginclient`: 解析 hello 的 `client`, `clientVersion`, `ide`; 没有 `client` 视为 `vscode`; 按客户端类型校验最低版本 (`version.properties` 新增 `JETBRAINS_PLUGIN_REQUIRED_VERSION`, 初值 1.0.0; 未知类型只要求协议版本); 连接对象保存客户端类型供界面使用; 单测.
+- 验收: JVM 单测覆盖三种 hello (无 client, vscode, jetbrains) 与版本过低; 真机: 用最小客户端脚本以 `client: "jetbrains"` 握手成功 (E3).
+
+### P7.2 文案与界面通用化 (D10)
+
+- [ ] (宿主) 约 12 条写死 VSCode 的字符串改为带客户端名称参数或中性表述 (11 个 values 目录全部写全); 客户端 / 服务端管理器对话框显示客户端类型与 IDE 名称 (JetBrains 用独立图标); 关于或设置页里 VSCode 插件的最低版本与项目地址旁增加 JetBrains 插件的对应条目; changelog 十种语言.
+- 验收: `ApplicationTextPunctuationTest` 与翻译检查通过; 真机上以两种客户端身份连接, 提示与管理器显示正确 (E3 + 截图).
+
+### P7.3 协议文档与扩展握手
+
+- [ ] (VSCode 扩展) `protocol.md` 第 3 节增补 `client` / `clientVersion` / `ide` 字段与兼容规则 (附录 B); 扩展的 hello 增加 `client: "vscode"` 与 `clientVersion` (随扩展下一个版本带出, 不单独发版), `npm test` 更新.
+- 验收: `npm test` 通过; 文档与附录 B 一致. 与 3-Probe 的 P5 (同一仓库) 错开进行.
+
+### P7.4 脚本生命周期事件 (按 Q31 的结论)
+
+- [ ] (宿主) 维护者选 (a) 时: 在开发连接上回报由 IDE 启动的脚本的开始与结束 (帧格式按 P0.5 的草案, 以新 feature 声明), 写进 `protocol.md`, changelog 十种语言; 选 (b) 时: 本条标记为不做.
+- 验收: (a) JVM 单测 + 真机: 运行一个 3 秒后结束的脚本, IDE 侧会话随之结束 (E3).
+
+## P8 验证, 文档, 发布 1.0.0
+
+状态: 未开始. 设备: 真机两台 (多设备语义), 其中至少一台装已公开的 6.8.0, 一台装含 P7 的开发版.
+
+### P8.1 兼容性校验
+
+- [ ] (插件) Plugin Verifier 对 242 至当时最新的全部大版本无 compatibility problems; 内部 API 与实验性 API 的用法清单及理由入库 `docs/api-usage.md`; 冒烟清单 (E4): IDEA 最新版, WebStorm 最新版, Android Studio 最新稳定版, PyCharm, 以及 2024.2 的任一 IDE, 各自安装, 连接, 运行, 看日志.
+- 验收: 校验报告入库 `docs/evidence/`; 冒烟清单由维护者逐项确认.
+
+### P8.2 真机端到端
+
+- [ ] (插件) 矩阵: 连接方式 (设备连入局域网, 二维码, IDE 连设备局域网含发现, ADB) x 功能组 (运行与日志, 保存, 项目同步与拉取, 远程文件); 宿主 6.8.0 与含 P7 的开发版各一轮; 两台设备时下拉框语义; 心跳断线重连, 显式断开不重连, 屏幕旋转与语言切换不断日志 (方法照 VSCode 扩展 roadmap 第 8 节).
+- 验收: 矩阵全部通过或逐项登记原因; 报告入库 `docs/evidence/`.
+
+### P8.3 对齐表定稿
+
+- [ ] (插件) 附录 A 每一行标注实现位置与验证结果; 与 VSCode 扩展的差异清单 (不移植的 v1 兼容, 设备目录进工作区的替代做法, 快捷键, adb 来源) 写进 README.
+- 验收: 附录 A 没有未标注的行.
+
+### P8.4 文档
+
+- [ ] (插件) README 十种语言定稿 (安装, 功能, 使用, 动作与快捷键, 设置, 差异, 隐私与网络说明, 更新日志); `plugin.xml` 的描述 (英文为主, 附中文); Marketplace 页面用的截图 (维护者截取或确认); 文档站 `api/projectConfig.md` 等提到 VSCode 插件的地方补充 JetBrains 插件 (按文档站已有语言集合).
+- 验收: 生成脚本的检查模式通过; 描述符合 Marketplace 的格式要求 (首句英文, 无禁用词).
+
+### P8.5 发布流程 (D12)
+
+- [ ] (插件) `release.yml`: tag 触发, 全矩阵校验, `signPlugin`, `publishPlugin`, GitHub Release 附签名 zip; `docs/releasing.md` 写明签名证书与令牌的准备方法及所需的仓库 secrets; 本地构建的 zip 从磁盘安装验证.
+- 验收: 本地 `buildPlugin` 与 (有证书时) `signPlugin` 通过; 文档完整.
+
+### P8.6 发布 1.0.0 与交接 (T31, T32)
+
+- [ ] (插件) changelog 定稿, 版本号 1.0.0; 给 3-Probe P9 的接入说明 `docs/debug-integration.md` (请求通道, features, 设备选择服务, 可选依赖配置文件的位置).
+- [ ] 维护者操作: GitHub 建仓与推送, Marketplace 厂商注册, 首次手动上传并等待审核, 打 tag 发布 GitHub Release.
+- 验收: 接入说明入库; 发布后在 IDE 的插件市场里能搜到 `AutoJs6` (维护者确认).
+
+## 附录 A 功能对齐表 (基线: VSCode 扩展 1.1.0)
+
+| 编号 | VSCode 扩展的功能 | 本插件的对应 | 条目 |
+|---|---|---|---|
+| F1 | 设备连接: 服务端模式局域网 / 二维码, 客户端模式局域网 / ADB, 历史记录 | 相同的四种方式与历史 | P2.3 - P2.6 |
+| F2 | 握手, 心跳, bye, 自动重连, 启动恢复, 超时 | 相同 (只支持协议 v2, T7) | P1.3 - P1.6, P2.3 |
+| F3 | 配对: 未知设备确认, 二维码令牌, 已信任设备管理 | 相同 | P2.6, P2.7 |
+| F4 | 活动栏视图 (设备), 状态栏指示器, 选择设备, 断开 | 侧边工具窗口, 状态栏部件, 目标设备下拉框 (D15, 新增) | P2.8, P2.9 |
+| F5 | 运行, 指定设备运行, 重新运行, 停止, 停止所有 | 相同的动作 + 运行配置 (D7, 新增) | P3.1 - P3.3 |
+| F6 | 每设备一个输出面板, 显示与清理策略, 调试日志 | 底部工具窗口每设备一个标签 + 着色, 过滤, 跳转 (D9, 新增) | P3.4, P3.5 |
+| F7 | 保存到所有设备 / 指定设备, 保留相对路径 | 相同 (目标随下拉框) | P3.1 |
+| F8 | 新建项目, 运行项目, 保存项目 (增量), 重新完整同步, 拉取变更 | 相同 + 保存时自动同步 (D9, 新增) | P4.1 - P4.6 |
+| F9 | 设备文件: 浏览, 打开编辑保存, 运行, 新建, 重命名, 删除, 上传 (文件 / 多文件 / 文件夹), 下载, 复制路径, 分块与进度 | 相同 + 拖放上传 (新增) | P5.1 - P5.6 |
+| F9 | 浏览设备文件: 把设备目录加为工作区文件夹 | 下载目录到本地并打开为项目; 项目视图设备节点按 Q32 | P5.5, P5.7 |
+| F10 | HTTP 命令桥 (10347, 16 个 cmd) | 相同的 URL 与 cmd | P6.1 |
+| F11 | 查看在线文档, 新建文件, 标题栏按钮, 右键菜单, 快捷键 (F6 系列与 Ctrl+Alt+6 和弦) | 相同的动作; 默认只有和弦键, F6 系列在可切换的键位方案里 (D7) | P6.2, P6.3, P6.6 |
+| F12 | 界面语言 en / zh-cn 与语言设置, 22 个配置项, README 十语言 | 相同 (附录 D) | P2.2, P6.7, P8.4 |
+| - | (扩展没有) 声明文件靠项目模板的 npm 脚本 | 声明文件自动挂载 (D9, D17) | P6.4 |
+| - | (扩展没有) | project.json 补全与校验 (D9) | P6.5 |
+| - | Windows 内置 adb 回退 | 不内置, 按需下载 (D11) | P2.4 |
+| - | 对 AutoJs6 6.7.0 的 v1 兼容 | 不移植 (T7) | - |
+| - | `breakpoints` 贡献点与调试 | 属 3-Probe 的 P9 (插件 1.1.0) | - |
+
+## 附录 B 握手身份字段草案 (P7.1 / P7.3 定稿后以 protocol.md 为准)
+
+```jsonc
+// JetBrains 插件 -> AutoJs6
+{ "id": 1, "type": "hello", "data": {
+    "extensionVersion": "1.1.0",    // 兼容值: 本插件实现的协议所对应的 VSCode 扩展版本; 已发布的宿主只认这个字段
+    "protocolVersion": 2,
+    "features": [ "heartbeat", "request", "fs", "bye", "fs.chunked", "pairing" ],
+    "name": "DESKTOP-PC",
+    "platform": "win32",            // 沿用扩展的取值: win32 / darwin / linux
+    "client": "jetbrains",          // 新字段; 缺省视为 "vscode"
+    "clientVersion": "1.0.0",       // 新字段; 客户端自身的版本
+    "ide": "WebStorm 2026.2"        // 新字段, 可选, 仅用于显示
+} }
+```
+
+- 宿主的校验: `client` 为 `vscode` 或缺省时, 沿用现有规则 (`extensionVersion >= VSCODE_EXT_REQUIRED_VERSION`); 为 `jetbrains` 时比较 `clientVersion >= JETBRAINS_PLUGIN_REQUIRED_VERSION`; 其他取值只要求 `protocolVersion >= 2`, 界面显示 `client` 原文.
+- 宿主的显示: 客户端名称取 `ide` (有时) 或类型名 (`VSCode`, `JetBrains IDE`); 版本显示 `clientVersion` (没有时显示 `extensionVersion`).
+- 已发布的宿主 (6.8.0) 忽略新字段, 按 `extensionVersion` 放行, 界面仍显示 VSCode 字样; 这是已知的过渡期表现, 写进 README.
+
+## 附录 C 快捷键 (建议表, P6.2 核对冲突后定稿)
+
+| 动作 | 默认 (两段式) | VSCode 键位方案 (P6.3) |
+|---|---|---|
+| 运行脚本 | Ctrl+Alt+6, E | F6 |
+| 停止当前脚本 | Ctrl+Alt+6, X | Ctrl+F6 |
+| 停止所有脚本 | Ctrl+Alt+6, Shift+X | Ctrl+Shift+F6 |
+| 运行项目 | Ctrl+Alt+6, R (与扩展相同) | Alt+F6 |
+| 保存项目到设备 | Ctrl+Alt+6, S (与扩展相同) | 同左 |
+| 新建项目 | Ctrl+Alt+6, N (与扩展相同) | 同左 |
+| 显示连接二维码 | Ctrl+Alt+6, Q (与扩展相同) | 同左 |
+| 建立设备连接 | Ctrl+Alt+6, C | Ctrl+Alt+F6 |
+| 断开所有连接 | Ctrl+Alt+6, Shift+C | Ctrl+Alt+Shift+F6 |
+| 查看在线文档 | Ctrl+Alt+6, H | Alt+Shift+F6 |
+| 运行当前运行配置 / 停止 | Shift+F10 / Ctrl+F2 (IDE 自带) | 同左 |
+
+其余动作 (保存到设备, 重新运行, 拉取变更等) 默认不绑定, 可在 Keymap 设置里自行绑定. macOS 上的修饰键在 P6.2 按平台习惯确定.
+
+## 附录 D 设置项对照
+
+| VSCode 扩展的配置 | 默认值 | 本插件 (Settings > Tools > AutoJs6) |
+|---|---|---|
+| `autojs6.language` | auto | 界面语言: 跟随 IDE / English / 简体中文 |
+| `autojs6.server.port` | 6347 | 监听端口 |
+| `autojs6.server.confirmUnknownDevices` | true | 未知设备接入前询问 |
+| `autojs6.client.port` | 7347 | 连接设备的默认端口 |
+| `autojs6.http.enabled` / `host` / `port` | true / 127.0.0.1 / 10347 | HTTP 命令桥: 开关, 地址, 端口 |
+| `autojs6.adb.path` | 空 | adb 路径 (留空自动探测); 另有 "下载 platform-tools" 按钮 (D11) |
+| `autojs6.discovery.enabled` | true | 局域网发现 |
+| `autojs6.connection.connectTimeout` / `handshakeTimeout` | 8000 / 6000 | 连接超时, 握手超时 (毫秒) |
+| `autojs6.connection.heartbeatInterval` / `heartbeatTimeout` | 15000 / 10000 | 心跳间隔, 心跳超时 (毫秒) |
+| `autojs6.connection.autoReconnect` / `maxReconnectAttempts` | true / 0 | 自动重连, 最大次数 |
+| `autojs6.connection.reconnectTimeout` / `reconnectMaxDelay` | 300 / 10000 | 重连时间窗 (秒), 最大间隔 (毫秒) |
+| `autojs6.connection.restoreOnStartup` | true | IDE 启动时恢复上次连接 |
+| `autojs6.log.showChannelOnConnect` | true | 设备接入时显示日志标签 |
+| `autojs6.log.disposeChannelOnDisconnect` | false | 设备断开时移除日志标签 |
+| `autojs6.log.debug` | false | 记录插件调试日志 |
+| `autojs6.save.keepRelativePath` | true | 保存文件时保留相对项目的目录结构 |
+| (无) | - | 启动时监听 (默认开, T8) |
+| (无) | - | 保存时自动同步 (默认关, D9) |
+| (无) | - | 声明文件: 自动挂载开关, 来源与版本, 检查更新 (D9, D17) |
+| (无) | - | 日志: 默认显示的最低级别 (D9) |
+
+## 附录 E 立项选择题对照
+
+| 题号 | 主题 | 所选项 | 是否推荐项 | 对应决策 |
+|---|---|---|---|---|
+| Q1 | 骨架 / 连接 / 运行日志的归属与版本 | 本主题接管, 先发 1.0.0 | 是 | D1 |
+| Q2 | 支持的 IDE 产品 | 全部 IntelliJ 平台 IDE | 是 | D3 |
+| Q3 | 最低 IDE 版本 | 2024.2 | 是 | D4 |
+| Q4 | Marketplace 名称 | AutoJs6 | 是 | D2 |
+| Q5 | 界面布局 | 侧边 + 底部 | 是 | D6 |
+| Q6 | 运行入口与快捷键 | 另附 VSCode 键位方案 | 否 | D7 |
+| Q7 | 界面语言 | 英文 + 简体中文 | 是 | D8 |
+| Q8 | 额外增强 (多选) | 声明文件自动挂载, project.json 补全与校验, 保存时自动同步, 日志跳转与过滤 | - | D9 |
+| Q9 | 宿主配套 | 宿主配套修改 | 是 | D10 |
+| Q10 | adb | 按需下载 | 否 | D11 |
+| Q11 | 发布渠道 | Marketplace + GitHub | 是 | D12 |
+| Q12 | 发布节奏 | 1.0.0 一次到位 | 是 | D13 |
+| Q13 | 设备目录进项目视图 | 先评估再定 | 否 | D14 |
+| Q14 | 多设备目标 | 工具栏设备下拉框 | 否 | D15 |
+| Q15 | 默认端口 | 与 VSCode 相同 | 是 | D16 |
+| Q16 | 声明文件来源 | 项目优先, 内置兜底 | 是 | D17 |
+
+## 附录 F 待决事项 (从 Q30 起; 新增的由子会话续编并同步到看板)
+
+格式: 编号, 问题, 选项 (标出推荐项与是否已先行), 影响的条目, 改选其他项的返工量.
+
+| 编号 | 问题 | 选项 | 影响 | 状态 |
+|---|---|---|---|---|
+| Q30 | 远程文件的打开与保存方式 | (a) 本地临时副本 + 保存回传 (立项倾向, 不用内部 API) / (b) 自定义虚拟文件系统 | P5.2; 改选返工约 P5.2 全部 | 暂缓, 等 P0.4 的数据 |
+| Q31 | 运行会话的形态 | (a) 宿主新增脚本生命周期事件, 会话持续到脚本结束, Ctrl+F2 可停, 对 6.8.0 退化 (立项倾向) / (b) 命令发出即结束, 停止只用 AutoJs6 动作 | P3.3, P7.4 (选 b 则 P7.4 不做) | 暂缓, 等 P0.5 的评估 |
+| Q32 | 项目视图里的设备节点做不做 | 由 P0.6 给出做法与条目数 | P5.7 | 暂缓, 等 P0.6 的评估 |
+
+## 附录 G 证据约定
+
+| 级别 | 含义 |
+|---|---|
+| E1 | JVM 单元测试, 平台测试或静态检查通过 (命令与结果摘要) |
+| E2 | 对着假设备端的集成测试通过 |
+| E3 | 对着真机的验证通过 (写明机型, 系统版本, AutoJs6 版本, 连接方式) |
+| E4 | 需要维护者操作或目检的项 (IDE 界面, 手机上的确认对话框, 扫码, 上架操作), 由维护者确认 |
+
+- 手机上需要人工确认的对话框由维护者操作, 不用 `input tap` 代点 (`.claude/rules/device-testing.md`).
+- 真机验证尽量写成可复用的测试 (环境变量门控) 或脚本, 输出只保留每项的通过 / 失败与关键数值.
+- 每个条目完成时在条目下追加 "结果 (日期, 提交): ..." 一行并勾选; 阶段全部完成时更新第 6.1 节的状态列.
+
+## 附录 H 维护者待办与参考
+
+维护者待办 (操作类, 不出题):
+
+- GitHub 建仓 `SuperMonster003/AutoJs6-JetBrains-Plugin` (建仓后 CI 才能运行) 与推送.
+- JetBrains Marketplace: 注册厂商, 准备签名证书与发布令牌 (做成仓库 secrets), 首次手动上传并等待审核 (P8.6).
+- 界面目检与手机上的操作 (各阶段的 E4 项).
+- 宿主, VSCode 扩展的推送与发布按逐次指示.
+
+参考:
+
+- 对齐基线: `D:/idea-projects/AutoJs6-VSCode-Extension` (1.1.0, 提交 3b5fb29): `src/*.ts`, `package.json`, `protocol.md`, `roadmap.md` (第 8 节是真机测试方法), `src/test/*.test.ts`.
+- 宿主: `app/src/main/java/org/autojs/autojs/pluginclient/` (`JsonSocketClient.kt` 的版本检查, `JsonSocket.java` 的对端字段), `ui/devplugin/` (管理器对话框), `version.properties` (`VSCODE_EXT_REQUIRED_VERSION`).
+- 调试: `D:/idea-projects/AutoJs6-Plugin-Three-Probe-Debugger/ROADMAP.md` 的 P9 与 `notes/3-probe/research-06` 第 3 节 (LSP4IJ).
+- JetBrains: IntelliJ Platform Gradle Plugin https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html ; 上架规则 https://plugins.jetbrains.com/docs/marketplace/jetbrains-marketplace-approval-guidelines.html ; 发布 https://plugins.jetbrains.com/docs/intellij/publishing-plugin.html ; 虚拟文件 https://plugins.jetbrains.com/docs/intellij/virtual-file.html .
+- 调研笔记: `D:/idea-projects/.claude/boards/notes/jetbrains/research-01`, `research-02`.
+
+
