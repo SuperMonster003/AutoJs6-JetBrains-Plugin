@@ -1,6 +1,7 @@
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 // IntelliJ Platform plugin (T1, T2): bundles the protocol module, hard-depends on the platform only (T3).
@@ -22,6 +23,10 @@ kotlin {
         // 2024.2 bundles Kotlin stdlib 1.9.24; never call newer stdlib API (T2).
         apiVersion = KotlinVersion.KOTLIN_1_9
         languageVersion = KotlinVersion.KOTLIN_2_1
+        // T70: no DefaultImpls bridges for platform interfaces with default methods. With the Kotlin 2.3 default
+        // (-jvm-default=enable) every Kotlin ToolWindowFactory gets bridges that Plugin Verifier reports as
+        // internal API usages on 2024.2 (ToolWindowFactory.manage / getIcon / getAnchor).
+        jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
     }
 }
 
