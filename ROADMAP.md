@@ -6,7 +6,7 @@
 
 ## 0. 当前结论
 
-- 状态: 立项完成, 尚未开工. 仓库只有本文件与 `.gitattributes`.
+- 状态: 批次 1 进行中. P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标; 尚无功能代码. 其余条目未开始.
 - 调度: 看板 `D:/idea-projects/.claude/boards/jetbrains.md`, 调研笔记 `D:/idea-projects/.claude/boards/notes/jetbrains/` (brief.md 是选择题逐题结果, research-01 是 VSCode 扩展功能清单, research-02 是 JetBrains 平台现状). 调度由维护者在新会话 (桌面端已保存环境 dispatch) 输入 `/dispatch jetbrains` 启用.
 - 第一批建议: [P0.1 + P0.2 + P0.3 + P0.7] (仓库骨架, 本仓库唯一写者) 与 [P7.1 + P7.2 + P7.3] (宿主配套) 两张卡片并行, 见第 6.2 节.
 - 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答).
@@ -75,6 +75,12 @@
 | T32 | 发布门 | 1.0.0 在附录 A 的对齐表全部验证后发布; 推送, 建仓, 上架都要维护者逐次指示. 首次上架必须由维护者在 Marketplace 网站手动上传 |
 | T33 | 多语言 | 界面文案两种语言同时写全; README 与 changelog 十种语言一次写全并翻译; 宿主条目的 strings 写 11 个 values 目录, changelog 写 10 种语言 (`.claude/rules/all-languages.md`) |
 | T34 | 版本对应 | 附录 A 的对齐基线是 VSCode 扩展 1.1.0 (提交 3b5fb29). 扩展之后的新功能 (例如 1.2.0 的调试) 不自动进入本路线图, 由各自的主题安排 |
+| T40 | 编译目标平台 (P0.1) | IntelliJ IDEA Ultimate 2024.2.6 (`platformType = IU`, 242 的最后一个补丁版), 编译与平台测试都用它. 选 IU 而不是 IC: JavaScript 插件 (P6.4 的可选依赖) 只在 IU / WebStorm 里有, 编译那部分时要用到 |
+| T41 | Kotlin 版本 (P0.1) | Kotlin Gradle 插件与编译器 2.3.21, 两个模块 `apiVersion = 1.9`, `languageVersion = 2.1`: 2024.2 自带 Kotlin stdlib 1.9.24, 支持多个平台版本时要按最低的 stdlib 编译 (官方文档 "Kotlin Standard Library"), 插件不打包 stdlib. Kotlin 2.4 已不支持 API 1.9 (2026-11-18 实测 2.4.21 报 "API version 1.9 is no longer supported"). 编译时的 "API version 1.9 is deprecated" 警告是预期的; since-build 提高到 243 及以上时再升级 Kotlin |
+| T42 | changelog 约定 (P0.3) | 标签用 `AUTOJS6_CHANGELOG_RELEASE_ISSUE_AGENTS.md` 第 8 节的固定译法 (VSCode 扩展部分语言的标签与之不同, 不沿用), 只用 hint / feature / fix / improvement / dependency 五类; 开发中版本的 `released_date` 写当时的日期, 发布时 (P8.6) 改为发布日期; 生成脚本核对最新版本号等于 `gradle.properties` 的 `pluginVersion` |
+| T43 | Plugin Verifier 两档 (P0.2) | `-PverifyMatrix=daily` (默认): `current()` (编译目标 IU 2024.2.6) + `latest` (IntelliJ IDEA 统一发行版的最新正式版); `full`: IU 与统一发行版的正式版, since-build 242 起每个大版本取最新 (2026-11-18 为 2024.2.6, 2024.3.7.1, 2025.1.7.2, 2025.2.6.4, 2025.3.6.2, 2026.1.5.1, 2026.2.5, 2026.3 共 8 个, `:plugin:printProductsReleases` 列出, 不下载). CI 的 Verifier 只在 ubuntu 上跑 (每个 IDE 下载 1.5 - 2 GB), 构建与测试在 ubuntu 与 windows 上都跑 |
+| T44 | 图标约定 (P0.7) | 插件图标单色 (亮 #272727 / 暗 #D8D8D8, 与 AutoJs6 插件图标的单色风格一致), 经典界面工具窗口 #6E6E6E / #AFB1B3, 新界面与 16x16 图标 #6C707E / #CED0D6; 每个图标都有暗色版, 名称 lowerCamelCase, 只用路径与基础图形; `AutoJs6 Log` 工具窗口用六边形内三条日志线, 与 `AutoJs6` (六边形 + A) 区分; 断言见 `IconConventionsTest` |
+| T48 | 平台的插件查询 (P0.2) | 2026.3 (263) 把 `PluginManager` 与 `PluginManagerCore` 的插件查询 (`getPlugin`, `findEnabledPlugin`, `getPluginByClass`, `getLoadedPlugins` 等) 标为内部 API, Plugin Verifier 按 INTERNAL_API_USAGES 判失败 (2026-11-19 实测, 242 上同样的调用不报). 本插件的描述符经自身的类加载器取 (`PluginAwareClassLoader.getPluginDescriptor`, 242 - 263 都公开, 见 `AutoJs6Plugin`; 平台测试里插件类不由插件类加载器加载, 取不到); 判断其他插件是否安装用公开的 `PluginManagerCore.isPluginInstalled` 或 `plugin.xml` 的可选依赖. 测试代码不在 Verifier 检查范围, 可以用内部 API |
 
 ## 3. 目标与范围
 
@@ -96,7 +102,7 @@
 - VSCode 扩展 1.1.0: `src/*.ts` 约 5000 行, 38 条命令, 22 个配置项, 两个视图; 协议 v2 (握手, 心跳, bye, 重连, 请求 / 响应, 分块, 配对, mDNS, 二维码).
 - 宿主只认 VSCode: 客户端模式握手要求 `extensionVersion >= 1.0.13` (`version.properties` 的 `VSCODE_EXT_REQUIRED_VERSION`), 约 12 条界面文案写死 VSCode.
 - JetBrains 平台: 自定义虚拟文件系统的扩展点标为 Internal; 项目视图只接受本地目录; F6 系列是内置重构快捷键; IDEA 2026.1 起免费层带 JS / TS 核心支持, Android Studio 没有 JavaScript 插件.
-- 本仓库尚不存在任何代码.
+- 本仓库已有骨架 (P0.1 - P0.3, P0.7, 2026-11-19), 尚无功能代码.
 
 ## 4. 身份表
 
@@ -152,7 +158,7 @@
 
 | 阶段 | 内容 | 仓库 | 条目数 | 状态 |
 |---|---|---|---|---|
-| P0 | 骨架与评估: 仓库骨架, CI, changelog 与 README 生成器, 三个 spike (远程文件打开方式, 运行会话, 设备目录进项目视图), 图标 | 本仓库 | 7 | 未开始 |
+| P0 | 骨架与评估: 仓库骨架, CI, changelog 与 README 生成器, 三个 spike (远程文件打开方式, 运行会话, 设备目录进项目视图), 图标 | 本仓库 | 7 | 进行中 (4 / 7: P0.1 - P0.3, P0.7 完成) |
 | P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 未开始 |
 | P2 | 设备连接与管理界面 | 本仓库 | 9 | 未开始 |
 | P3 | 运行, 停止, 日志, 保存 | 本仓库 | 6 | 未开始 |
@@ -174,23 +180,26 @@
 
 ## P0 骨架与评估
 
-状态: 未开始. 设备: P0.4 - P0.6 的 spike 需要一台真机 (任意, 装有 AutoJs6 6.8.0+). 先读 `notes/jetbrains/research-02`.
+状态: 进行中 (4 / 7). P0.1 - P0.3, P0.7 已完成 (2026-11-19, jb-p0-skeleton); P0.4 - P0.6 未开始. 设备: P0.4 - P0.6 的 spike 需要一台真机 (任意, 装有 AutoJs6 6.8.0+). 先读 `notes/jetbrains/research-02`.
 
 ### P0.1 仓库骨架 (T1, T2, T3)
 
-- [ ] (插件) Gradle Wrapper 与多模块 (`protocol`, `plugin`), IntelliJ Platform Gradle Plugin 2.x, Kotlin, JVM 21; `plugin.xml`: id, 名称 `AutoJs6`, 厂商, 描述占位, 硬依赖 `com.intellij.modules.platform`, since-build 242, 不设 until-build, 按功能拆分的 `xi:include` 配置文件骨架 (T30).
-- [ ] (插件) `.gitignore`, `LICENSE` (GPL-3.0), 仓库 `AGENTS.md` (构建与测试命令, 标点与多语言规则, 提交身份, 文件边界, 本路线图的维护方式), 构建脚本断言 `protocol` 模块不依赖 IntelliJ 平台.
+- [x] (插件) Gradle Wrapper 与多模块 (`protocol`, `plugin`), IntelliJ Platform Gradle Plugin 2.x, Kotlin, JVM 21; `plugin.xml`: id, 名称 `AutoJs6`, 厂商, 描述占位, 硬依赖 `com.intellij.modules.platform`, since-build 242, 不设 until-build, 按功能拆分的 `xi:include` 配置文件骨架 (T30).
+- [x] (插件) `.gitignore`, `LICENSE` (GPL-3.0), 仓库 `AGENTS.md` (构建与测试命令, 标点与多语言规则, 提交身份, 文件边界, 本路线图的维护方式), 构建脚本断言 `protocol` 模块不依赖 IntelliJ 平台.
 - 验收: `gradlew build`, `:plugin:buildPlugin`, `:plugin:verifyPluginProjectConfiguration` 通过; 产物 zip 能在本机某个 IDE 里从磁盘安装并在插件列表里显示 (E4, 维护者确认或由子会话在沙箱 IDE 日志里确认已加载).
+- 结果 (2026-11-19, `9c1796b`): Gradle Wrapper 9.8.2 (带 sha256 校验), IntelliJ Platform Gradle Plugin 2.20.1 (settings 插件统一仓库), Kotlin 2.3.21 (T41), JVM 21, 编译与测试目标 IU 2024.2.6 (T40), 配置缓存与构建缓存开启. 模块 `protocol` (产物 `autojs6-devprotocol-1.0.0.jar`, 目前只有 `ProtocolDefaults` 常量) 与 `plugin` (`AutoJs6Plugin`, `AutoJs6Bundle`, `AutoJs6Icons`). `plugin.xml`: id, 名称 `AutoJs6`, 厂商, 英文为主的描述占位, 硬依赖只有 `com.intellij.modules.platform`, since-build 242 且无 until-build (由 Gradle 写入), 可选依赖 `JavaScript` 与 `com.intellij.modules.json` 各一个空配置 (核实: 2024.2 的 product-info 把 `com.intellij.modules.json` 列为平台插件别名, 2024.3 起是独立模块, T3 说的两种情况都能激活), 6 个 `xi:include` 功能配置 (connection, run, log, project, remotefs, extras). bundle 骨架两种语言 (键按功能前缀分段). `.gitignore`, `LICENSE` (GPL-3.0 原文, 复制自 VSCode 扩展), `AGENTS.md`. `protocol` 的断言任务 `verifyPlatformIndependence` 挂在 `check` 上: 不得应用平台 Gradle 插件, compileClasspath 只允许 kotlin-stdlib / annotations / gson, runtimeClasspath 必须为空, 源码不得 import 平台包或协程. E1: `gradlew build` 通过 (protocol 3 个 JUnit 5 单测; plugin 14 个测试, 其中平台测试 `PluginLoadingTest` 确认插件连同全部 `xi:include` 在测试 IDE 中加载并启用, 硬依赖只有平台, until-build 为空, change-notes 非空, protocol 的类与插件类由同一个类加载器加载, 本插件经自身类加载器取描述符 (T48; 平台测试里取不到, 走 `unknown` 分支)), `:plugin:buildPlugin` (产物 `autojs6-jetbrains-plugin-1.0.0.zip`, 17 KB), `:plugin:verifyPluginProjectConfiguration` 通过. 从磁盘安装并目检属 E4, 留给维护者; 子会话不运行 runIde.
 
 ### P0.2 CI 与兼容性校验 (T26, D4)
 
-- [ ] (插件) `.github/workflows/build.yml` (ubuntu 与 windows: 构建, 单测, Plugin Verifier 对 2024.2 与最新正式版), `markdown.yml`; Plugin Verifier 的 IDE 列表配置成 "日常两端, 发布前全矩阵" 两档.
+- [x] (插件) `.github/workflows/build.yml` (ubuntu 与 windows: 构建, 单测, Plugin Verifier 对 2024.2 与最新正式版), `markdown.yml`; Plugin Verifier 的 IDE 列表配置成 "日常两端, 发布前全矩阵" 两档.
 - 验收: 本地 `verifyPlugin` 对 242 与最新正式版无 compatibility problems; 工作流文件就绪 (GitHub 仓库未建时不能实际运行, 在汇报里写明).
+- 结果 (2026-11-19, `9c1796b`): `build.yml`: ubuntu 与 windows 两个 job 运行 `build :plugin:buildPlugin :plugin:verifyPluginProjectConfiguration`, ubuntu 上传插件 zip, 失败时上传测试报告; 之后 ubuntu 上的 verify job 运行 `:plugin:verifyPlugin` (先释放磁盘空间), 手动运行可选 `verify_matrix = full`. `markdown.yml` 在两个系统上跑生成脚本的检查模式与其单测. Verifier 两档由 `-PverifyMatrix=daily|full` 选择 (T43). E1: `:plugin:verifyPlugin` (daily) 在 IU-242.26775.15 与 IU-263.7307.200 (2026.3) 上都是 Compatible, 无 compatibility problems 与内部 API (2026-11-19); 首次运行时 2026.3 把插件查询 (`PluginManagerCore.getPlugin`, 以及换用的 `PluginManager.findEnabledPlugin`) 判为内部 API, 已改为经自身类加载器取描述符 (T48). GitHub 仓库未建, 两个工作流都还没有实际运行过.
 
 ### P0.3 changelog 与 README 生成器 (T27, D8)
 
-- [ ] (插件) `.changelog/lang_*.json` 十种语言 (首个条目 1.0.0, 内容随功能阶段补充), `.python/generate_markdown.py` 与检查脚本 (移植自 VSCode 扩展仓库), README 十语言骨架 (安装, 功能, 使用, 动作与快捷键, 设置, 与 VSCode 扩展的差异, 更新日志), 由英文 changelog 生成 `plugin.xml` 的 change-notes.
+- [x] (插件) `.changelog/lang_*.json` 十种语言 (首个条目 1.0.0, 内容随功能阶段补充), `.python/generate_markdown.py` 与检查脚本 (移植自 VSCode 扩展仓库), README 十语言骨架 (安装, 功能, 使用, 动作与快捷键, 设置, 与 VSCode 扩展的差异, 更新日志), 由英文 changelog 生成 `plugin.xml` 的 change-notes.
 - 验收: 生成脚本的检查模式通过; 十种语言文件齐全, ASCII 标点.
+- 结果 (2026-11-19, `9c1796b`): `.python/generate_markdown.py` 与其单测移植自 VSCode 扩展 (`3b5fb29`), 差别是版本号改读 `gradle.properties` 的 `pluginVersion` (缺失或不一致都报错, 单测覆盖). `.changelog/lang_*.json` 十种语言的首个版本 v1.0.0 (提示: 适用的 IDE 与 AutoJs6 版本; 新增: 插件本身; 标签与日期约定见 T42). README 十语言骨架 (`.readme/lang_*.json` 每种 55 个键, `common.json`, `template_readme.md`): 开发中说明, 安装, 功能, 使用, 动作与快捷键 (附录 C 的建议表), 设置, 与 VSCode 扩展的差异, 隐私与网络, 更新日志 (最新 3 个版本), 多语言文档; 根目录 `README.md` 为简体中文版. `plugin.xml` 的 change-notes 在构建时由 `plugin/build.gradle.kts` 把 `lang_en.json` 渲染为 HTML (反引号转 `<code>`, Markdown 链接转 `<a>`). E1: `py -3 .python/generate_markdown.py --check` 输出 `MARKDOWN_OK languages=10 artifacts=21 mode=check`, `py -3 -m unittest discover -s .python/tests` 13 个通过; 打包后的 `plugin.xml` 含 v1.0.0 的 change-notes.
 
 ### P0.4 spike: 远程文件的打开与保存 (T11)
 
@@ -209,8 +218,9 @@
 
 ### P0.7 图标 (T24)
 
-- [ ] (插件) `pluginIcon.svg` / `pluginIcon_dark.svg` (40x40), 工具窗口图标 (经典界面 13x13 与新界面 20x20, 亮 / 暗), 设备状态与文件类型用到的自定义图标; 其余用平台自带图标.
+- [x] (插件) `pluginIcon.svg` / `pluginIcon_dark.svg` (40x40), 工具窗口图标 (经典界面 13x13 与新界面 20x20, 亮 / 暗), 设备状态与文件类型用到的自定义图标; 其余用平台自带图标.
 - 验收: 尺寸与命名符合 JetBrains 图标规范 (脚本断言); 亮暗主题截图由维护者目检 (E4).
+- 结果 (2026-11-19, `9c1796b`): 以 VSCode 扩展的 `assets/icons/autojs6.svg` (六边形 + A) 为底, 全部单色, 亮暗各一份 (颜色约定见 T44): `META-INF/pluginIcon.svg` / `_dark` (40x40, 可见部分 36x36, 约 0.5 KB); 工具窗口 `AutoJs6` 与 `AutoJs6 Log` (六边形内三条日志线) 的经典界面 `icons/toolWindow*.svg` 13x13, 新界面 `expui/autojs6/toolWindow*@20x20.svg` 20x20 与紧凑模式 16x16, 由 `AutoJs6IconMappings.json` 映射 (`iconMapper` 已在 `plugin.xml` 注册); 16x16 的 `autojs6` (动作与文件模板), `device` 与 `deviceDisconnected` (设备树与下拉框; 重连中用平台的动画图标). 脚本断言 `IconConventionsTest` (5 项: 插件图标尺寸与体积, 每个图标都有同尺寸的暗色版, 按位置的尺寸与 lowerCamelCase 命名, 单色且为规定颜色, 不用 text / image / style / use, 新界面映射完整) 随 `gradlew build` 通过; 平台测试确认图标能加载. 亮暗预览图 `D:/idea-projects/.claude/boards/notes/jetbrains/p0-7-icons-preview.png` 供维护者目检 (E4). `.aj6pack` 的文件类型图标在 P9.2 新增.
 
 ## P1 协议核心 (`protocol` 模块)
 
