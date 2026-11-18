@@ -12,7 +12,9 @@ import io.github.supermonster003.autojs6.devprotocol.connection.DisconnectReason
 import io.github.supermonster003.autojs6.devprotocol.connection.LastConnectionStore
 import io.github.supermonster003.autojs6.devprotocol.connection.RejectKind
 import io.github.supermonster003.autojs6.devprotocol.connection.TargetHooks
+import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.testing.FakeAutoJs6
+import io.github.supermonster003.autojs6.devprotocol.testing.FakePeer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -156,3 +158,9 @@ fun <T> CompletableFuture<T>.failure(timeoutMillis: Long = 5_000): Throwable {
 }
 
 fun <T> CompletableFuture<T>.await(timeoutMillis: Long = 5_000): T = get(timeoutMillis, TimeUnit.MILLISECONDS)
+
+/** The `params` of every request with [method] that the IDE sent to this peer, in order. */
+fun FakePeer.requestParams(method: String): List<JsonObject> = messages(MessageType.REQUEST)
+    .map { it.dataObject }
+    .filter { it["method"]?.asString == method }
+    .map { it["params"] as? JsonObject ?: JsonObject() }

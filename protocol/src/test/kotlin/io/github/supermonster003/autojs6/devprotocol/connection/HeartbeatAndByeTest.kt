@@ -46,6 +46,17 @@ class HeartbeatAndByeTest {
     }
 
     @Test
+    fun idleConnectionSurvivesManyHeartbeats() {
+        // Regression: a pong that arrived before the ping's timer was armed used to be missed (about 4 runs in 5).
+        val (fake, target) = harness.serverFake()
+        val connection = harness.connect(target)
+        Thread.sleep(3_000)
+        assertTrue(connection.isAttached, "${connection.closeFuture.getNow(null)}")
+        assertTrue(connection.pingsSent >= 8, "pings while idle (${connection.pingsSent})")
+        assertTrue(fake.peers[0].messages(MessageType.PING).size >= 8, "the device saw the pings")
+    }
+
+    @Test
     fun anyInboundMessageCountsAsLiveness() {
         val (fake, target) = harness.serverFake { behavior.answerPings = false }
         val connection = harness.connect(target)

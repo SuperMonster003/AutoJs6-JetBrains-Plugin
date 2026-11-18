@@ -6,6 +6,8 @@ import io.github.supermonster003.autojs6.devprotocol.request.RemotePaths
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ConcurrentSkipListMap
 
 enum class ChangeKind { ADDED, MODIFIED }
 
@@ -50,8 +52,10 @@ object ProjectPull {
      * corresponding local path, like on the local side) are skipped; rejected directories are not descended.
      */
     fun listRemoteFiles(requests: DeviceRequests, remoteDir: String, localDir: Path, filter: ProjectFileFilter): CompletableFuture<Map<String, RemoteFileInfo>> {
-        val result = sortedMapOf<String, RemoteFileInfo>()
-        return visit(requests, remoteDir, remoteDir, localDir, filter, result).thenApply { result }
+        // Answers complete on the runtime's workers: a subdirectory's listing may be stored while its parent's
+        // callback is still running, so the map must be thread-safe.
+        val result = ConcurrentSkipListMap<String, RemoteFileInfo>()
+        return visit(requests, remoteDir, remoteDir, localDir, filter, result).thenApply { result.toSortedMap() }
     }
 
     private fun visit(
@@ -62,19 +66,22 @@ object ProjectPull {
         filter: ProjectFileFilter,
         result: MutableMap<String, RemoteFileInfo>,
     ): CompletableFuture<Void?> = requests.list(dir, hash = true).thenCompose { listing ->
-        var chain: CompletableFuture<Void?> = CompletableFuture.completedFuture(null)
+        val directories = ArrayList<String>()
         for (entry in listing.entries) {
             val relative = RemotePaths.relativize(remoteDir, entry.path)
             if (relative.isNullOrEmpty() || relative.startsWith("..")) continue
             val localPath = localDir.resolve(relative)
             if (!filter.accept(relative, localPath, entry.isDirectory)) continue
             if (entry.isDirectory) {
-                chain = chain.thenCompose { visit(requests, remoteDir, entry.path, localDir, filter, result) }
+                directories.add(entry.path)
             } else {
                 result[relative] = RemoteFileInfo(entry.path, entry.size, entry.mtime, entry.md5)
             }
         }
-        chain
+        // Subdirectories one after another, after this directory's files.
+        directories.fold(CompletableFuture.completedFuture<Void?>(null)) { chain, path ->
+            chain.thenCompose { visit(requests, remoteDir, path, localDir, filter, result) }
+        }
     }
 
     fun listLocalFiles(localDir: Path, filter: ProjectFileFilter): Map<String, LocalFileInfo> =
@@ -90,7 +97,8 @@ object ProjectPull {
         local: Map<String, LocalFileInfo>,
         readRemote: (String) -> CompletableFuture<ByteArray>,
     ): CompletableFuture<Pair<List<RemoteChange>, List<String>>> {
-        val changes = ArrayList<RemoteChange>()
+        // Content comparisons complete on other threads while this loop is still adding the cheap results.
+        val changes = ConcurrentLinkedQueue<RemoteChange>()
         var chain: CompletableFuture<Void?> = CompletableFuture.completedFuture(null)
         for ((relative, info) in remote) {
             fun change(kind: ChangeKind) = RemoteChange(relative, kind, info.path, info.size, info.mtime)
@@ -101,15 +109,12 @@ object ProjectPull {
                 info.md5 != null -> if (Md5.ofFile(localInfo.path) != info.md5.lowercase()) changes.add(change(ChangeKind.MODIFIED))
                 info.size <= MAX_CONTENT_COMPARE_SIZE -> chain = chain.thenCompose {
                     readRemote(info.path).thenAccept { bytes ->
-                        if (!bytes.contentEquals(Files.readAllBytes(localInfo.path))) synchronized(changes) { changes.add(change(ChangeKind.MODIFIED)) }
+                        if (!bytes.contentEquals(Files.readAllBytes(localInfo.path))) changes.add(change(ChangeKind.MODIFIED))
                     }
                 }
             }
         }
-        return chain.thenApply {
-            val sorted = synchronized(changes) { changes.sortedBy { it.relativePath } }
-            sorted to local.keys.filter { it !in remote }.sorted()
-        }
+        return chain.thenApply { changes.sortedBy { it.relativePath } to local.keys.filter { it !in remote }.sorted() }
     }
 
     /** Locates, lists both sides and compares. */

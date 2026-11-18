@@ -60,9 +60,18 @@ class RemoteIsADirectoryException(method: String, error: String) : RemoteRequest
 class RemoteNotADirectoryException(method: String, error: String) : RemoteRequestException(method, error)
 class RemoteAccessDeniedException(method: String, error: String) : RemoteRequestException(method, error)
 
-/** A chunked transfer was cancelled. After a cancelled write the file on the device may be incomplete. */
-class TransferCancelledException(val path: String, val deviceFileMayBeIncomplete: Boolean) :
-    DevProtocolException(if (deviceFileMayBeIncomplete) "Writing $path was cancelled (the file on the device may be incomplete)" else "Reading $path was cancelled")
+/**
+ * A chunked transfer was cancelled. [upload] tells a write from a read; after a write cancelled between two pieces
+ * the file on the device may be incomplete ([deviceFileMayBeIncomplete]).
+ */
+class TransferCancelledException(val path: String, val upload: Boolean, val deviceFileMayBeIncomplete: Boolean) :
+    DevProtocolException(
+        when {
+            !upload -> "Reading $path was cancelled"
+            deviceFileMayBeIncomplete -> "Writing $path was cancelled (the file on the device may be incomplete)"
+            else -> "Writing $path was cancelled"
+        },
+    )
 
 object RemoteErrors {
 

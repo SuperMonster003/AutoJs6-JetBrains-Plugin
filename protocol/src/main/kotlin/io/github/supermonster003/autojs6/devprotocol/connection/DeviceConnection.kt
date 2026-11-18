@@ -126,7 +126,11 @@ class DeviceConnection internal constructor(
 
     private var handshakeTimer: ScheduledFuture<*>? = null
     private var heartbeatTimer: ScheduledFuture<*>? = null
+    @Volatile
     private var pingTimeout: ScheduledFuture<*>? = null
+
+    /** When the pending ping was sent ([System.nanoTime]); guarded by [lock]. */
+    private var pingSentAt = 0L
     private var readerThread: Thread? = null
     private var writerThread: Thread? = null
 
@@ -418,13 +422,24 @@ class DeviceConnection internal constructor(
             if (state != ConnectionState.ATTACHED || pingTimeout != null) return
             if (idleMillis < current.heartbeatIntervalMillis) return
             pingCount.incrementAndGet()
+            // Armed before the ping goes out: on loopback the pong can arrive before send() returns.
+            val sentAt = System.nanoTime()
+            pingSentAt = sentAt
+            pingTimeout = runtime.schedule(current.heartbeatTimeoutMillis) { onPingTimeout(sentAt) }
             send(Messages.ping(System.currentTimeMillis()))
-            pingTimeout = runtime.schedule(current.heartbeatTimeoutMillis) {
-                logger.warn("heartbeat timed out ($this)")
-                setLocalReason(DisconnectReason.HeartbeatTimeout)
-                destroy()
-            }
         }
+    }
+
+    private fun onPingTimeout(sentAt: Long) {
+        synchronized(lock) {
+            if (pingSentAt != sentAt) return // A stale timer whose cancel came too late; a newer ping is pending.
+            pingTimeout = null
+            // Anything received after the ping proves the peer is alive, even if the cancel raced with this timer.
+            if (lastInboundNanos - sentAt >= 0) return
+        }
+        logger.warn("heartbeat timed out ($this)")
+        setLocalReason(DisconnectReason.HeartbeatTimeout)
+        destroy()
     }
 
     /** Any inbound byte proves the peer is alive. */

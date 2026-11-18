@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import io.github.supermonster003.autojs6.devprotocol.DevProtocolException
 import io.github.supermonster003.autojs6.devprotocol.ProtocolDefaults
 import io.github.supermonster003.autojs6.devprotocol.TransferCancelledException
+import io.github.supermonster003.autojs6.devprotocol.UnsupportedFeatureException
 import io.github.supermonster003.autojs6.devprotocol.connection.RequestChannel
 import io.github.supermonster003.autojs6.devprotocol.message.Features
 import io.github.supermonster003.autojs6.devprotocol.message.booleanOrNull
@@ -161,9 +162,13 @@ class DeviceRequests(private val channel: RequestChannel) {
         )
     }
 
-    /** One `fs.read`; with [offset] or [length] it reads a piece (needs `fs.chunked`). Content is sent as base64. */
+    /**
+     * One `fs.read`; with [offset] or [length] it reads a piece, which needs `fs.chunked` (a device without it would
+     * ignore both and return the whole file, so the call fails with [UnsupportedFeatureException]). Content is base64.
+     */
     fun read(path: String, offset: Long? = null, length: Long? = null): CompletableFuture<ReadResult> =
-        call(RequestMethod.FS_READ, params {
+        if ((offset != null || length != null) && !channel.hasFeature(Features.FS_CHUNKED)) unsupported(Features.FS_CHUNKED)
+        else call(RequestMethod.FS_READ, params {
             addProperty("path", path)
             addProperty("encoding", "base64")
             offset?.let { addProperty("offset", it) }
@@ -180,7 +185,10 @@ class DeviceRequests(private val channel: RequestChannel) {
             )
         }
 
-    /** One `fs.write` (base64). [append] adds to an existing file (later pieces of a chunked upload). */
+    /**
+     * One `fs.write` (base64). [append] adds to an existing file (later pieces of a chunked upload); it needs
+     * `fs.chunked`, since a device without it would replace the file ([UnsupportedFeatureException]).
+     */
     fun write(
         path: String,
         content: ByteArray,
@@ -188,7 +196,7 @@ class DeviceRequests(private val channel: RequestChannel) {
         overwrite: Boolean = true,
         mkdirs: Boolean = true,
         append: Boolean = false,
-    ): CompletableFuture<WriteResult> = call(RequestMethod.FS_WRITE, params {
+    ): CompletableFuture<WriteResult> = if (append && !channel.hasFeature(Features.FS_CHUNKED)) unsupported(Features.FS_CHUNKED) else call(RequestMethod.FS_WRITE, params {
         addProperty("path", path)
         addProperty("content", Base64.getEncoder().encodeToString(content))
         addProperty("encoding", "base64")
@@ -227,7 +235,7 @@ class DeviceRequests(private val channel: RequestChannel) {
     }
 
     private fun readPieces(path: String, total: Long, offset: Long, sink: ByteArrayOutputStream, progress: TransferProgress?, cancel: CancellationFlag?): CompletableFuture<ByteArray> {
-        if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, deviceFileMayBeIncomplete = false))
+        if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, upload = false, deviceFileMayBeIncomplete = false))
         return read(path, offset, CHUNK_SIZE.toLong()).thenCompose { piece ->
             sink.write(piece.content)
             val done = offset + piece.length
@@ -251,7 +259,7 @@ class DeviceRequests(private val channel: RequestChannel) {
         cancel: CancellationFlag? = null,
     ): CompletableFuture<WriteResult> {
         if (content.size <= CHUNK_SIZE || !channel.hasFeature(Features.FS_CHUNKED)) {
-            if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, deviceFileMayBeIncomplete = false))
+            if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, upload = true, deviceFileMayBeIncomplete = false))
             return write(path, content, create, overwrite).thenApply { result ->
                 progress?.onProgress(content.size.toLong(), content.size.toLong())
                 result
@@ -269,7 +277,7 @@ class DeviceRequests(private val channel: RequestChannel) {
         progress: TransferProgress?,
         cancel: CancellationFlag?,
     ): CompletableFuture<WriteResult> {
-        if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, deviceFileMayBeIncomplete = offset > 0))
+        if (cancel?.isCancelled == true) return CompletableFuture.failedFuture(TransferCancelledException(path, upload = true, deviceFileMayBeIncomplete = offset > 0))
         val end = minOf(content.size, offset + CHUNK_SIZE)
         val piece = content.copyOfRange(offset, end)
         return write(path, piece, create, overwrite, mkdirs = true, append = offset > 0).thenCompose { result ->
@@ -291,6 +299,8 @@ class DeviceRequests(private val channel: RequestChannel) {
                 throw DevProtocolException("Malformed answer to \"$method\": ${e.message}", e)
             }
         }
+
+    private fun <T> unsupported(feature: String): CompletableFuture<T> = CompletableFuture.failedFuture(UnsupportedFeatureException(feature))
 
     private fun pathCall(method: String, params: JsonObject, fallback: String): CompletableFuture<String> =
         call(method, params) { result -> (result as? JsonObject)?.stringOrNull("path") ?: fallback }
