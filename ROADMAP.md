@@ -6,7 +6,7 @@
 
 ## 0. 当前结论
 
-- 状态: 批次 1 已完成, 批次 2 进行中. P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标. P7.1 - P7.3 已完成 (2026-11-18, 宿主 `1b693bb17` / `ebdd75d20`, VSCode 扩展 `1037732`, 均未推送): 宿主按客户端类型校验与显示, 文案通用化, protocol.md 3.2 "客户端身份"; P7.4 等 Q31. P1 (协议核心) 进行中 (批次 2, jb-p1-protocol). 其余条目未开始.
+- 状态: 批次 1 已完成, 批次 2 进行中. P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标. P7.1 - P7.3 已完成 (2026-11-18, 宿主 `1b693bb17` / `ebdd75d20`, VSCode 扩展 `1037732`, 均未推送): 宿主按客户端类型校验与显示, 文案通用化, protocol.md 3.2 "客户端身份"; P7.4 等 Q31. P1 (协议核心) 已完成 (2026-11-19, `7767377` / `6809844`, jb-p1-protocol): `protocol` 模块的帧与消息, 假设备端, 握手, 心跳与 bye, 两个方向的连接, 自动重连, 命令, 请求, 分块传输, 同步与拉取算法, 97 项单测. 其余条目未开始.
 - 调度: 看板 `D:/idea-projects/.claude/boards/jetbrains.md`, 调研笔记 `D:/idea-projects/.claude/boards/notes/jetbrains/` (brief.md 是选择题逐题结果, research-01 是 VSCode 扩展功能清单, research-02 是 JetBrains 平台现状). 调度由维护者在新会话 (桌面端已保存环境 dispatch) 输入 `/dispatch jetbrains` 启用.
 - 第一批建议: [P0.1 + P0.2 + P0.3 + P0.7] (仓库骨架, 本仓库唯一写者) 与 [P7.1 + P7.2 + P7.3] (宿主配套) 两张卡片并行, 见第 6.2 节.
 - 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起, 已用 T40 - T48), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答; Q33 已决, Q34 已决 = A, Q35 已决 = B (非推荐项)). 派生决策已用到 T55 (P7 卡片 T50 - T55), 待决 Q40 - Q45 段未用.
@@ -94,10 +94,13 @@
 | T60 | hello 的 `ide` 取值 (P1.3) | 本插件发 IDE 的产品名与版本, 由 `plugin` 在 P2.1 取 `ApplicationNamesInfo.fullProductName` + 空格 + `ApplicationInfo.fullVersion` (如 "WebStorm 2026.2", "IntelliJ IDEA 2024.2.6"); `protocol` 去除首尾空白, 空串不发, 截到 64 个字符 (与宿主 T55 一致). `name` 取环境变量 `COMPUTERNAME` / `HOSTNAME`, 没有时才查本机名; `platform` 按 Node.js 的取值 (`win32`, `darwin`, `linux`) |
 | T61 | `rerun` 直接发 (P1.7) | 最低宿主 6.8.0 原生支持 `rerun` (先停再运行), 本插件直接发 `rerun` 命令; VSCode 扩展为兼容 6.7.0 用 `stop` + 300 ms 后 `run`, 不移植 |
 | T62 | 假设备端的位置 (P1.2) | 放在 `protocol` 的 `testFixtures` 源集 (Gradle `java-test-fixtures`, 包 `...devprotocol.testing`: `FakeAutoJs6`, `FakePeer`, `FakeBehavior`, `FakeFileSystem`), `plugin` 的测试可用 `testImplementation(testFixtures(project(":protocol")))` 复用; Kotlin stdlib 与 Gson 在该源集是 `compileOnly`, 由使用方的测试类路径提供 (plugin 测试里是 IDE 自带的), 不会重复进类路径. 假设备端只用产品代码的帧与消息编解码, 由 `FakeAutoJs6Test` 以原始 socket 单独验证 |
-| T63 | `protocol` 的线程模型 (P1.4, P1.5) | 不用协程 (T1): 每个连接一个读线程 (解析帧, 驱动状态机) 与一个写线程 (按序发送队列中的帧); `ProtocolRuntime` 提供一个定时线程 (握手, 心跳, 请求超时, 重连延时) 与一组工作线程 (连接, 接受连接, 监听器回调, 完成请求的 future). 请求的 future 一律在工作线程上完成, 后续处理不会占住读线程而拖垮心跳; 每个连接与管理器各自的监听器回调串行且有序, `onDisconnected` 只调用一次且最后调用. `plugin` 在应用级服务里持有一个 `ProtocolRuntime` 与 `DeviceManager`, 随服务释放 (P2.1). 任何入站字节都刷新存活时间 (大帧传输中途不会被心跳误判) |
+| T63 | `protocol` 的线程模型 (P1.4, P1.5) | 不用协程 (T1): 每个连接一个读线程 (解析帧, 驱动状态机) 与一个写线程 (按序发送队列中的帧); `ProtocolRuntime` 提供一个定时线程 (握手, 心跳, 请求超时, 重连延时) 与一组工作线程 (连接, 接受连接, 监听器回调, 完成请求的 future). 请求的 future 一律在工作线程上完成, 后续处理不会占住读线程而拖垮心跳; 每个连接与管理器各自的监听器回调串行且有序, `onDisconnected` 只调用一次且最后调用. `plugin` 在应用级服务里持有一个 `ProtocolRuntime` 与 `DeviceManager`, 随服务释放 (P2.1). 任何入站字节都刷新存活时间 (大帧传输中途不会被心跳误判). 组合多个请求的代码 (如 P1.7 的拉取比较) 不能假定后续处理都在同一线程上运行, 共享的可变状态要并发安全 |
 | T64 | 最低宿主的判定 (P1.3, T7) | 设备 hello 的 `app_version_code >= 6640` (已发布 6.8.0 = `VERSION_BUILD` 4988 + `VERSION_CODE_OFFSET` 1652, 与官方索引 `published-host.json` 一致) 且 `protocol_version >= 2`, 否则回带 `errorMessage` 的 hello 并断开, 原因 `RejectKind.VERSION`: 不自动重连, 正在进行的重连过程立即结束并回报一次. `errorMessage` 的文案由 `plugin` 经 `HandshakeTexts` 提供 (按界面语言), `protocol` 自带英文默认值. 6.8.0 的预发布版 (versionCode 更低) 同样被拒 |
 | T65 | 配对的边界 (P1.3) | 只对设备连入 (客户端模式) 的连接做配对; `DeviceManager.pairing` 为空时 (测试, 或 "确认未知设备" 关闭) 直接接受. 90 s 无人回答视为拒绝由 `protocol` 保证 (`pairingTimeoutMillis`), 界面 (P2.7) 不必另计时; 询问期间不计握手超时, 不发心跳; 等待期间设备离开不报错 |
 | T66 | 主动关闭的方式 (P1.4) | 发 `bye` 或拒绝的 hello 之后半关闭 (先发 FIN), 等对端关闭, 500 ms 后强制关闭, 免得未读数据触发 RST 丢掉最后一帧. 断开原因是类型化的 `DisconnectReason` (`Local`, `PeerBye`, `Rejected`, `HandshakeTimeout`, `HeartbeatTimeout`, `ProtocolDesync`, `SocketError`, `PeerClosed`), `isIntentional` 区分有意关闭与意外断开, `allowsReconnect` 按 protocol.md 5.1 的表 (未知的 `bye` 原因按 `shutdown` 处理) |
+| T67 | 同步清单的内容 (P1.7, T12) | `SyncManifest` 记每个文件上次同步时的修改时间与大小 (JSON `{"相对路径": [mtime, size]}`, 由 `plugin` 按项目与设备存为工作区状态), 修改时间或大小变化就重新打包. VSCode 扩展只比较修改时间 (只改内容, 修改时间不变的文件会漏发), 本插件多比较大小; 两者都不按文件内容比较, 只 touch 不改内容的文件会再发一次. T12 所说的 md5 指 zip 的 md5 (`bytes_command` 的 `md5`) 与拉取时 `fs.list` 返回的文件 md5 |
+| T68 | 错误短语的映射 (P1.7) | `RemoteErrors.map` 只比较设备错误信息的开头 (忽略大小写, 去除首尾空白): `Not found` (含 `Not found (cannot append)`), `Already exists`, `Is a directory`, `Not a directory`, `Access denied` 各映射为 `RemoteRequestException` 的子类, 其他信息 (如 `Directory not empty`, `File too large`) 是 `RemoteRequestException` 本身; 路径里含这些短语不影响类型. VSCode 扩展在整条信息里按正则查找 (还认 `no such` 与中文短语), 对 6.8.0+ 宿主的错误结果相同 |
+| T69 | 项目归档的大小上限 (P1.7) | 一次同步的 zip 必须装进一个 BYTES 帧 (64 MB), 超过时 `ProjectSync.diff` 抛 `ProjectTooLargeException` (带实际大小), 由 `plugin` 在 P4.3 / P4.6 提示 (用 `ignore` 排除大文件, 或用远程文件管理上传); 不拆成多个归档, 协议没有分段的 `bytes_command` |
 
 ## 3. 目标与范围
 
@@ -178,7 +181,7 @@
 | 阶段 | 内容 | 仓库 | 条目数 | 状态 |
 |---|---|---|---|---|
 | P0 | 骨架与评估: 仓库骨架, CI, changelog 与 README 生成器, 三个 spike (远程文件打开方式, 运行会话, 设备目录进项目视图), 图标 | 本仓库 | 7 | 进行中 (4 / 7: P0.1 - P0.3, P0.7 完成) |
-| P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 进行中 (6 / 7: P1.1 - P1.6 完成) |
+| P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 完成 (7 / 7) |
 | P2 | 设备连接与管理界面 | 本仓库 | 9 | 未开始 |
 | P3 | 运行, 停止, 日志, 保存 | 本仓库 | 6 | 未开始 |
 | P4 | 项目: 新建, 运行, 同步, 拉取, 保存时自动同步 | 本仓库 | 6 | 未开始 |
@@ -244,7 +247,7 @@
 
 ## P1 协议核心 (`protocol` 模块)
 
-状态: 进行中 (6 / 7). P1.1 - P1.6 已完成 (2026-11-19, jb-p1-protocol); P1.7 进行中. 不需要设备 (全部对着假设备端). 先读 `notes/jetbrains/research-01` 的 "协议面" 与 `AutoJs6-VSCode-Extension/protocol.md`; 行为以扩展的 `src/protocol.ts`, `src/device.ts`, `src/sync.ts`, `src/pullCore.ts` 为准.
+状态: 完成 (7 / 7). P1.1 - P1.7 已完成 (2026-11-19, jb-p1-protocol, `7767377` / `6809844`). 不需要设备 (全部对着假设备端). 先读 `notes/jetbrains/research-01` 的 "协议面" 与 `AutoJs6-VSCode-Extension/protocol.md`; 行为以扩展的 `src/protocol.ts`, `src/device.ts`, `src/sync.ts`, `src/pullCore.ts` 为准.
 
 ### P1.1 帧与消息模型
 
@@ -269,6 +272,7 @@
 - [x] (插件) ping / pong (间隔与超时可配, 任何入站消息都算存活), `bye` 四种原因 (user, shutdown, restart, replaced) 的发送与处理, 区分意外断开与对方有意关闭.
 - 验收: 单测覆盖心跳超时判定断开, 收到 `bye(user)` 后不重连, 同一目标的新连接替换旧连接.
 - 结果 (2026-11-19, `7767377`): 心跳与 VSCode 扩展相同: 空闲达到间隔 (默认 15 s, 0 关闭) 才发 ping, 之后在超时 (默认 10 s) 内没有任何入站字节即以 `HeartbeatTimeout` 断开; 设备的 ping 立即回 pong; 选项每次计时前重新读取. `disconnect(reason)` 在握手完成后先发 `bye` 再半关闭 (T66), 握手前直接关闭; 收到设备的 `bye` 记下原因, 之后的流结束算作 `PeerBye`. `DeviceManager` 按设备 id 只保留一个连接, 同一设备的新连接到来时旧连接收到 `bye(replaced)`. E2: `HeartbeatAndByeTest` 10 项: 不回 pong 的设备被心跳断开并自动重连, 回 pong 时连接保持且空闲期间持续 ping, 持续发日志而不回 pong 的设备不被断开, 本端 `bye(user)` 不重连且不再恢复, 设备 `bye(user)` 不重连, 设备 `bye(shutdown)` / `bye(restart)` 后重连且仍可恢复, 不发 bye 的断开属意外, `disconnectAll(shutdown)` 发 `bye(shutdown)` 且保留恢复记录, 同一设备的新连接替换旧连接 (`bye(replaced)`), 心跳可关闭.
+- 补充 (2026-11-19, `6809844`): 修正心跳的竞态: `heartbeatTick` 原先先发 ping 再登记超时定时器, 回环上 pong 可能在登记之前到达, 读线程看不到待取消的定时器, 200 ms 后误判 `HeartbeatTimeout` (P1.7 的超时用例空闲约 2 s, 5 轮里 4 轮被误断). 现在先登记再发送, 定时器触发时若 ping 之后收到过任何字节就不断开, 过期的定时器不影响新的 ping, `pingTimeout` 改为 `@Volatile`. 新增 `idleConnectionSurvivesManyHeartbeats` (FAST 心跳下空闲 3 s 不断开), `HeartbeatAndByeTest` 为 11 项.
 
 ### P1.5 两个方向的连接
 
@@ -284,9 +288,10 @@
 
 ### P1.7 命令, 请求与同步算法
 
-- [ ] (插件) v1 命令 (`run`, `stop`, `rerun`, `stopAll`, `save`, 带 `path` 的相对路径), 项目 zip + `bytes_command` (`run_project`, `save_project`, `override`, `deletedFiles`); 请求 / 响应 (id 分配, 30 s / 120 s 超时, 错误短语映射为类型化异常), `sys.info`, `fs.*`, `script.run` 的类型化接口; 分块读写 (1 MiB, 进度回调, 可取消).
-- [ ] (插件) 同步清单与比较 (全量, 增量, 删除, 重置), 拉取比较 (`fs.list` 带 hash, 新增 / 修改 / 仅本地, 无 md5 时按内容比较), `project.json` 的 ignore 规则.
+- [x] (插件) v1 命令 (`run`, `stop`, `rerun`, `stopAll`, `save`, 带 `path` 的相对路径), 项目 zip + `bytes_command` (`run_project`, `save_project`, `override`, `deletedFiles`); 请求 / 响应 (id 分配, 30 s / 120 s 超时, 错误短语映射为类型化异常), `sys.info`, `fs.*`, `script.run` 的类型化接口; 分块读写 (1 MiB, 进度回调, 可取消).
+- [x] (插件) 同步清单与比较 (全量, 增量, 删除, 重置), 拉取比较 (`fs.list` 带 hash, 新增 / 修改 / 仅本地, 无 md5 时按内容比较), `project.json` 的 ignore 规则.
 - 验收: 单测对照扩展的 sync / pull / remoteFs 用例; 3 MiB 文件分块上传下载后 md5 一致.
+- 结果 (2026-11-19, `6809844`, 代码先行于 `7767377`): 包 `devprotocol.command`: `ScriptCommand` (`run`, `stop`, `rerun` (T61), `stopAll`, `save`), `ScriptPayload` (`id` 为本地路径 (T10), `path` 转为 POSIX 相对路径), `ProjectCommand` (`run_project`, `save_project`) 与 `Commands.projectCommand` (`md5`, `override`, `deletedFiles`); 连接上的 `run` / `rerun` / `save` / `stop` / `stopAll` / `sendProject` (先发 zip 的 BYTES 帧再发 `bytes_command`, 连接已关闭时返回 false). 包 `devprotocol.request`: `DeviceRequests` 的类型化接口 `sysInfo`, `roots`, `list` (可带 hash), `stat`, `read`, `write`, `mkdir`, `delete`, `rename`, `runScript`; 请求 id 按连接递增, 响应按 id 匹配 (乱序可用, 未知 id 与超时后迟到的响应被忽略), 默认超时 30 s, `fs.read` / `fs.write` 120 s (`ConnectionOptions`), 超时为 `RequestTimeoutException`, 连接断开时未完成的请求为 `ConnectionClosedException`, 未连接为 `NotConnectedException`, 错误短语按 T68 映射; `readFile` / `writeFile` 在设备声明 `fs.chunked` 且超过 1 MiB 时分块 (读: 先 `fs.stat`, 再 `offset` / `length` 直到 `eof`; 写: 首块覆盖或创建, 后续 `append`), 带进度回调与 `CancellationFlag`, 取消时 `TransferCancelledException` 用 `upload` 区分方向, 上传在首块之后取消时 `deviceFileMayBeIncomplete`; 未声明 `fs.chunked` 时一次请求, 单独发起的分块读与追加写抛 `UnsupportedFeatureException` (旧设备会忽略 `offset` 与 `append`); `RemotePaths`. 包 `devprotocol.sync`: `ProjectConfig` 与 `ProjectIgnore` (`project.json` 的 `ignore`, 按真实路径的路径分量前缀匹配, 同扩展), `ProjectWalker` (跳过符号链接), `SyncManifest` (T67) 与 `ProjectSync.diff` / `reset` (空清单为全量 `override`, 之后增量加 `deletedFiles`, 超过一帧抛 `ProjectTooLargeException`, T69), `ProjectPull` (`locateRemoteProject`, `listRemoteFiles` (`fs.list { hash: true }`, 被忽略的目录不进入), `computeChanges` (新增 / 修改 / 仅本地, 无 md5 时同大小且不超过 8 MB 的文件下载后按内容比较), `plan`, `writeLocalFile` (不许越出项目目录)). 本条对先行代码的修正: 应答在工作线程上完成, `listRemoteFiles` 的子目录结果与父目录的回调曾同时写一张 `TreeMap` (全量构建里丢过条目), 改为先记文件再依次进入子目录, 结果表用 `ConcurrentSkipListMap`; `computeChanges` 的结果集合同样改为并发安全. E2: `DeviceRequestsTest` 11 项 (各方法与参数, 五种错误短语与通用错误, 路径含短语不改类型, 超时与迟到的响应, 断开与未连接, 乱序响应, 3 MiB 文件分 3 块上传与下载后 md5 一致且 `append` 为 [false, true, true], 进度回调, 尾块与小文件, 上传取消后设备只留首块, 下载取消, 无 `fs.chunked` 时一次请求), `CommandsTest` 3 项, `ProjectSyncTest` 11 项 (扩展 `sync.test.ts` 的全量 / 增量与删除 / 无变化 / 重置, 修改时间不变而大小变化, zip 条目的路径, 内容与时间, ignore 规则, 大小写不敏感的文件系统, 符号链接 (Windows 无权限时跳过, CI 的 ubuntu 执行), 清单往返, 超过 64 MB), `ProjectPullTest` 6 项 (扩展 `pull.test.ts` 的 locate / listRemoteFiles / computeChanges / writeLocalFile, 加对着假设备端的完整拉取与不返回 md5 的旧设备). 扩展 `remoteFs.test.ts` 是文件夹上传的用例, 属 P5; 其中协议层的部分 (分块写的 `append` 序列与二进制内容, 取消后只留首块, 名称含错误短语) 已由 `DeviceRequestsTest` 覆盖. `protocol` 单测合计 97 项 (含 P1.4 补充的 1 项).
 
 ## P2 设备连接与管理界面
 
