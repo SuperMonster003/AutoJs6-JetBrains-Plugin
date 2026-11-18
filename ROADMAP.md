@@ -91,6 +91,13 @@
 | T53 | 扩展的 hello 不发 `ide` | VSCode 扩展只发 `client: "vscode"` 与 `clientVersion` (= `extensionVersion`), 不发 `ide`; 宿主显示类型名 "VSCode". `ide` 留给能区分具体 IDE 的客户端 (本插件可取 IDE 的产品名与版本, 如 "WebStorm 2026.2", 具体由 P1 定) |
 | T54 | 第 14 条文案 | 立项时统计的 "约 12 条" 之外, `description_local_network_permission` (Android 本地网络权限说明, 原文点名 VS Code) 一并改为中性表述; 实际涉及 14 条 (改名 5, 改写 6, VSCode 专用保留并新增 JetBrains 对应条目 3); 另新增 "客户端", "客户端版本", 协议版本不满足要求 3 条 |
 | T55 | 身份字段的宽容解析 | 宿主对 `client` / `clientVersion` / `ide` 去除首尾空白, 空串视为缺省, `client` 与 `ide` 截到 64 个字符, `client` 不区分大小写; `clientVersion` 缺省或无法解析时按版本过低拒绝 (只对 `jetbrains`), `protocolVersion` 缺省或无法解析时视为 1. 本插件按附录 B 发送规范值即可 |
+| T60 | hello 的 `ide` 取值 (P1.3) | 本插件发 IDE 的产品名与版本, 由 `plugin` 在 P2.1 取 `ApplicationNamesInfo.fullProductName` + 空格 + `ApplicationInfo.fullVersion` (如 "WebStorm 2026.2", "IntelliJ IDEA 2024.2.6"); `protocol` 去除首尾空白, 空串不发, 截到 64 个字符 (与宿主 T55 一致). `name` 取环境变量 `COMPUTERNAME` / `HOSTNAME`, 没有时才查本机名; `platform` 按 Node.js 的取值 (`win32`, `darwin`, `linux`) |
+| T61 | `rerun` 直接发 (P1.7) | 最低宿主 6.8.0 原生支持 `rerun` (先停再运行), 本插件直接发 `rerun` 命令; VSCode 扩展为兼容 6.7.0 用 `stop` + 300 ms 后 `run`, 不移植 |
+| T62 | 假设备端的位置 (P1.2) | 放在 `protocol` 的 `testFixtures` 源集 (Gradle `java-test-fixtures`, 包 `...devprotocol.testing`: `FakeAutoJs6`, `FakePeer`, `FakeBehavior`, `FakeFileSystem`), `plugin` 的测试可用 `testImplementation(testFixtures(project(":protocol")))` 复用; Kotlin stdlib 与 Gson 在该源集是 `compileOnly`, 由使用方的测试类路径提供 (plugin 测试里是 IDE 自带的), 不会重复进类路径. 假设备端只用产品代码的帧与消息编解码, 由 `FakeAutoJs6Test` 以原始 socket 单独验证 |
+| T63 | `protocol` 的线程模型 (P1.4, P1.5) | 不用协程 (T1): 每个连接一个读线程 (解析帧, 驱动状态机) 与一个写线程 (按序发送队列中的帧); `ProtocolRuntime` 提供一个定时线程 (握手, 心跳, 请求超时, 重连延时) 与一组工作线程 (连接, 接受连接, 监听器回调, 完成请求的 future). 请求的 future 一律在工作线程上完成, 后续处理不会占住读线程而拖垮心跳; 每个连接与管理器各自的监听器回调串行且有序, `onDisconnected` 只调用一次且最后调用. `plugin` 在应用级服务里持有一个 `ProtocolRuntime` 与 `DeviceManager`, 随服务释放 (P2.1). 任何入站字节都刷新存活时间 (大帧传输中途不会被心跳误判) |
+| T64 | 最低宿主的判定 (P1.3, T7) | 设备 hello 的 `app_version_code >= 6640` (已发布 6.8.0 = `VERSION_BUILD` 4988 + `VERSION_CODE_OFFSET` 1652, 与官方索引 `published-host.json` 一致) 且 `protocol_version >= 2`, 否则回带 `errorMessage` 的 hello 并断开, 原因 `RejectKind.VERSION`: 不自动重连, 正在进行的重连过程立即结束并回报一次. `errorMessage` 的文案由 `plugin` 经 `HandshakeTexts` 提供 (按界面语言), `protocol` 自带英文默认值. 6.8.0 的预发布版 (versionCode 更低) 同样被拒 |
+| T65 | 配对的边界 (P1.3) | 只对设备连入 (客户端模式) 的连接做配对; `DeviceManager.pairing` 为空时 (测试, 或 "确认未知设备" 关闭) 直接接受. 90 s 无人回答视为拒绝由 `protocol` 保证 (`pairingTimeoutMillis`), 界面 (P2.7) 不必另计时; 询问期间不计握手超时, 不发心跳; 等待期间设备离开不报错 |
+| T66 | 主动关闭的方式 (P1.4) | 发 `bye` 或拒绝的 hello 之后半关闭 (先发 FIN), 等对端关闭, 500 ms 后强制关闭, 免得未读数据触发 RST 丢掉最后一帧. 断开原因是类型化的 `DisconnectReason` (`Local`, `PeerBye`, `Rejected`, `HandshakeTimeout`, `HeartbeatTimeout`, `ProtocolDesync`, `SocketError`, `PeerClosed`), `isIntentional` 区分有意关闭与意外断开, `allowsReconnect` 按 protocol.md 5.1 的表 (未知的 `bye` 原因按 `shutdown` 处理) |
 
 ## 3. 目标与范围
 
@@ -171,7 +178,7 @@
 | 阶段 | 内容 | 仓库 | 条目数 | 状态 |
 |---|---|---|---|---|
 | P0 | 骨架与评估: 仓库骨架, CI, changelog 与 README 生成器, 三个 spike (远程文件打开方式, 运行会话, 设备目录进项目视图), 图标 | 本仓库 | 7 | 进行中 (4 / 7: P0.1 - P0.3, P0.7 完成) |
-| P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 未开始 |
+| P1 | 协议核心 (`protocol` 模块) | 本仓库 | 7 | 进行中 (6 / 7: P1.1 - P1.6 完成) |
 | P2 | 设备连接与管理界面 | 本仓库 | 9 | 未开始 |
 | P3 | 运行, 停止, 日志, 保存 | 本仓库 | 6 | 未开始 |
 | P4 | 项目: 新建, 运行, 同步, 拉取, 保存时自动同步 | 本仓库 | 6 | 未开始 |
@@ -237,37 +244,43 @@
 
 ## P1 协议核心 (`protocol` 模块)
 
-状态: 未开始. 不需要设备 (全部对着假设备端). 先读 `notes/jetbrains/research-01` 的 "协议面" 与 `AutoJs6-VSCode-Extension/protocol.md`; 行为以扩展的 `src/protocol.ts`, `src/device.ts`, `src/sync.ts`, `src/pullCore.ts` 为准.
+状态: 进行中 (6 / 7). P1.1 - P1.6 已完成 (2026-11-19, jb-p1-protocol); P1.7 进行中. 不需要设备 (全部对着假设备端). 先读 `notes/jetbrains/research-01` 的 "协议面" 与 `AutoJs6-VSCode-Extension/protocol.md`; 行为以扩展的 `src/protocol.ts`, `src/device.ts`, `src/sync.ts`, `src/pullCore.ts` 为准.
 
 ### P1.1 帧与消息模型
 
-- [ ] (插件) 8 字节帧头 (int32BE 长度 + int32BE 类型), JSON 帧与 BYTES 帧, 单帧上限 64 MB, 类型非法或超限视为失步并断开; 消息模型 (hello, command, bytes_command, log, ping, pong, bye, request, response).
+- [x] (插件) 8 字节帧头 (int32BE 长度 + int32BE 类型), JSON 帧与 BYTES 帧, 单帧上限 64 MB, 类型非法或超限视为失步并断开; 消息模型 (hello, command, bytes_command, log, ping, pong, bye, request, response).
 - 验收: 单测覆盖粘包, 拆包, 超限, 非法类型, 非 UTF-8 载荷.
+- 结果 (2026-11-19, `7767377`): 包 `devprotocol.frame`: `FrameEncoder` (超过 64 MB 的载荷在发送前抛 `FrameTooLargeException`), 增量的 `FrameDecoder` (半包与粘包) 与读线程用的阻塞 `FrameReader` (先校验帧头再分配载荷, 损坏的长度不会分配内存); 帧头的类型不是 1 / 2 或长度为负 / 超过 64 MB 时抛 `FrameDesyncException`, 连接据此以 `ProtocolDesync` 断开. 包 `devprotocol.message`: 信封 `Message` (id, type, data 树, md5), `MessageCodec` (严格的 UTF-8 解码; 非 UTF-8, 非 JSON, 非对象, 没有字符串 type 都抛 `MalformedMessageException`, 连接记录后忽略该帧并保持连接), 类型化载荷 `DeviceHello` (宽容解析, 缺省 `protocol_version` 视为 1), `ClientHello` (附录 B 的字段), `ResponseData`, `ByeReason` (四种原因与是否可重连), `Features`, `Messages` 构造器. E1: `FrameCodecTest` 6 项 (帧头, 粘包与拆包, 逐字节送入与空载荷, 超限 / 负长度 / 非法类型, 发送端拒绝超限, 流式读取的拆包与流中断), `MessageCodecTest` 6 项 (九种消息往返, 附录 B 的 hello 字段与 `ide` 截断, 平台名, 设备 hello 的宽容解析, 非 UTF-8 等非法载荷, bye 原因); E2: `HandshakeTest` 里对着假设备端的两项 (非法帧头断开连接; 非 UTF-8 的 JSON 帧与设备发来的 BYTES 帧被忽略, 连接保持).
 
 ### P1.2 假设备端 (测试夹具, T25)
 
-- [ ] (插件) 进程内的假 AutoJs6: 可扮演服务端模式 (监听) 与客户端模式 (主动连入), 行为可脚本化 (握手延迟, 丢心跳, 拒绝握手, 不发 bye 直接断开, 回报指定 features), 内存文件系统实现 `fs.*`.
+- [x] (插件) 进程内的假 AutoJs6: 可扮演服务端模式 (监听) 与客户端模式 (主动连入), 行为可脚本化 (握手延迟, 丢心跳, 拒绝握手, 不发 bye 直接断开, 回报指定 features), 内存文件系统实现 `fs.*`.
 - 验收: 夹具自身有单测; 之后各条的单测都用它.
+- 结果 (2026-11-19, `7767377`): `protocol/src/testFixtures` (T62) 的 `FakeAutoJs6`: `listen` 扮演服务端模式 (接受连接后先发 hello), `connect` 扮演客户端模式 (连入后发 hello, 记录 `pending`, 带 `errorMessage` 时关闭, 最终 hello 后视为已连接). `FakeBehavior` 可在连接中途修改: 设备名 / id / 版本 / versionCode / 协议版本 / features (可缺省), `qr_token`, hello 延迟, 不发 hello, 不回 pong, 不回请求, 请求延迟, 收到 IDE 的 hello 即不发 bye 关闭 (拒绝握手), 设备侧定时 ping, 按方法注入错误与自定义应答. `FakePeer` 记录 IDE 发来的全部消息与 BYTES 帧, 可从设备侧发日志, 命令, `bye` (半关闭后关闭), 原始字节 (失步测试) 或直接断开, 并提供等待方法. `FakeFileSystem` 按宿主 `DevPluginRequestHandler` 实现 `sys.info`, `fs.*` 与 `script.run`: 相同的错误短语, 外部存储根目录之外 `Access denied`, `/sdcard` 别名, 分块读 (`offset` / `length` / `eof`), `append` 写, `fs.list { hash }` 对不超过 16 MB 的文件给 md5, 单次读取 32 MB 上限, 目录在前按小写名称排序. E1: `FakeAutoJs6Test` 6 项以原始 socket 驱动 (不经产品的连接代码): 服务端模式先发 hello 并回 pong, 各项脚本化行为, 设备侧动作, 客户端模式的 pending 与拒绝, 请求经内存文件系统 (含注入错误与自定义应答), 文件系统语义逐条对照宿主. P1.1 与 P1.3 - P1.7 的连接单测都用它.
 
 ### P1.3 握手与版本 (T5, T7)
 
-- [ ] (插件) 等设备先发 hello, 回 hello (`extensionVersion` 兼容值, `protocolVersion`, `features`, `name`, `platform`, `client`, `clientVersion`, `ide`); 握手超时; 最低宿主版本检查 (6.8.0, 版本号取已发布的 6.8.0 的 versionCode); features 协商; `errorMessage` 与 `pending` (配对用的两段式 hello, 界面在 P2.7).
+- [x] (插件) 等设备先发 hello, 回 hello (`extensionVersion` 兼容值, `protocolVersion`, `features`, `name`, `platform`, `client`, `clientVersion`, `ide`); 握手超时; 最低宿主版本检查 (6.8.0, 版本号取已发布的 6.8.0 的 versionCode); features 协商; `errorMessage` 与 `pending` (配对用的两段式 hello, 界面在 P2.7).
 - 验收: 单测覆盖正常握手, 超时, 版本过低, 设备带 `qr_token`, pending 后允许与拒绝.
+- 结果 (2026-11-19, `7767377`): 包 `devprotocol.connection`: `DeviceConnection` 的状态 `HANDSHAKING` -> (`AWAITING_APPROVAL`) -> `ATTACHED` -> `CLOSED`. 收到设备 hello 后按 T64 检查最低宿主 (versionCode 6640, 协议 2), 不满足时回带 `errorMessage` 的 hello 并以 `RejectKind.VERSION` 断开; 回复的 hello 由 `ClientIdentity` 生成 (`extensionVersion` 1.1.0, `client` jetbrains, `clientVersion`, `ide` 按 T60); `hasFeature` 查设备声明的能力, `sharedFeatures` 是双方都声明的能力. 设备连入时经 `PairingHandler` (T65): 有效 `qr_token` 直接接受并记住, 已信任直接接受, 否则先发 `pending` hello (设备声明 `pairing` 时) 再询问: 允许 / 允许并记住 / 拒绝 (带 `errorMessage` 断开) / 90 s 未答视为拒绝. 拒绝文案经 `HandshakeTexts` 由插件提供. E2: `HandshakeTest` 16 项 (含 P1.1 的 2 项): 正常握手与 hello 的全部字段, features 协商 (含本插件不声明的 `dap`), 握手超时, 慢 hello 在超时内, 三种过低的设备 (6.7.0, versionCode 6639 的 6.8.0 预发布版, 协议 1) 被拒且设备收到原因, 不重连; 有效令牌, 已信任设备带过期令牌, pending 后允许并记住 (询问期间不计握手超时, 无心跳, pending hello 也带客户端身份), 仅本次允许, 拒绝, 无人回答, 不声明 `pairing` 的设备不发 pending hello, 询问期间设备离开不报错, 没有配对处理器时直接接受.
 
 ### P1.4 心跳与断开语义
 
-- [ ] (插件) ping / pong (间隔与超时可配, 任何入站消息都算存活), `bye` 四种原因 (user, shutdown, restart, replaced) 的发送与处理, 区分意外断开与对方有意关闭.
+- [x] (插件) ping / pong (间隔与超时可配, 任何入站消息都算存活), `bye` 四种原因 (user, shutdown, restart, replaced) 的发送与处理, 区分意外断开与对方有意关闭.
 - 验收: 单测覆盖心跳超时判定断开, 收到 `bye(user)` 后不重连, 同一目标的新连接替换旧连接.
+- 结果 (2026-11-19, `7767377`): 心跳与 VSCode 扩展相同: 空闲达到间隔 (默认 15 s, 0 关闭) 才发 ping, 之后在超时 (默认 10 s) 内没有任何入站字节即以 `HeartbeatTimeout` 断开; 设备的 ping 立即回 pong; 选项每次计时前重新读取. `disconnect(reason)` 在握手完成后先发 `bye` 再半关闭 (T66), 握手前直接关闭; 收到设备的 `bye` 记下原因, 之后的流结束算作 `PeerBye`. `DeviceManager` 按设备 id 只保留一个连接, 同一设备的新连接到来时旧连接收到 `bye(replaced)`. E2: `HeartbeatAndByeTest` 10 项: 不回 pong 的设备被心跳断开并自动重连, 回 pong 时连接保持且空闲期间持续 ping, 持续发日志而不回 pong 的设备不被断开, 本端 `bye(user)` 不重连且不再恢复, 设备 `bye(user)` 不重连, 设备 `bye(shutdown)` / `bye(restart)` 后重连且仍可恢复, 不发 bye 的断开属意外, `disconnectAll(shutdown)` 发 `bye(shutdown)` 且保留恢复记录, 同一设备的新连接替换旧连接 (`bye(replaced)`), 心跳可关闭.
 
 ### P1.5 两个方向的连接
 
-- [ ] (插件) 主动连接 (IP, 域名, 自定义端口, IPv6, 连接超时, keepAlive) 与监听 (接受设备连入, 端口占用返回类型化错误); 连接对象的生命周期与事件 (状态, 日志行, 断开原因).
+- [x] (插件) 主动连接 (IP, 域名, 自定义端口, IPv6, 连接超时, keepAlive) 与监听 (接受设备连入, 端口占用返回类型化错误); 连接对象的生命周期与事件 (状态, 日志行, 断开原因).
 - 验收: 单测两个方向各走通一次完整会话; 端口占用不抛未处理异常.
+- 结果 (2026-11-19, `7767377`): `DeviceManager.connect(target)` 在工作线程上解析地址并连接 (连接超时, `TCP_NODELAY`, keepAlive, 平台支持时空闲 10 s 起探测), 握手完成后才完成 future; 失败为类型化异常 (`DeviceConnectException` / `ConnectTimeoutException`, `HandshakeRejectedException`, `ConnectionClosedException`, `AlreadyConnectedException`, `AlreadyConnectingException`). `ConnectionTarget` (局域网或 ADB, 键 `lan:<地址>` / `adb:<序列号>`) 与 `Endpoint.parse` (IP, 域名, `host:port`, `[ipv6]:port`, 裸 IPv6, 规则同扩展); ADB 目标每次连接前经 `TargetHooks.prepare` 取转发端口, 连接结束后 `cleanup`. `startServer(port, host)` 端口被占时抛 `PortInUseException`, 其他失败抛 `ListenException`, 同端口重复启动直接返回; 监听线程出错时回调 `onServerError`. 事件: 连接级 `ConnectionListener` (attached, awaiting approval, rejected, log, command, message, disconnected) 与管理器级 `DeviceManagerListener` (另有重连事件与 `onChanged`), 线程约定见 T63. E2: `ConnectionDirectionsTest` 8 项: IDE 连设备的完整会话 (运行命令, 日志, 设备命令, 请求, 断开, 事件顺序, 断开后不再发送), 设备连 IDE 的完整会话 (设备 `bye(user)` 后本端不重连), 经 `localhost` 与 IPv6 `[::1]` 连接, 拒绝连接 / 未知主机 / 不可达地址 (连接超时 300 ms) 的类型化错误, 端口占用返回 `PortInUseException` 且没有未处理异常, 已连接的目标不能重复连接, ADB 目标的准备与清理, 地址解析.
 
 ### P1.6 自动重连与恢复
 
-- [ ] (插件) 主动连接意外断开后的重连: 指数退避 (1 s 起, 上限可配), 时间窗与最大次数, 立即重试, 取消; 显式断开后不重连; "上次连接" 的记录接口 (持久化由 `plugin` 实现).
+- [x] (插件) 主动连接意外断开后的重连: 指数退避 (1 s 起, 上限可配), 时间窗与最大次数, 立即重试, 取消; 显式断开后不重连; "上次连接" 的记录接口 (持久化由 `plugin` 实现).
 - 验收: 单测覆盖退避序列, 窗口结束后停止并回报一次, 取消, 显式断开不重连.
+- 结果 (2026-11-19, `7767377`): 与 VSCode 扩展相同: 本端主动建立的连接意外断开 (原因允许重连, 不是本端关闭, 设置开启) 时开始重连, 延时 `ReconnectBackoff` = 1 s, 2 s, 4 s ... 上限 `reconnectMaxDelayMillis` (至少 100 ms); 时间窗 (默认 300 s, 0 不限) 或最大次数 (0 不限) 用完时结束并回报一次 `onReconnectFailed`; 版本被拒立即结束. `startReconnect(target, cause, immediate)`, `retryNow(key)`, `cancelReconnect(key?)`, 手动 `connect` 取消同一目标的重连. "上次连接": `LastConnectionStore` (load / remember / forget, 由 `plugin` 持久化), 握手完成即记录, 任一方 `bye(user)` 时删除, `restoreLastConnections()` 对记录的目标立即开始重连. E2: `ReconnectTest` 10 项: 退避序列, 窗口结束后只回报一次且之后可立即重连成功, 次数上限, 取消后不再尝试, 立即重试跳过等待, 手动连接取消重连, 显式断开不重连, 自动重连设置关闭时不重连, 上次连接的记录 / 恢复 / 删除, 版本被拒结束重连过程.
 
 ### P1.7 命令, 请求与同步算法
 
