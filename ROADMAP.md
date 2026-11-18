@@ -6,10 +6,10 @@
 
 ## 0. 当前结论
 
-- 状态: 批次 1 进行中. P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标; 尚无功能代码. 其余条目未开始.
+- 状态: 批次 1 已完成, 批次 2 进行中. P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标. P7.1 - P7.3 已完成 (2026-11-18, 宿主 `1b693bb17` / `ebdd75d20`, VSCode 扩展 `1037732`, 均未推送): 宿主按客户端类型校验与显示, 文案通用化, protocol.md 3.2 "客户端身份"; P7.4 等 Q31. P1 (协议核心) 进行中 (批次 2, jb-p1-protocol). 其余条目未开始.
 - 调度: 看板 `D:/idea-projects/.claude/boards/jetbrains.md`, 调研笔记 `D:/idea-projects/.claude/boards/notes/jetbrains/` (brief.md 是选择题逐题结果, research-01 是 VSCode 扩展功能清单, research-02 是 JetBrains 平台现状). 调度由维护者在新会话 (桌面端已保存环境 dispatch) 输入 `/dispatch jetbrains` 启用.
 - 第一批建议: [P0.1 + P0.2 + P0.3 + P0.7] (仓库骨架, 本仓库唯一写者) 与 [P7.1 + P7.2 + P7.3] (宿主配套) 两张卡片并行, 见第 6.2 节.
-- 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起, 已用 T40 - T48), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答; Q33 已决, Q34 / Q35 已按推荐先行待确认).
+- 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起, 已用 T40 - T48), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答; Q33 已决, Q34 已决 = A, Q35 已决 = B (非推荐项)). 派生决策已用到 T55 (P7 卡片 T50 - T55), 待决 Q40 - Q45 段未用.
 - 范围 (2026-11-18, Q33): 维护者拍板 VSCode 扩展 1.3.0 的三条伴生包命令进 1.0.0, 新增阶段 P9 (7 条, 在 P8 之前完成), 合计 66 条; 对齐基线改为扩展 1.1.0 的全部非调试功能 + 1.3.0 的伴生包命令.
 - 不依赖 3-Probe: 1.0.0 的全部功能只需要已公开的宿主 6.8.0 (协议 v2); 宿主配套修改 (P7) 只改善显示与校验, 不是前置条件.
 
@@ -83,8 +83,14 @@
 | T44 | 图标约定 (P0.7) | 插件图标单色 (亮 #272727 / 暗 #D8D8D8, 与 AutoJs6 插件图标的单色风格一致), 经典界面工具窗口 #6E6E6E / #AFB1B3, 新界面与 16x16 图标 #6C707E / #CED0D6; 每个图标都有暗色版, 名称 lowerCamelCase, 只用路径与基础图形; `AutoJs6 Log` 工具窗口用六边形内三条日志线, 与 `AutoJs6` (六边形 + A) 区分; 断言见 `IconConventionsTest` |
 | T45 | 伴生包的接法 (P9) | 子进程运行命令行 `autojs6-companion` (>= 1.1.0, npm 包, 用户自备 Node.js 22+) 并加 `--json`, 读 stdout 的 JSON 与退出码; 不在 Kotlin 里重写包校验, 安装计划与部署 (它们已在命令行里与宿主对齐, 重写会出现两套判定). 定位顺序: 设置里的路径 (可执行文件, 或 Node.js 与包目录), 其次 PATH; `--version` 核对. adb 用插件的 adb 设置 (`--adb`, P2.4), 设备用 `-s` 多选. 对接说明见宿主 `docs/companion/ide-integration.md` 第 3, 4 节 |
 | T46 | 伴生包口令 (P9) | 加密设置的口令用不回显的输入框 (`JPasswordField`), 只放进子进程的环境变量 `AUTOJS6_COMPANION_PASSWORD`, 不进参数, 运行配置, 日志, 设置与证据; `char[]` 用完在 finally 中清零; 演练不传; 留空跳过加密部分 |
-| T47 | 伴生包的进度与取消 (P9) | stderr 的英文进度行原样逐行显示在 `AutoJs6 Log` 的 "伴生包" 标签 (不解析); 取消只停止等待, 不结束子进程 (结束子进程会让设备停在部分应用的状态), 子进程结束后结果照常写出; 同一时间只跑一个伴生包任务, 第二个被拒绝并提示. 与 VSCode 扩展 1.3.0 的约定相同 |
+| T47 | 伴生包的进度与取消 (P9) | 按设备的进度 (Q35 = B, 维护者 2026-11-19 选的非推荐项): 部署与制作时按设备显示阶段与百分比, 与 VSCode 扩展 1.3.0 的进度通知一致 (进度 = 已结束的设备数 / 设备总数, 文字为 "已结束 N / M 台" 加最近有变化的设备的 `<serial>: <阶段>`, 阶段取自进度事件: 准备, 安装, 下载 (百分比), 写入 inbox, AutoJs6 应用中, 完成 / 未完成 / 失败 / 已计划; 制作时为解析插件, 写包, 自检). 数据来自命令行 1.2.0 新增的只增的机器可读进度输出 (事件种类见宿主 `docs/companion/ide-integration.md` 第 2.2 节; 选项名与行格式以 companion 主题落地为准, 待命令行 1.2.0 定稿), 解析时忽略未知事件与字段. 命令行低于 1.2.0 时退化为: stderr 的英文进度行原样逐行显示在 `AutoJs6 Log` 的 "伴生包" 标签 (不解析), 进度条为不确定进度. 两种情况下 stderr 都照常写进 "伴生包" 标签. 取消只停止等待, 不结束子进程 (结束子进程会让设备停在部分应用的状态), 子进程结束后结果照常写出; 同一时间只跑一个伴生包任务, 第二个被拒绝并提示. 与 VSCode 扩展 1.3.0 的约定相同 |
 | T48 | 平台的插件查询 (P0.2) | 2026.3 (263) 把 `PluginManager` 与 `PluginManagerCore` 的插件查询 (`getPlugin`, `findEnabledPlugin`, `getPluginByClass`, `getLoadedPlugins` 等) 标为内部 API, Plugin Verifier 按 INTERNAL_API_USAGES 判失败 (2026-11-19 实测, 242 上同样的调用不报). 本插件的描述符经自身的类加载器取 (`PluginAwareClassLoader.getPluginDescriptor`, 242 - 263 都公开, 见 `AutoJs6Plugin`; 平台测试里插件类不由插件类加载器加载, 取不到); 判断其他插件是否安装用公开的 `PluginManagerCore.isPluginInstalled` 或 `plugin.xml` 的可选依赖. 测试代码不在 Verifier 检查范围, 可以用内部 API |
+| T50 | 服务端模式不校验版本 | 宿主只在客户端模式 (设备连 IDE, `JsonSocketClient.onHello`) 按客户端类型校验最低版本; 服务端模式 (IDE 连设备) 从来不校验, P7 维持原样, 身份字段在服务端模式只用于显示. protocol.md 3.2 已写明 |
+| T51 | VSCode 专用文案 | 三条只针对 VSCode 扩展的文案 (`text_vsc_ext_version_not_meet_requirement`, `text_min_version_of_vscode_vsc_ext`, `text_repo_url_of_vscode_vsc_ext`) 保留原样, 另增 JetBrains 对应的三条 (`text_jetbrains_plugin_version_not_meet_requirement`, `text_min_version_of_jetbrains_plugin`, `text_repo_url_of_jetbrains_plugin`); 握手被拒的对话框按客户端类型二选一, 其他类型用 `text_client_protocol_version_not_meet_requirement_format` (只说协议版本) |
+| T52 | 资源改名 | 名字带 vscode 且内容改为通用的 5 条字符串改名 (`error_failed_to_unpack_project_from_client`, `text_client_connected_format`, `text_client_disconnected_format`, `text_client_host`, `text_waiting_for_client_approval_format`), 不保留旧名; 不再使用的 `text_extension_version` 删除, 改用 `text_client_version` |
+| T53 | 扩展的 hello 不发 `ide` | VSCode 扩展只发 `client: "vscode"` 与 `clientVersion` (= `extensionVersion`), 不发 `ide`; 宿主显示类型名 "VSCode". `ide` 留给能区分具体 IDE 的客户端 (本插件可取 IDE 的产品名与版本, 如 "WebStorm 2026.2", 具体由 P1 定) |
+| T54 | 第 14 条文案 | 立项时统计的 "约 12 条" 之外, `description_local_network_permission` (Android 本地网络权限说明, 原文点名 VS Code) 一并改为中性表述; 实际涉及 14 条 (改名 5, 改写 6, VSCode 专用保留并新增 JetBrains 对应条目 3); 另新增 "客户端", "客户端版本", 协议版本不满足要求 3 条 |
+| T55 | 身份字段的宽容解析 | 宿主对 `client` / `clientVersion` / `ide` 去除首尾空白, 空串视为缺省, `client` 与 `ide` 截到 64 个字符, `client` 不区分大小写; `clientVersion` 缺省或无法解析时按版本过低拒绝 (只对 `jetbrains`), `protocolVersion` 缺省或无法解析时视为 1. 本插件按附录 B 发送规范值即可 |
 
 ## 3. 目标与范围
 
@@ -171,7 +177,7 @@
 | P4 | 项目: 新建, 运行, 同步, 拉取, 保存时自动同步 | 本仓库 | 6 | 未开始 |
 | P5 | 远程文件 | 本仓库 | 7 | 未开始 |
 | P6 | 增强与周边: HTTP 命令桥, 快捷键与键位方案, 声明文件, Schema, 杂项, 国际化收尾 | 本仓库 | 7 | 未开始 |
-| P7 | 宿主配套: 握手身份字段, 文案通用化, 协议文档, 脚本生命周期事件 | 宿主, VSCode 扩展 | 4 | 未开始 |
+| P7 | 宿主配套: 握手身份字段, 文案通用化, 协议文档, 脚本生命周期事件 | 宿主, VSCode 扩展 | 4 | 进行中 (P7.1 - P7.3 完成, P7.4 等 Q31) |
 | P8 | 验证, 文档, 发布 1.0.0 | 全部 | 6 | 未开始 |
 | P9 | 伴生包命令: 检查, 部署到设备, 制作 (Q33, 在 P8 之前完成) | 本仓库 | 7 | 未开始 |
 
@@ -180,7 +186,7 @@
 ### 6.2 依赖与批次建议
 
 - P0.1 (骨架) 最先; P0.2, P0.3, P0.7 紧跟其后, 建议同一个子会话. P0.4 - P0.6 三个 spike 在隔离副本 (`E:/.cache/<子会话名>`) 里做, 只产出笔记, 不提交产品代码.
-- P1 只依赖 P0.1. P2 依赖 P1; P3 依赖 P2.1 / P2.9 与 Q31 的结论; P4 依赖 P1.7 与 P3.1; P5 依赖 P1.7, P2.8 与 Q30 的结论; P6 各条依赖 P2.1 / P2.2, 彼此独立; P9 (伴生包命令) 依赖 P2.2 (设置页) 与 P2.4 (ADB), 与 P3 - P6 互不依赖, 可与 P4 / P6 并行, 编号虽在 P8 之后但要在 P8 之前完成; P9.5 与 P9.6 分别受 Q34 与 Q35 的结论影响; P8 在最后.
+- P1 只依赖 P0.1. P2 依赖 P1; P3 依赖 P2.1 / P2.9 与 Q31 的结论; P4 依赖 P1.7 与 P3.1; P5 依赖 P1.7, P2.8 与 Q30 的结论; P6 各条依赖 P2.1 / P2.2, 彼此独立; P9 (伴生包命令) 依赖 P2.2 (设置页) 与 P2.4 (ADB), 与 P3 - P6 互不依赖, 可与 P4 / P6 并行, 编号虽在 P8 之后但要在 P8 之前完成; P9.5 与 P9.6 依赖命令行 `autojs6-companion` 1.2.0 (Q34 = A 的列出索引插件的子命令, Q35 = B 的机器可读进度输出, 都由 companion 主题做, 已登记到 `D:/idea-projects/.claude/boards/companion.md`): 命令行 1.2.0 未发布时这两条只能实现退化路径, 插件列表与按设备进度条不能验收; P8 在最后.
 - P7 (宿主) 与本仓库的代码互不依赖 (握手字段名已在附录 B 定下), 可以随时并行; 宿主工作区同一时刻只放一个写宿主的子会话, 与其他主题的宿主子会话由各自的调度会话错开. P7.3 要改 VSCode 扩展仓库, 与 3-Probe 的 P5 (同一仓库) 错开. P7.4 取决于 Q31.
 - 本仓库同一时刻最多两个子会话 (T30): 例如 P3 与 P5, 或 P4 与 P6.
 - 建议批次: 批次 1 = [P0.1 + P0.2 + P0.3 + P0.7] + [P7.1 + P7.2 + P7.3]; 批次 2 = [P1.1 - P1.7] + [P0.4 + P0.5 + P0.6]; 批次 3 = [P2.1 - P2.9]; 批次 4 = [P3] + [P5]; 批次 5 = [P4] + [P6]; 批次 6 = [P9] (也可与批次 5 的 P4 或 P6 之一对调, 同一时刻仍最多两个写者); 批次 7 = [P8], P7.4 按 Q31 的结论插入.
@@ -465,22 +471,25 @@
 
 ## P7 宿主配套
 
-状态: 未开始. 仓库: 宿主 `D:/idea-projects/AutoJs6` (共享工作区, 只提交自己的文件, 不推送), `D:/idea-projects/AutoJs6-VSCode-Extension` (P7.3). 设备: 真机一台. 先读 `notes/jetbrains/research-01` 的 "宿主侧只认 VSCode 的地方".
+状态: P7.1 - P7.3 完成 (2026-11-18, 子会话 jb-p7-host); P7.4 等 Q31. 仓库: 宿主 `D:/idea-projects/AutoJs6` (共享工作区, 只提交自己的文件, 不推送), `D:/idea-projects/AutoJs6-VSCode-Extension` (P7.3). 设备: 真机一台. 先读 `notes/jetbrains/research-01` 的 "宿主侧只认 VSCode 的地方".
 
 ### P7.1 握手身份字段 (D10, T5, 附录 B)
 
-- [ ] (宿主) `pluginclient`: 解析 hello 的 `client`, `clientVersion`, `ide`; 没有 `client` 视为 `vscode`; 按客户端类型校验最低版本 (`version.properties` 新增 `JETBRAINS_PLUGIN_REQUIRED_VERSION`, 初值 1.0.0; 未知类型只要求协议版本); 连接对象保存客户端类型供界面使用; 单测.
+- [x] (宿主) `pluginclient`: 解析 hello 的 `client`, `clientVersion`, `ide`; 没有 `client` 视为 `vscode`; 按客户端类型校验最低版本 (`version.properties` 新增 `JETBRAINS_PLUGIN_REQUIRED_VERSION`, 初值 1.0.0; 未知类型只要求协议版本); 连接对象保存客户端类型供界面使用; 单测.
 - 验收: JVM 单测覆盖三种 hello (无 client, vscode, jetbrains) 与版本过低; 真机: 用最小客户端脚本以 `client: "jetbrains"` 握手成功 (E3).
+- 结果 (2026-11-18, 宿主 1b693bb17, 均未推送): 新类 `pluginclient/DevClientIdentity` 解析 hello 的 `client` / `clientVersion` / `ide` 并按连接保存 (`JsonSocket.peerIdentity`); 缺省或 `vscode` 比较 `extensionVersion >= VSCODE_EXT_REQUIRED_VERSION` (1.0.13, 未改), `jetbrains` 比较 `clientVersion >= JETBRAINS_PLUGIN_REQUIRED_VERSION` (`version.properties` 新增, 1.0.0, 经 `BuildConfig` 读取), 其他类型只要求 `protocolVersion >= 2`; 校验只在客户端模式 (T50). E1: `DevClientIdentityTest` 9 项通过 (无 client, vscode, jetbrains 有无 ide, 版本过低或缺省, 其他类型按协议版本, 字段格式错误, 超长名称, BuildConfig 取值). E3: 见 P7.2 的结果.
 
 ### P7.2 文案与界面通用化 (D10)
 
-- [ ] (宿主) 约 12 条写死 VSCode 的字符串改为带客户端名称参数或中性表述 (11 个 values 目录全部写全); 客户端 / 服务端管理器对话框显示客户端类型与 IDE 名称 (JetBrains 用独立图标); 关于或设置页里 VSCode 插件的最低版本与项目地址旁增加 JetBrains 插件的对应条目; changelog 十种语言.
+- [x] (宿主) 约 12 条写死 VSCode 的字符串改为带客户端名称参数或中性表述 (11 个 values 目录全部写全); 客户端 / 服务端管理器对话框显示客户端类型与 IDE 名称 (JetBrains 用独立图标); 关于或设置页里 VSCode 插件的最低版本与项目地址旁增加 JetBrains 插件的对应条目; changelog 十种语言.
 - 验收: `ApplicationTextPunctuationTest` 与翻译检查通过; 真机上以两种客户端身份连接, 提示与管理器显示正确 (E3 + 截图).
+- 结果 (2026-11-18, 宿主 1b693bb17 + ebdd75d20, 均未推送): 14 条字符串 11 个目录写全 (T52, T54), 握手被拒的说明按类型二选一 (T51); 服务端模式的连接 / 断开提示, 客户端模式的等待确认提示, 解压项目失败的回报都带客户端名称 (`ide`, 否则类型名); 客户端模式管理器增加 "客户端" 与 "客户端版本" 两行, 服务端模式的行标题为 "<客户端> - <主机> [平台]", JetBrains IDE 用独立图标 `drawable/ic_jetbrains_ide_black_48dp.xml` (方块镂空 `</>` 与下划线, 不是 JetBrains 商标); 宿主没有关于页或设置页的最低版本条目, 最低版本与项目地址只出现在客户端模式握手被拒的对话框里, JetBrains 的对应条目加在那里 (仓库地址 `url_github_autojs6_jetbrains_plugin_repo`); changelog 6.8.1 一条十种语言 (improvement, 紧跟 "VSCode 解压失败原因" 那条) 并生成. E1: `check_translations.py` CHANGELOG_TRANSLATIONS_OK, `generate_markdown.py --check` MARKDOWN_OK (22 个生成文件); 宿主没有 `ApplicationTextPunctuationTest`, 用脚本按 `COMMON_AGENTS.md` 的标点规则检查 187 条字符串值与 10 条 changelog, 0 问题; `:app:assembleAppDebug` 成功. E3: XQ-AT72 (QV710AF65F, Android 12, en-US, 本构建 6642 debug, USB; 服务端模式经 `adb forward`, 客户端模式经 `adb reverse`), `py -3.12 -I -u tools/jetbrains-p7/dev_client_identity_check.py -s QV710AF65F` 14 / 14 PASS: 两种身份同时连服务端模式, 管理器两行图标与版本正确, JetBrains `bye(user)` 后 VSCode 连接不受影响, 客户端模式 JetBrains 1.0.0 先 `pending` 后连上, `clientVersion` 0.9.0 与 VSCode `extensionVersion` 1.0.12 各自按类型被拒, VSCode 1.3.0 照常连上. 证据 `AutoJs6/docs/dev/evidence/jetbrains-p7-client-identity-20261118.md`, 截图 9 张在 `notes/jetbrains/p7-evidence/`.
 
 ### P7.3 协议文档与扩展握手
 
-- [ ] (VSCode 扩展) `protocol.md` 第 3 节增补 `client` / `clientVersion` / `ide` 字段与兼容规则 (附录 B); 扩展的 hello 增加 `client: "vscode"` 与 `clientVersion` (随扩展下一个版本带出, 不单独发版), `npm test` 更新.
+- [x] (VSCode 扩展) `protocol.md` 第 3 节增补 `client` / `clientVersion` / `ide` 字段与兼容规则 (附录 B); 扩展的 hello 增加 `client: "vscode"` 与 `clientVersion` (随扩展下一个版本带出, 不单独发版), `npm test` 更新.
 - 验收: `npm test` 通过; 文档与附录 B 一致. 与 3-Probe 的 P5 (同一仓库) 错开进行.
+- 结果 (2026-11-18, VSCode 扩展 1037732, 未推送, 未升版本, 未打包): `protocol.md` 第 3 节的 hello 示例与版本校验说明增补 `client` / `clientVersion` / `ide`, 新增 3.2 节 "客户端身份" (字段表, 按类型的校验表, 显示规则, 6.8.0 及更早的兼容, 服务端模式不校验, JetBrains 插件 hello 示例), 3.1 的等待确认提示与第 9 节示例同步; 扩展的 hello 增加 `client: "vscode"` 与 `clientVersion` (随 1.3.0 带出, T53); `npm test` 78 / 78 连续 3 次; 顺带修了配对测试 3 处原有的时序抖动 (attach 后先等 hello 到达再断言; 改前 HEAD 8 次失败 3 次); 发行历史 v1.3.0 十种语言一条并生成 (`generate_markdown --check` OK, `.python/tests` 13 项 OK). 与 3-Probe 的 P5 无冲突 (提交时扩展工作区只有本卡片的改动).
 
 ### P7.4 脚本生命周期事件 (按 Q31 的结论)
 
@@ -524,7 +533,7 @@
 
 ## P9 伴生包命令 (Q33)
 
-状态: 未开始. 来源: 维护者 2026-11-18 拍板 Q33 (伴生包三条命令进 1.0.0, 三条都做). 编号在 P8 之后, 但要在 P8 (验证与发布) 之前完成; 依赖 P2.2 (设置页) 与 P2.4 (ADB), 与 P3 - P6 互不依赖, 可与 P4 / P6 并行. 前提: 设备上的部署需要 AutoJs6 6.8.1+ (与 VSCode 扩展 1.3.0 的说明一致), 电脑上需要 Node.js 22+ 与命令行 `autojs6-companion` >= 1.1.0 (npm); 本插件其余功能仍只依赖已公开的 6.8.0. 设备: P9.6 只用自建模拟器 (用完即关), 真机一轮在 P8.2. 先读宿主 `docs/companion/ide-integration.md` 第 3, 4 节 (三张选项表与 JetBrains 对接点), 命令行仓库 `D:/idea-projects/AutoJs6-Companion-CLI` (只读) 的 `README.md`, `docs/library.md` 与 `src/cli/main.ts` 的 USAGE. 接法与约定见 T45 - T47; 待决 Q34 (制作的插件列表来源), Q35 (按设备的进度条).
+状态: 未开始. 来源: 维护者 2026-11-18 拍板 Q33 (伴生包三条命令进 1.0.0, 三条都做). 编号在 P8 之后, 但要在 P8 (验证与发布) 之前完成; 依赖 P2.2 (设置页) 与 P2.4 (ADB), 与 P3 - P6 互不依赖, 可与 P4 / P6 并行. 前提: 设备上的部署需要 AutoJs6 6.8.1+ (与 VSCode 扩展 1.3.0 的说明一致), 电脑上需要 Node.js 22+ 与命令行 `autojs6-companion` >= 1.1.0 (npm); 本插件其余功能仍只依赖已公开的 6.8.0. 设备: P9.6 只用自建模拟器 (用完即关), 真机一轮在 P8.2. 先读宿主 `docs/companion/ide-integration.md` 第 3, 4 节 (三张选项表与 JetBrains 对接点), 命令行仓库 `D:/idea-projects/AutoJs6-Companion-CLI` (只读) 的 `README.md`, `docs/library.md` 与 `src/cli/main.ts` 的 USAGE. 接法与约定见 T45 - T47; Q34 (制作的插件列表来源) 已决 = A, Q35 (按设备的进度条) 已决 = B (非推荐项): 两者都依赖命令行 1.2.0 的只增改动 (companion 主题, 见第 6.2 节).
 
 ### P9.1 命令行的定位, 版本核对与子进程封装 (T45)
 
@@ -548,13 +557,13 @@
 
 ### P9.5 制作
 
-- [ ] (插件) 流程与扩展一致: 取官方索引的插件列表 (来源按 Q34 的结论; 已按推荐项先行: 由命令行提供列表, 命令行尚无该能力时退化为手动输入插件名, 与 `--plugin name[@code]` 相同) -> 多选插件 (可不选) -> 对话框: 主按钮 "制作", "选项" 默认折叠: 内嵌安装包 / 只列插件 (`--manifest-only`), ABI 多选 (默认 arm64-v8a, `--abi`), 设置 (无 / 设备导出的设置归档或伴生包, `--settings`), 权限 (无 / 多选 / 从伴生包或 JSON 文件读取, `--permissions`), 文件 (无 / 一个文件夹与同名文件的建议, `--files-dir`, `--files`), AutoJs6 安装包 (无 / 选一个 `.apk`, `--host-apk`), 名称 (一行, 至多 256 字节, `--name`) -> 保存位置 (保存对话框, 已存在时确认替换后加 `--force`) -> `build <输出> --plugin ... --json`; 写出后自动运行 P9.3 的检查, 汇总写进 "伴生包" 标签.
-- 验收: 单测 (假命令行) 对照第 3.3 节第二张表逐行覆盖选项映射, 名称超过 256 字节被拒绝, 已存在时的替换确认; 对真命令行的冒烟 (环境变量门控, 联网): 制作一个只列 1 个插件的包, 自动检查通过. 不需要设备.
+- [ ] (插件) 流程与扩展一致: 取官方索引的插件列表 (Q34 = A, 维护者 2026-11-19 已决: 由命令行新增的只增子命令提供, 例如 `autojs6-companion plugins --json` (名称, 包名, 最新版本, 能否内嵌, 所需宿主版本); 该子命令由 companion 主题在命令行 1.2.0 提供 (调度会话已登记到 `D:/idea-projects/.claude/boards/companion.md`), 子命令名与输出格式以命令行落地为准; 命令行低于该版本时退化为手动输入插件名, 与 `--plugin name[@code]` 相同) -> 多选插件 (可不选) -> 对话框: 主按钮 "制作", "选项" 默认折叠: 内嵌安装包 / 只列插件 (`--manifest-only`), ABI 多选 (默认 arm64-v8a, `--abi`), 设置 (无 / 设备导出的设置归档或伴生包, `--settings`), 权限 (无 / 多选 / 从伴生包或 JSON 文件读取, `--permissions`), 文件 (无 / 一个文件夹与同名文件的建议, `--files-dir`, `--files`), AutoJs6 安装包 (无 / 选一个 `.apk`, `--host-apk`), 名称 (一行, 至多 256 字节, `--name`) -> 保存位置 (保存对话框, 已存在时确认替换后加 `--force`) -> `build <输出> --plugin ... --json`; 写出后自动运行 P9.3 的检查, 汇总写进 "伴生包" 标签.
+- 验收: 单测 (假命令行) 对照第 3.3 节第二张表逐行覆盖选项映射, 名称超过 256 字节被拒绝, 已存在时的替换确认, 列表子命令的解析与命令行低于 1.2.0 时的退化 (手动输入); 对真命令行的冒烟 (环境变量门控, 联网): 制作一个只列 1 个插件的包, 自动检查通过; 命令行 1.2.0 发布后再对真命令行核对一次插件列表. 不需要设备.
 
 ### P9.6 进度, 取消与设备测试 (T47)
 
-- [ ] (插件) 进度: stderr 的英文进度行原样逐行写进 "伴生包" 标签 (命令行已在部署的行首加 `serial:`, 不解析); 后台任务的进度条为不确定进度, 标题显示命令与设备数; 按设备的进度条按 Q35 的结论 (已按推荐项先行: 1.0.0 不做, 等命令行有机器可读的进度输出后另立条目). 取消: 进度条上的取消只停止等待, 提示 "设备上的部署会继续到结束", 不结束子进程, 子进程结束后结果照常写出. 设备测试: 自建 API 35 模拟器 (装有伴生包支持的 AutoJs6 6.8.1+ 开发版), 可复用命令行仓库 (只读) 的 `scripts/e2e.mjs` 与样本, 以环境变量门控 (`AUTOJS6_TEST_COMPANION_SERIAL=<序列号>`) 跑: 检查, 演练, 部署 (含加密设置与口令), 再部署一次 (幂等); 结束后扫描测试 IDE 的日志目录与测试输出, 确认没有口令. 自己启动的模拟器用完立即关闭.
-- 验收: 单测 (假命令行模拟长任务) 覆盖取消后子进程继续并写出结果; 设备测试全部通过 (E3, 写明 AVD, AutoJs6 版本, 命令行版本), 报告入库 `docs/evidence/`.
+- [ ] (插件) 进度 (Q35 = B, 维护者 2026-11-19 选的非推荐项, 1.0.0 就做按设备进度条; T47): 部署时按设备显示阶段与百分比, 与 VSCode 扩展 1.3.0 的进度通知一致: 后台任务的进度条 = 已结束的设备数 / 设备总数, 标题显示命令与设备数, 文字为 "已结束 N / M 台" 与最近有变化的设备的 `<serial>: <阶段>` (准备, 安装 <插件>, 下载 <插件> (百分比), 写入 inbox (大小), AutoJs6 应用中 (阶段), 完成 / 未完成 / 失败 / 已计划); 制作时显示解析插件, 写包 (条目数), 自检. 数据来自命令行 1.2.0 新增的只增的机器可读进度输出 (事件种类见宿主 `docs/companion/ide-integration.md` 第 2.2 节: `device`, `install`, `download`, `inbox`, `task`, `resolve`, `write` / `check`; 选项名与行格式以 companion 主题落地为准, 待命令行 1.2.0 定稿), 未知事件与字段忽略. 命令行低于 1.2.0 时退化为: stderr 的英文进度行原样逐行写进 "伴生包" 标签 (命令行已在部署的行首加 `serial:`, 不解析), 进度条为不确定进度. 两种情况下 stderr 都照常写进 "伴生包" 标签. 取消: 进度条上的取消只停止等待, 提示 "设备上的部署会继续到结束", 不结束子进程, 子进程结束后结果照常写出. 设备测试: 自建 API 35 模拟器 (装有伴生包支持的 AutoJs6 6.8.1+ 开发版), 可复用命令行仓库 (只读) 的 `scripts/e2e.mjs` 与样本, 以环境变量门控 (`AUTOJS6_TEST_COMPANION_SERIAL=<序列号>`) 跑: 检查, 演练, 部署 (含加密设置与口令), 再部署一次 (幂等); 结束后扫描测试 IDE 的日志目录与测试输出, 确认没有口令. 自己启动的模拟器用完立即关闭.
+- 验收: 单测 (假命令行模拟长任务) 覆盖取消后子进程继续并写出结果, 进度事件到按设备进度的换算 (多台设备交错, 未知事件, 格式错误的行), 命令行低于 1.2.0 时的不确定进度; 设备测试全部通过 (含按设备进度条, 需要命令行 1.2.0) (E3, 写明 AVD, AutoJs6 版本, 命令行版本), 报告入库 `docs/evidence/`.
 
 ### P9.7 文档与 changelog
 
@@ -585,7 +594,9 @@
 | - | 对 AutoJs6 6.7.0 的 v1 兼容 | 不移植 (T7) | - |
 | - | `breakpoints` 贡献点与调试 | 属 3-Probe 的 P9 (插件 1.1.0) | - |
 
-## 附录 B 握手身份字段草案 (P7.1 / P7.3 定稿后以 protocol.md 为准)
+## 附录 B 握手身份字段 (已定稿: 以 AutoJs6-VSCode-Extension/protocol.md 3.2 为准)
+
+定稿 (2026-11-18, 宿主 1b693bb17, 扩展 1037732): 字段名, 取值与校验规则与下方草案一致; 补充的细节见 T50 (只在客户端模式校验), T53 (扩展不发 ide), T55 (宽容解析). 下方保留立项时的草案.
 
 ```jsonc
 // JetBrains 插件 -> AutoJs6
@@ -670,6 +681,8 @@
 | Q15 | 默认端口 | 与 VSCode 相同 | 是 | D16 |
 | Q16 | 声明文件来源 | 项目优先, 内置兜底 | 是 | D17 |
 | Q33 | 伴生包命令 (2026-11-18 追加, 调度会话出题) | 进 1.0.0, 三条都做 | 是 | T34 的例外, T45 - T47, P9, 附录 A F13 |
+| Q34 | "制作" 的插件列表来源 (2026-11-19, 调度会话出题) | 命令行新增只增子命令, 低版本退化为手动输入 | 是 | P9.5, 附录 F |
+| Q35 | 部署时按设备显示进度条 (2026-11-19, 调度会话出题) | 1.0.0 就做, 依赖命令行 1.2.0 的机器可读进度输出 | 否 | T47, P9.6, 附录 F |
 
 ## 附录 F 待决事项 (从 Q30 起; 新增的由子会话续编并同步到看板)
 
@@ -681,8 +694,8 @@
 | Q31 | 运行会话的形态 | (a) 宿主新增脚本生命周期事件, 会话持续到脚本结束, Ctrl+F2 可停, 对 6.8.0 退化 (立项倾向) / (b) 命令发出即结束, 停止只用 AutoJs6 动作 | P3.3, P7.4 (选 b 则 P7.4 不做) | 暂缓, 等 P0.5 的评估 |
 | Q32 | 项目视图里的设备节点做不做 | 由 P0.6 给出做法与条目数 | P5.7 | 暂缓, 等 P0.6 的评估 |
 | Q33 | VSCode 扩展 1.3.0 的三条伴生包命令 ("检查", "部署到设备", "制作" `.aj6pack`) 做不做, 进哪个版本 | A 进 1.0.0, 三条都做 (推荐) / B 进 1.1.0 (1.0.0 保持 59 条) / C 不做, 只写文档 / D 暂缓 | 新阶段 P9 (7 条), T34 的例外, T45 - T47, 附录 A F13, P8.2 - P8.4 | 已决 (2026-11-18 19:50, 维护者选 A = 推荐项; 2026-11-19 jb-p0-skeleton 落实为 P9) |
-| Q34 | "制作" 先列出官方索引的插件供多选, 列表从哪里来 (命令行 1.1.0 只有 inspect / deploy / build 三个命令, 没有列出索引插件的命令; 扩展是进程内用库的 `IndexClient`) | A 请命令行增加只增的子命令 (例如 `autojs6-companion plugins --json`: 名称, 包名, 最新版本, 能否内嵌, 所需宿主版本), 插件调用它; 命令行低于该版本时退化为手动输入插件名 (推荐, 已先行: 只写进 P9.5, 命令行仓库未改; 好处是索引的镜像, 缓存, 退役名与 ABI 判断只有一份, 插件不新增网络访问) / B 插件自己读官方索引的 `plugins.official.generated.json` (与命令行同一组镜像), 只用于展示列表, 选中项仍经 `--plugin` 交给命令行 (不依赖命令行新版, 但 Kotlin 里多一份索引解析, 格式变化时要跟改, 隐私说明 T29 要加一项) / C 不列表, 只让用户输入插件名 | P9.5, P9.7 | 改选返工: A -> B 约半条 (P9.5 内加索引读取与单测); A -> C 减少约半条. 选 A 需要维护者安排命令行仓库的改动 (companion 主题新条目, 发 1.2.0), 1.0.0 发布时若还没有, P9.5 用退化路径 | 已按推荐先行待确认 (2026-11-18, jb-p0-skeleton) |
-| Q35 | 部署时按设备显示进度条 (命令行 1.1.0 只在 stderr 打印英文进度行, 不是稳定接口, 没有机器可读的进度) | A 1.0.0 只把 stderr 的英文行原样显示在 "伴生包" 标签, 进度条为不确定进度; 请命令行以后增加只增的选项 (例如把库的进度事件按行输出为 JSON), 有了再另立条目做按设备进度条 (推荐, 已先行: P9.6 按此写) / B 现在就请命令行增加机器可读的进度输出, 1.0.0 就做按设备进度条 (P9.6 依赖命令行新版) / C 不做按设备进度条 | P9.6 | 改选返工: A -> B 约 1 条 (解析进度事件, 每台设备一个进度条, 单测), 另需命令行仓库的改动 | 已按推荐先行待确认 (2026-11-18, jb-p0-skeleton) |
+| Q34 | "制作" 先列出官方索引的插件供多选, 列表从哪里来 (命令行 1.1.0 只有 inspect / deploy / build 三个命令, 没有列出索引插件的命令; 扩展是进程内用库的 `IndexClient`) | A 请命令行增加只增的子命令 (例如 `autojs6-companion plugins --json`: 名称, 包名, 最新版本, 能否内嵌, 所需宿主版本), 插件调用它; 命令行低于该版本时退化为手动输入插件名 (推荐, 已先行: 只写进 P9.5, 命令行仓库未改; 好处是索引的镜像, 缓存, 退役名与 ABI 判断只有一份, 插件不新增网络访问) / B 插件自己读官方索引的 `plugins.official.generated.json` (与命令行同一组镜像), 只用于展示列表, 选中项仍经 `--plugin` 交给命令行 (不依赖命令行新版, 但 Kotlin 里多一份索引解析, 格式变化时要跟改, 隐私说明 T29 要加一项) / C 不列表, 只让用户输入插件名 | P9.5, P9.7 | 改选返工: A -> B 约半条 (P9.5 内加索引读取与单测); A -> C 减少约半条. 选 A 需要维护者安排命令行仓库的改动 (companion 主题新条目, 发 1.2.0), 1.0.0 发布时若还没有, P9.5 用退化路径 | 已决 (2026-11-19 01:12, 维护者选: 保持现状 = A, 推荐项; 命令行的子命令由 companion 主题在命令行 1.2.0 提供, 调度会话已登记到 companion 看板; P9.5 已写明, 子命令名与输出格式以命令行落地为准) |
+| Q35 | 部署时按设备显示进度条 (命令行 1.1.0 只在 stderr 打印英文进度行, 不是稳定接口, 没有机器可读的进度) | A 1.0.0 只把 stderr 的英文行原样显示在 "伴生包" 标签, 进度条为不确定进度; 请命令行以后增加只增的选项 (例如把库的进度事件按行输出为 JSON), 有了再另立条目做按设备进度条 (推荐, 已先行: P9.6 按此写) / B 现在就请命令行增加机器可读的进度输出, 1.0.0 就做按设备进度条 (P9.6 依赖命令行新版) / C 不做按设备进度条 | P9.6 | 改选返工: A -> B 约 1 条 (解析进度事件, 每台设备一个进度条, 单测), 另需命令行仓库的改动 | 已决 (2026-11-19 01:12, 维护者选: B = 非推荐项, 不要建议改回; P9.6 与 T47 已改写 (按设备显示阶段与百分比, 数据来自命令行 1.2.0 的机器可读进度输出, 低于该版本时退化为 stderr 英文行加不确定进度), 条目数不变; 命令行的改动由 companion 主题做, 已登记到 companion 看板) |
 
 ## 附录 G 证据约定
 
