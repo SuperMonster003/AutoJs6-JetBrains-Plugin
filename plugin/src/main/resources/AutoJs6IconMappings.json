@@ -1,0 +1,10 @@
+{
+  "icons": {
+    "expui": {
+      "autojs6": {
+        "toolWindowAutoJs6.svg": "icons/toolWindowAutoJs6.svg",
+        "toolWindowAutoJs6Log.svg": "icons/toolWindowAutoJs6Log.svg"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+<!--
+  Run, stop and save (P3.1 - P3.3): actions, run configurations AutoJs6 Script / AutoJs6 Project, line markers.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

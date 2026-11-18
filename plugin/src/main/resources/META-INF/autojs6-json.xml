@@ -1,0 +1,7 @@
+<!--
+  Loaded only when the JSON module is present (T3): project.json schema and completion (P6.5, D9, T19).
+  2024.2 declares com.intellij.modules.json as a platform plugin alias (product-info.json), 2024.3+ ship it
+  as a separate module, so this file is active in both (checked 2026-11-18, P0.1).
+-->
+<idea-plugin>
+</idea-plugin>

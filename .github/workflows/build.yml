@@ -1,0 +1,106 @@
+# Build, unit and platform tests, plugin project checks and IntelliJ Plugin Verifier (T26, P0.2).
+# - build: ubuntu and windows, ./gradlew build + buildPlugin + verifyPluginProjectConfiguration.
+# - verify: ubuntu, Plugin Verifier. The daily tier checks the lowest supported release (2024.2) and the
+#   newest release; run the workflow manually with verify_matrix = full for every major version (P8.1).
+name: Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      verify_matrix:
+        description: 'Plugin Verifier tier: daily (242 + newest release) or full (every major version since 242)'
+        type: choice
+        options: [ daily, full ]
+        default: daily
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build, test and check the plugin project
+        run: ./gradlew build :plugin:buildPlugin :plugin:verifyPluginProjectConfiguration
+
+      - name: Upload plugin distribution
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-distribution
+          path: plugin/build/distributions/*.zip
+
+      - name: Upload test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.os }}
+          path: |
+            protocol/build/reports/tests
+            plugin/build/reports/tests
+
+  verify:
+    name: Plugin Verifier (${{ inputs.verify_matrix || 'daily' }})
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Each verified IDE is about 1-2 GB; free the runner's preinstalled tool caches first.
+      - name: Maximize build space
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          preinstalled-runtimes: false
+          large-packages: false
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Run IntelliJ Plugin Verifier
+        run: ./gradlew :plugin:verifyPlugin -PverifyMatrix=${{ inputs.verify_matrix || 'daily' }}
+
+      - name: Upload Plugin Verifier reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-verifier-reports
+          path: plugin/build/reports/pluginVerifier

@@ -1,0 +1,24 @@
+{
+  "labels": {
+    "hint": "Подсказка",
+    "feature": "Новое",
+    "fix": "Исправление",
+    "improvement": "Улучшение",
+    "dependency": "Зависимость"
+  },
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/18",
+      "entries": [
+        {
+          "category": "hint",
+          "text": "Работает в IDE на базе IntelliJ Platform 2024.2 и новее (IntelliJ IDEA, WebStorm, PyCharm, Android Studio и другие); на устройствах нужен AutoJs6 6.8.0 или новее"
+        },
+        {
+          "category": "feature",
+          "text": "Плагин AutoJs6 для JetBrains: подключение устройств AutoJs6, запуск и остановка скриптов, просмотр журналов, сохранение файлов и синхронизация проектов в IDE JetBrains"
+        }
+      ]
+    }
+  }
+}

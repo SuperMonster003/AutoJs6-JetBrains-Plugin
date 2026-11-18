@@ -1,0 +1,24 @@
+{
+  "labels": {
+    "hint": "Hint",
+    "feature": "Feature",
+    "fix": "Fix",
+    "improvement": "Improvement",
+    "dependency": "Dependency"
+  },
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/18",
+      "entries": [
+        {
+          "category": "hint",
+          "text": "Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later"
+        },
+        {
+          "category": "feature",
+          "text": "AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs"
+        }
+      ]
+    }
+  }
+}

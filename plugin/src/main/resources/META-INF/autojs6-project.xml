@@ -1,0 +1,6 @@
+<!--
+  Projects (P4): new project generator, run / save project, full sync, pull changes, save-time sync.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

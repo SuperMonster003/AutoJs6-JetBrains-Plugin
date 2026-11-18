@@ -1,0 +1,6 @@
+<!--
+  Device connection (P1, P2): application services, listener, settings page (P2.2), connect actions, ADB, discovery, QR code, pairing, device tree, status bar widget, target device selector.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

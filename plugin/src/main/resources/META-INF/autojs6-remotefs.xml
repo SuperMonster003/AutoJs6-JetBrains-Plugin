@@ -1,0 +1,6 @@
+<!--
+  Device files (P5): device file tree, open / edit / save, file operations, upload and download.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

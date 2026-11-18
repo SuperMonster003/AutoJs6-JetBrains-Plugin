@@ -1,0 +1,6 @@
+<!--
+  Extras (P6): HTTP command bridge (P6.1), keymaps (P6.2, P6.3), online docs and miscellaneous actions (P6.6).
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

@@ -1,0 +1,24 @@
+{
+  "labels": {
+    "hint": "提示",
+    "feature": "新增",
+    "fix": "修復",
+    "improvement": "最佳化",
+    "dependency": "依賴"
+  },
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/18",
+      "entries": [
+        {
+          "category": "hint",
+          "text": "適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上需要 AutoJs6 6.8.0 或更高版本"
+        },
+        {
+          "category": "feature",
+          "text": "AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IntelliJ Platform Gradle Plugin (local IDE cache when enabled, sandboxes)
+.intellijPlatform/
+
+# IDE
+.idea/
+*.iml
+out/
+
+# Python
+__pycache__/
+
+# Local backups (COMMON_AGENTS.md)
+.bak/

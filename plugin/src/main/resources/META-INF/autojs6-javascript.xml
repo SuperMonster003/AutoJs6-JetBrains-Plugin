@@ -1,0 +1,5 @@
+<!--
+  Loaded only when the JavaScript plugin is present (T3): declaration file library (P6.4, D9, D17, T18).
+-->
+<idea-plugin>
+</idea-plugin>

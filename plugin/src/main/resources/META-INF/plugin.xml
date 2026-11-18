@@ -1,0 +1,43 @@
+<!--
+  Plugin descriptor of AutoJs6 for JetBrains IDEs.
+  version, since-build and change-notes are patched by Gradle (patchPluginXml):
+  version from gradle.properties, change-notes from .changelog/lang_en.json.
+  Feature configuration is split into the files included below (T30): edit only the file of your feature.
+-->
+<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
+    <id>io.github.supermonster003.autojs6.jetbrains</id>
+    <name>AutoJs6</name>
+    <vendor url="https://github.com/SuperMonster003">SuperMonster003</vendor>
+
+    <description><![CDATA[
+<p>Develop <a href="https://github.com/SuperMonster003/AutoJs6">AutoJs6</a> scripts in IntelliJ-based IDEs:
+connect Android devices running AutoJs6, run and stop scripts, view device logs, save files, sync projects
+and manage device files. Works with IntelliJ IDEA, WebStorm, PyCharm, Android Studio and other IDEs
+based on the IntelliJ Platform 2024.2 or later. Requires AutoJs6 6.8.0 or later on the device.</p>
+<p>Version 1.0.0 is under development. See the
+<a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin">project page</a> for its progress.</p>
+<p>在基于 IntelliJ 平台的 IDE 中开发 AutoJs6 脚本: 连接设备, 运行与停止脚本, 查看日志, 保存文件, 同步项目与管理设备文件.</p>
+]]></description>
+
+    <!-- The only hard dependency (D3, T3): every IntelliJ-based IDE has it. -->
+    <depends>com.intellij.modules.platform</depends>
+
+    <!-- Optional dependencies (T3). Their configuration files stay empty until P6.4 / P6.5 fill them. -->
+    <depends optional="true" config-file="autojs6-javascript.xml">JavaScript</depends>
+    <depends optional="true" config-file="autojs6-json.xml">com.intellij.modules.json</depends>
+
+    <resource-bundle>messages.AutoJs6Bundle</resource-bundle>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- New UI tool window icons (P0.7). -->
+        <iconMapper mappingFile="AutoJs6IconMappings.json"/>
+    </extensions>
+
+    <!-- Feature configuration files (T30). -->
+    <xi:include href="/META-INF/autojs6-connection.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-run.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-log.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-project.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-remotefs.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-extras.xml" xpointer="xpointer(/idea-plugin/*)"/>
+</idea-plugin>

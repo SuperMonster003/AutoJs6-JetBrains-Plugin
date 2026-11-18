@@ -1,0 +1,6 @@
+<!--
+  Device logs (P3.4, P3.5): tool window AutoJs6 Log, console filters, log level filter.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+</idea-plugin>

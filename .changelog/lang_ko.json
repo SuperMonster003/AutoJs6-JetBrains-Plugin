@@ -1,0 +1,24 @@
+{
+  "labels": {
+    "hint": "힌트",
+    "feature": "추가",
+    "fix": "수정",
+    "improvement": "개선",
+    "dependency": "의존성"
+  },
+  "$data": {
+    "v1.0.0": {
+      "released_date": "2026/11/18",
+      "entries": [
+        {
+          "category": "hint",
+          "text": "IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다"
+        },
+        {
+          "category": "feature",
+          "text": "AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다"
+        }
+      ]
+    }
+  }
+}
