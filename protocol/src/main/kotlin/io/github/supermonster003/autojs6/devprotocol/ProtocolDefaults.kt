@@ -31,4 +31,13 @@ object ProtocolDefaults {
 
     /** Lowest AutoJs6 version supported by this plugin (T7). */
     const val MIN_HOST_VERSION: String = "6.8.0"
+
+    /**
+     * Version code of the released AutoJs6 6.8.0 (`VERSION_BUILD` 4988 + `VERSION_CODE_OFFSET` 1652, also in the
+     * official plugin index's `published-host.json`). Devices below it are rejected in the handshake (T7).
+     */
+    const val MIN_HOST_VERSION_CODE: Int = 6640
+
+    /** Piece size of chunked file transfers (protocol.md 6.1). */
+    const val FS_CHUNK_SIZE: Int = 1024 * 1024
 }

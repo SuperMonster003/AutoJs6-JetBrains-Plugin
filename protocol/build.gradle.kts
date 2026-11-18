@@ -7,6 +7,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 plugins {
     id("org.jetbrains.kotlin.jvm")
     `java-library`
+    // The in-process fake AutoJs6 (P1.2, T25) lives in src/testFixtures so that the plugin's tests can reuse it (T62).
+    `java-test-fixtures`
 }
 
 group = providers.gradleProperty("pluginGroup").get()
@@ -29,6 +31,10 @@ dependencies {
     // Only the JDK, the Kotlin stdlib and Gson, all provided by the IDE at runtime (T1).
     compileOnly(libs.kotlin.stdlib.platform)
     compileOnly(libs.gson)
+
+    // Provided by the consumer's test classpath (the IDE in plugin tests), so they do not leak in twice.
+    testFixturesCompileOnly(libs.kotlin.stdlib.platform)
+    testFixturesCompileOnly(libs.gson)
 
     testImplementation(libs.kotlin.stdlib.platform)
     testImplementation(libs.gson)
