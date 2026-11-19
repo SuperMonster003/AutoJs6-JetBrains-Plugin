@@ -323,6 +323,9 @@ interface ConnectionListener {
     /** A `command` sent by the device (reserved by the protocol; its key is `cmd` wrapped in no-break spaces). */
     fun onCommand(connection: DeviceConnection, data: com.google.gson.JsonObject) {}
 
+    /** A `script` lifecycle event (protocol.md section 12); only sent when both sides declare `script.lifecycle`. */
+    fun onScriptEvent(connection: DeviceConnection, event: io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent) {}
+
     /** Every well-formed JSON message, after its own handling (DAP tunnel frames included). */
     fun onMessage(connection: DeviceConnection, message: io.github.supermonster003.autojs6.devprotocol.message.Message) {}
 

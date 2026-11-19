@@ -21,6 +21,7 @@ import io.github.supermonster003.autojs6.devprotocol.message.MessageCodec
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.message.Messages
 import io.github.supermonster003.autojs6.devprotocol.message.ResponseData
+import io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent
 import io.github.supermonster003.autojs6.devprotocol.message.stringOrNull
 import java.io.BufferedOutputStream
 import java.io.EOFException
@@ -156,6 +157,12 @@ class DeviceConnection internal constructor(
 
     /** Features both sides declared. */
     val sharedFeatures: List<String> get() = settings.identity.features.filter { hasFeature(it) }
+
+    /**
+     * Whether `script` lifecycle events arrive for scripts this connection starts (both sides declared
+     * `script.lifecycle`, protocol.md 12.1). Without it, a run is over as soon as its command is sent.
+     */
+    val supportsScriptLifecycle: Boolean get() = Features.SCRIPT_LIFECYCLE in sharedFeatures
 
     fun addListener(listener: ConnectionListener) {
         listeners.add(listener)
@@ -301,6 +308,10 @@ class DeviceConnection internal constructor(
                 val reason = message.dataObject.stringOrNull("reason")?.takeIf { it.isNotBlank() } ?: "unknown"
                 peerByeReason = reason
                 logger.debug("bye from $this: $reason")
+            }
+            MessageType.SCRIPT -> {
+                val event = ScriptEvent.parse(message.dataObject)
+                if (event != null) emit { it.onScriptEvent(this, event) } else logger.debug("ignored malformed script event ($this)")
             }
             else -> Unit
         }

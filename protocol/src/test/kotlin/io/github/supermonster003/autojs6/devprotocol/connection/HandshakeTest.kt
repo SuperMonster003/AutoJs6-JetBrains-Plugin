@@ -38,7 +38,8 @@ class HandshakeTest {
         assertEquals("Fake Device", connection.deviceName)
         assertEquals("fake-1", connection.deviceId)
         assertEquals(6640, connection.device!!.appVersionCode)
-        assertEquals(Features.CLIENT, connection.sharedFeatures, "both sides declare the same six features")
+        assertEquals(Features.CLIENT - Features.SCRIPT_LIFECYCLE, connection.sharedFeatures, "6.8.0 shares six of the seven features")
+        assertFalse(connection.supportsScriptLifecycle, "6.8.0 does not declare script.lifecycle")
         assertTrue(connection.hasFeature(Features.FS_CHUNKED))
         val hello = fake.awaitPeers(1)[0].awaitHellos(1)[0]
         assertEquals("1.1.0", hello.extensionVersion)

@@ -27,6 +27,9 @@ object MessageType {
 
     /** DAP tunnel frames, used by 3-Probe Debugger (protocol.md section 11). The protocol module only forwards them. */
     const val DAP: String = "dap"
+
+    /** Script lifecycle events (protocol.md section 12, [ScriptEvent]). */
+    const val SCRIPT: String = "script"
 }
 
 /** Capability names exchanged in hello frames (protocol.md section 3). */
@@ -45,8 +48,14 @@ object Features {
     /** Declared by AutoJs6 6.8.1+ builds that can reach 3-Probe Debugger (protocol.md 11.1). */
     const val DAP: String = "dap"
 
-    /** Features this client declares; the same set as the VSCode extension. */
-    val CLIENT: List<String> = listOf(HEARTBEAT, REQUEST, FS, BYE, FS_CHUNKED, PAIRING)
+    /**
+     * `script` frames for scripts started by this connection (protocol.md section 12, AutoJs6 6.8.1+). The VSCode
+     * extension does not declare it; this client does, so that run sessions last until the script ends (P3.3).
+     */
+    const val SCRIPT_LIFECYCLE: String = "script.lifecycle"
+
+    /** Features this client declares: the set of the VSCode extension plus [SCRIPT_LIFECYCLE]. */
+    val CLIENT: List<String> = listOf(HEARTBEAT, REQUEST, FS, BYE, FS_CHUNKED, PAIRING, SCRIPT_LIFECYCLE)
 }
 
 /** Why a side closes the connection on purpose (protocol.md 5.1). */

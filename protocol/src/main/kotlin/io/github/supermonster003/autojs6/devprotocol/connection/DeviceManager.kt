@@ -34,6 +34,7 @@ interface DeviceManagerListener {
     fun onLog(connection: DeviceConnection, line: String) {}
     fun onCommand(connection: DeviceConnection, data: JsonObject) {}
     fun onMessage(connection: DeviceConnection, message: Message) {}
+    fun onScriptEvent(connection: DeviceConnection, event: io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent) {}
     fun onReconnecting(target: ConnectionTarget, attempt: Int) {}
     fun onReconnected(connection: DeviceConnection, attempts: Int) {}
 
@@ -294,6 +295,9 @@ class DeviceManager(
             override fun onCommand(connection: DeviceConnection, data: JsonObject) = emit { it.onCommand(connection, data) }
 
             override fun onMessage(connection: DeviceConnection, message: Message) = emit { it.onMessage(connection, message) }
+
+            override fun onScriptEvent(connection: DeviceConnection, event: io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent) =
+                emit { it.onScriptEvent(connection, event) }
 
             override fun onDisconnected(connection: DeviceConnection, reason: DisconnectReason) {
                 result?.completeExceptionally(ConnectionClosedException(reason))

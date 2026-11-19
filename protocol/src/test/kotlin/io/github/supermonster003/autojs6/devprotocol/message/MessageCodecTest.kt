@@ -64,7 +64,7 @@ class MessageCodecTest {
         val data = wire(Messages.hello(ClientIdentity("1.0.0", ide = "  WebStorm 2026.2  ", name = "DESKTOP-PC", platform = "win32").hello())).getAsJsonObject("data")
         assertEquals("1.1.0", data["extensionVersion"].asString, "compatibility value for released hosts (T5)")
         assertEquals(2, data["protocolVersion"].asInt)
-        assertEquals(listOf("heartbeat", "request", "fs", "bye", "fs.chunked", "pairing"), data["features"].asJsonArray.map { it.asString })
+        assertEquals(listOf("heartbeat", "request", "fs", "bye", "fs.chunked", "pairing", "script.lifecycle"), data["features"].asJsonArray.map { it.asString })
         assertEquals("DESKTOP-PC", data["name"].asString)
         assertEquals("win32", data["platform"].asString)
         assertEquals("jetbrains", data["client"].asString)

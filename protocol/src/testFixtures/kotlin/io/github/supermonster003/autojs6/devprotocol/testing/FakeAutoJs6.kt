@@ -14,6 +14,9 @@ import io.github.supermonster003.autojs6.devprotocol.message.Message
 import io.github.supermonster003.autojs6.devprotocol.message.MessageCodec
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.message.Messages
+import io.github.supermonster003.autojs6.devprotocol.message.ScriptEndReason
+import io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent
+import io.github.supermonster003.autojs6.devprotocol.message.ScriptEventKind
 import java.io.BufferedOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -26,8 +29,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Scriptable behaviour of [FakeAutoJs6]. Every field may be changed while connections are open; changes apply to the
@@ -73,6 +78,20 @@ class FakeBehavior {
 
     /** Answers a request instead of [FakeFileSystem] when it returns non-null. */
     @Volatile var requestHook: ((method: String, params: JsonObject) -> JsonElement?)? = null
+
+    /*
+     * Script lifecycle (protocol.md section 12). Events are sent only when [features] contains `script.lifecycle` and
+     * the IDE declared it too, like AutoJs6 6.8.1+. Defaults (6.8.0) do not declare it.
+     */
+
+    /** How long a script started by `run` / `rerun` / `run_project` runs; `null` until it is stopped. */
+    @Volatile var scriptRunMillis: Long? = null
+
+    /** When set, scripts end with reason `error` and this summary instead of `success`. */
+    @Volatile var scriptError: String? = null
+
+    /** When `true`, commands start nothing: a single `ended` event with `executionId` null and reason `error`. */
+    @Volatile var scriptStartFails: Boolean = false
 }
 
 /**
@@ -85,6 +104,9 @@ class FakeAutoJs6(val behavior: FakeBehavior = FakeBehavior()) : AutoCloseable {
     val fs: FakeFileSystem = FakeFileSystem()
 
     private val peerList = CopyOnWriteArrayList<FakePeer>()
+
+    /** Execution ids are unique per device process, like AutoJs6. */
+    internal val executionIds: AtomicLong = AtomicLong()
     private var server: ServerSocket? = null
     internal val timers: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "FakeAutoJs6-timer").apply { isDaemon = true } }
 
@@ -287,9 +309,77 @@ class FakePeer internal constructor(private val device: FakeAutoJs6, val socket:
             }
             MessageType.REQUEST -> onRequest(message)
             MessageType.BYE -> crash()
+            MessageType.COMMAND -> onCommand(message.dataObject)
+            MessageType.BYTES_COMMAND -> {
+                val data = message.dataObject
+                if ((data["command"] as? JsonPrimitive)?.asString == ScriptEvent.COMMAND_RUN_PROJECT) {
+                    startScript((data["id"] as? JsonPrimitive)?.asString.orEmpty(), ScriptEvent.COMMAND_RUN_PROJECT)
+                }
+            }
             else -> Unit
         }
     }
+
+    /* Script lifecycle simulation. */
+
+    private class Execution(val id: String, val command: String, val executionId: Long, val startedAt: Long) {
+        @Volatile var end: ScheduledFuture<*>? = null
+    }
+
+    private val executions = ConcurrentHashMap<Long, Execution>()
+
+    /** Scripts started by this connection that have not ended, as `(id, executionId)`. */
+    val runningScripts: List<Pair<String, Long>> get() = executions.values.sortedBy { it.executionId }.map { it.id to it.executionId }
+
+    private val lifecycleEnabled: Boolean
+        get() = device.behavior.features.orEmpty().contains(Features.SCRIPT_LIFECYCLE) &&
+            clientHellos.lastOrNull()?.features?.contains(Features.SCRIPT_LIFECYCLE) == true
+
+    private fun onCommand(data: JsonObject) {
+        val command = (data["command"] as? JsonPrimitive)?.asString ?: return
+        val id = (data["id"] as? JsonPrimitive)?.asString.orEmpty()
+        when (command) {
+            ScriptEvent.COMMAND_RUN -> startScript(id, command)
+            ScriptEvent.COMMAND_RERUN -> {
+                executions.values.filter { it.id == id }.sortedBy { it.executionId }.forEach { endScript(it, ScriptEndReason.STOPPED, null) }
+                startScript(id, command)
+            }
+            "stop" -> executions.values.filter { it.id == id }.sortedBy { it.executionId }.forEach { endScript(it, ScriptEndReason.STOPPED, null) }
+            "stopAll" -> executions.values.sortedBy { it.executionId }.forEach { endScript(it, ScriptEndReason.STOPPED, null) }
+        }
+    }
+
+    private fun startScript(id: String, command: String) {
+        if (!lifecycleEnabled) return
+        val behavior = device.behavior
+        val now = System.currentTimeMillis()
+        if (behavior.scriptStartFails) {
+            sendScriptEvent(ScriptEvent(ScriptEventKind.ENDED, id, command, null, ts = now, reason = ScriptEndReason.ERROR, error = "Failed to start script", durationMs = 0))
+            return
+        }
+        val execution = Execution(id, command, device.executionIds.incrementAndGet(), now)
+        executions[execution.executionId] = execution
+        sendScriptEvent(ScriptEvent(ScriptEventKind.STARTED, id, command, execution.executionId, name = scriptName(id), ts = now))
+        val runMillis = behavior.scriptRunMillis ?: return
+        val error = behavior.scriptError
+        execution.end = device.timers.schedule({
+            endScript(execution, if (error != null) ScriptEndReason.ERROR else ScriptEndReason.SUCCESS, error)
+        }, runMillis, TimeUnit.MILLISECONDS)
+    }
+
+    private fun endScript(execution: Execution, reason: ScriptEndReason, error: String?) {
+        if (executions.remove(execution.executionId) == null) return
+        execution.end?.cancel(false)
+        val now = System.currentTimeMillis()
+        sendScriptEvent(
+            ScriptEvent(
+                ScriptEventKind.ENDED, execution.id, execution.command, execution.executionId, name = scriptName(execution.id),
+                ts = now, reason = reason, error = error, durationMs = now - execution.startedAt,
+            )
+        )
+    }
+
+    private fun scriptName(id: String): String = "\$remote/" + id.substringAfterLast('/').substringAfterLast('\\')
 
     private fun onRequest(message: Message) {
         val behavior = device.behavior
@@ -324,6 +414,9 @@ class FakePeer internal constructor(private val device: FakeAutoJs6, val socket:
     fun send(message: Message): Boolean = writeFrame(FrameType.JSON, MessageCodec.encode(message))
 
     fun sendLog(line: String): Boolean = send(Messages.log(line))
+
+    /** Sends a `script` lifecycle event as is (whatever the features). */
+    fun sendScriptEvent(event: ScriptEvent): Boolean = send(event.toMessage())
 
     /** Sends a `command` from the device (reserved by the protocol). */
     fun sendCommand(data: JsonObject): Boolean = send(Message(MessageType.COMMAND, data = data))
