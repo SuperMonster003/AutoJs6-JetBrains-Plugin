@@ -87,8 +87,50 @@ class ShortcutsTest : BasePlatformTestCase() {
         }
     }
 
-    /** No other action uses the first keystroke, neither as a shortcut of its own nor as the start of another chord. */
+    /**
+     * No other action uses the first keystroke, neither as a shortcut of its own nor as the start of another chord. In the
+     * Linux keymaps this holds once the plugin has taken "Show Coverage Data" over (Q88 = B), as at every IDE start.
+     */
     fun testFirstKeystrokeBelongsToThisPluginOnly() {
+        val takeover = XWinShortcutTakeover.getInstance()
+        takeover.apply()
+        try {
+            assertFirstKeystrokeBelongsToThisPluginOnly()
+        } finally {
+            takeover.restore()
+        }
+    }
+
+    /** Q88 = B (T154): Ctrl+Alt+6 of "Show Coverage Data" leaves the XWin keymap and its children, once, and comes back. */
+    fun testXWinTakeoverRemovesTheCoverageShortcutAndPutsItBack() {
+        val takeover = XWinShortcutTakeover.getInstance()
+        val linux = prefixes.first { XWinShortcutTakeover.KEYMAP in it.keymaps }
+        assertEquals(XWinShortcutTakeover.SHORTCUT.firstKeyStroke, stroke(linux.keystroke))
+        assertTrue("GNOME and KDE inherit the XWin keymap", linux.keymaps.containsAll(listOf("Default for GNOME", "Default for KDE")))
+        fun coverage(name: String) = XWinShortcutTakeover.SHORTCUT in keymap(name).getShortcuts(XWinShortcutTakeover.ACTION)
+        assertFalse(takeover.isApplied)
+        for (name in linux.keymaps) assertTrue("$name binds Show Coverage Data to Ctrl+Alt+6 before the takeover", coverage(name))
+        try {
+            takeover.apply()
+            takeover.apply()
+            assertTrue(takeover.isApplied)
+            for (name in linux.keymaps) {
+                assertFalse("$name still binds Show Coverage Data to Ctrl+Alt+6", coverage(name))
+                @Suppress("DEPRECATION")
+                val users = keymap(name).getActionIds(stroke(linux.keystroke)).toList()
+                assertFalse("$name: ${XWinShortcutTakeover.ACTION} still uses ${linux.keystroke}", XWinShortcutTakeover.ACTION in users)
+            }
+            assertTrue("Windows keeps its own coverage shortcut", keymap("\$default").getShortcuts(XWinShortcutTakeover.ACTION).isNotEmpty())
+        } finally {
+            takeover.restore()
+        }
+        assertFalse(takeover.isApplied)
+        for (name in linux.keymaps) assertTrue("$name binds Show Coverage Data to Ctrl+Alt+6 again", coverage(name))
+        takeover.restore()
+        assertEquals(1, keymap(XWinShortcutTakeover.KEYMAP).getShortcuts(XWinShortcutTakeover.ACTION).count { it == XWinShortcutTakeover.SHORTCUT })
+    }
+
+    private fun assertFirstKeystrokeBelongsToThisPluginOnly() {
         for (prefix in prefixes) {
             for (name in prefix.keymaps) {
                 val keymap = keymap(name)

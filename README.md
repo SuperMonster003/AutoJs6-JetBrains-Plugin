@@ -79,7 +79,7 @@
 
 ******
 
-F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段式快捷键: 先按 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`, 下表以 Windows 为例), 再按第二个键. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致, 两段式快捷键仍可使用. 所有快捷键都可以在 `Settings` > `Keymap` 中修改, 所有动作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到
+F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段式快捷键: 先按 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, 下表以 Windows 与 Linux 为例), 再按第二个键. 在 Linux 上, `Ctrl+Alt+6` 原是内置动作 `Show Coverage Data` 的快捷键, 启用插件后由插件使用, 需要时可在 `Keymap` 中为该动作另行绑定. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致, 两段式快捷键仍可使用. 所有快捷键都可以在 `Settings` > `Keymap` 中修改, 所有动作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到
 
 | 动作 | 默认键位 | VSCode 键位方案 |
 |---|---|---|
@@ -137,7 +137,7 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 * `新增` 浏览与管理设备文件: 在 `AutoJs6` 工具窗口与项目视图中浏览设备目录, 打开并编辑设备文件 (保存后传回设备), 新建, 重命名, 删除, 上传 (可拖放) 与下载文件和文件夹
 * `新增` AutoJs6 项目: 用 AutoJs6 模板新建项目 (也可在 IDE 的新建项目对话框中创建), 运行与重新运行项目, 增量保存项目到设备 (只发送改动的文件, 本地删除的文件在设备上也删除), 重新完整同步, 从设备拉取变更并预览差异, 以及可选的保存时自动同步
 * `新增` 与 VSCode 扩展兼容的本地 HTTP 命令桥: 外部工具请求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路径>` 即可运行, 停止或保存脚本与项目, 支持扩展的全部 16 个命令, 可在设置中关闭或更改地址与端口
-* `新增` 快捷键: 默认是以 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`) 开头的两段式快捷键, 另附可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致
+* `新增` 快捷键: 默认是以 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`) 开头的两段式快捷键 (在 Linux 上占用内置动作 `Show Coverage Data` 的快捷键), 另附可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致
 * `新增` AutoJs6 声明文件: 在 AutoJs6 项目中自动挂为 JavaScript 库, 不安装 npm 包也有 AutoJs6 API 的代码补全; 可按项目开启或关闭, 可在设置中检查并下载更新
 * `新增` `project.json` 的字段补全, 说明与校验
 * `新增` 查看在线文档, 新建 AutoJs6 脚本文件与选择设备等动作, 以及脚本编辑器右上角的浮动工具栏

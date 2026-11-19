@@ -26,7 +26,7 @@
   "usage_project_json": "编辑 AutoJs6 项目的 `project.json` 时有字段补全, 字段说明 (随界面语言) 与类型校验",
   "usage_more_actions": "`Tools` > `AutoJs6` 中还有 `Select Device...` (列出已连接的设备与可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿文件, 也在 `File` > `New` 中) 与 `View Online Documentation`. 脚本编辑器右上角的浮动工具栏提供与 VSCode 扩展标题栏相同的 8 个按钮 (连接, 运行, 停止, 停止所有, 保存, 运行项目, 保存项目, 新建项目)",
   "h2_actions": "动作与快捷键",
-  "actions_intro": "F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段式快捷键: 先按 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`, 下表以 Windows 为例), 再按第二个键. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致, 两段式快捷键仍可使用. 所有快捷键都可以在 `Settings` > `Keymap` 中修改, 所有动作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到",
+  "actions_intro": "F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段式快捷键: 先按 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, 下表以 Windows 与 Linux 为例), 再按第二个键. 在 Linux 上, `Ctrl+Alt+6` 原是内置动作 `Show Coverage Data` 的快捷键, 启用插件后由插件使用, 需要时可在 `Keymap` 中为该动作另行绑定. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致, 两段式快捷键仍可使用. 所有快捷键都可以在 `Settings` > `Keymap` 中修改, 所有动作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到",
   "th_action": "动作",
   "th_default": "默认键位",
   "th_vscode": "VSCode 键位方案",

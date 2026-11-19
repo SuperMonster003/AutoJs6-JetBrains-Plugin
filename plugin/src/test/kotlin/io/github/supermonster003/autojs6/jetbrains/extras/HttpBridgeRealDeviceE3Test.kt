@@ -1,5 +1,6 @@
 package io.github.supermonster003.autojs6.jetbrains.extras
 
+import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
 import com.intellij.openapi.application.ApplicationManager
@@ -48,11 +49,15 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
     private val appNotifications: MutableList<Notification> = CopyOnWriteArrayList()
 
     private fun check(name: String, ok: Boolean, detail: String? = null) {
-        results.add((if (ok) "PASS " else "FAIL ") + name + (detail?.let { " | $it" } ?: ""))
+        // A failed check also names the last notification (a rejected command, a file that was not sent, ...).
+        val note = if (ok) null else (notifications + appNotifications).lastOrNull()?.content?.take(120)
+        results.add((if (ok) "PASS " else "FAIL ") + name + (detail?.let { " | $it" } ?: "") + (note?.let { " | last notification: $it" } ?: ""))
     }
 
     fun testHttpBridgeOnRealDevice() {
         val serial = serial ?: return
+        // The headless data manager of tests ignores the data of the bridge's context component; the IDE's own one reads it.
+        HeadlessDataManager.fallbackToProductionDataManager(testRootDisposable)
         ApplicationManager.getApplication().messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
             override fun notify(notification: Notification) {
                 appNotifications += notification

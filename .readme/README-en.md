@@ -79,7 +79,7 @@
 
 ******
 
-The F6 keys are refactoring shortcuts in JetBrains IDEs, so the default shortcuts are two-stroke shortcuts: first press `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS, `Ctrl+Alt+Shift+6` on Linux; the table shows the Windows keys), then the second key. The plugin also provides an optional VSCode keymap whose F6 shortcuts match the VSCode extension, and the two-stroke shortcuts still work in it. All shortcuts can be changed in `Settings` > `Keymap`, and all actions can be found with `Find Action` (`Ctrl+Shift+A`)
+The F6 keys are refactoring shortcuts in JetBrains IDEs, so the default shortcuts are two-stroke shortcuts: first press `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS; the table shows the Windows and Linux keys), then the second key. On Linux, `Ctrl+Alt+6` is the built-in shortcut of `Show Coverage Data`; while the plugin is enabled, the plugin uses it, and the action can be given another shortcut in `Keymap`. The plugin also provides an optional VSCode keymap whose F6 shortcuts match the VSCode extension, and the two-stroke shortcuts still work in it. All shortcuts can be changed in `Settings` > `Keymap`, and all actions can be found with `Find Action` (`Ctrl+Shift+A`)
 
 | Action | Default keymap | VSCode keymap |
 |---|---|---|
@@ -137,7 +137,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 * `Feature` Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders
 * `Feature` AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save
 * `Feature` A local HTTP command bridge compatible with the VSCode extension: external tools run, stop or save scripts and projects by requesting `http://127.0.0.1:10347/exec?cmd=<command>&path=<path>`, all 16 commands of the extension are supported, and the bridge can be turned off or moved to another address and port in the settings
-* `Feature` Shortcuts: the defaults are two-stroke shortcuts starting with `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS, `Ctrl+Alt+Shift+6` on Linux), plus an optional VSCode keymap whose F6 shortcuts match the VSCode extension
+* `Feature` Shortcuts: the defaults are two-stroke shortcuts starting with `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS; on Linux they take over the built-in shortcut of `Show Coverage Data`), plus an optional VSCode keymap whose F6 shortcuts match the VSCode extension
 * `Feature` AutoJs6 declaration files: attached as a JavaScript library in AutoJs6 projects, so the AutoJs6 APIs are completed without installing npm packages; can be turned on or off per project, and updates can be checked for and downloaded in the settings
 * `Feature` Completion, descriptions and validation for the fields of `project.json`
 * `Feature` Actions to view the online documentation, create AutoJs6 script files and select devices, and a floating toolbar at the top right of script editors

@@ -18,21 +18,21 @@
         <listener class="io.github.supermonster003.autojs6.jetbrains.project.AutoSyncSaveListener" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </applicationListeners>
 
-    <!-- Default shortcuts (appendix C, T145): Ctrl+Alt+6 then a letter; Ctrl+Meta+6 on macOS, Ctrl+Alt+Shift+6 for XWin (Q88). -->
+    <!-- Default shortcuts (appendix C, T145): Ctrl+Alt+6 then a letter (also for XWin, Q88 = B); Ctrl+Meta+6 on macOS. -->
     <actions resource-bundle="messages.AutoJs6Bundle">
         <action id="AutoJs6.NewProject" class="io.github.supermonster003.autojs6.jetbrains.project.NewProjectAction"
                 icon="AllIcons.Actions.NewFolder">
             <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="N"/>
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="N" replace-all="true"/>
             <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="N" replace-all="true"/>
-            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="N" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="N" replace-all="true"/>
         </action>
         <action id="AutoJs6.RunProject" class="io.github.supermonster003.autojs6.jetbrains.project.RunProjectAction"
                 icon="AllIcons.Actions.Execute">
             <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="R"/>
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="R" replace-all="true"/>
             <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="R" replace-all="true"/>
-            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="R" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="R" replace-all="true"/>
         </action>
         <action id="AutoJs6.RerunProject" class="io.github.supermonster003.autojs6.jetbrains.project.RerunProjectAction"
                 icon="AllIcons.Actions.Restart"/>
@@ -41,7 +41,7 @@
             <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="S"/>
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="S" replace-all="true"/>
             <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="S" replace-all="true"/>
-            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="S" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="S" replace-all="true"/>
         </action>
         <action id="AutoJs6.ResyncProject" class="io.github.supermonster003.autojs6.jetbrains.project.ResyncProjectAction"
                 icon="AllIcons.Actions.ForceRefresh"/>

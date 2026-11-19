@@ -32,7 +32,7 @@
         },
         {
           "category": "feature",
-          "text": "快捷键: 默认是以 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`) 开头的两段式快捷键, 另附可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致"
+          "text": "快捷键: 默认是以 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`) 开头的两段式快捷键 (在 Linux 上占用内置动作 `Show Coverage Data` 的快捷键), 另附可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致"
         },
         {
           "category": "feature",

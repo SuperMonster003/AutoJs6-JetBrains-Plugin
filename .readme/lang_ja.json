@@ -26,7 +26,7 @@
   "usage_project_json": "AutoJs6 プロジェクトの `project.json` を編集するとき, フィールドの補完, 説明 (画面の言語で表示) と型の検証が使えます",
   "usage_more_actions": "`Tools` > `AutoJs6` には `Select Device...` (接続中のデバイスと実行できる操作の一覧), `New AutoJs6 Script File` (JavaScript のスクラッチファイルを作成します. `File` > `New` にもあります), `View Online Documentation` もあります. スクリプトのエディター右上のフローティングツールバーには, VSCode 拡張機能のタイトルバーと同じ 8 個のボタン (接続, 実行, 停止, すべて停止, 保存, プロジェクトを実行, プロジェクトを保存, 新規プロジェクト) があります",
   "h2_actions": "アクションとショートカット",
-  "actions_intro": "F6 キーは JetBrains IDE ではリファクタリングのショートカットのため, 既定のショートカットは 2 段階のショートカットです: まず `Ctrl+Alt+6` (macOS では `Ctrl+Cmd+6`, Linux では `Ctrl+Alt+Shift+6`. 下の表は Windows のキーです) を押し, 次に 2 つ目のキーを押します. プラグインには VSCode 拡張機能と同じ F6 ショートカットを使う任意の VSCode キーマップも付属し, そこでも 2 段階のショートカットを使えます. すべてのショートカットは `Settings` > `Keymap` で変更でき, すべてのアクションは `Find Action` (`Ctrl+Shift+A`) で検索できます",
+  "actions_intro": "F6 キーは JetBrains IDE ではリファクタリングのショートカットのため, 既定のショートカットは 2 段階のショートカットです: まず `Ctrl+Alt+6` (macOS では `Ctrl+Cmd+6`. 下の表は Windows と Linux のキーです) を押し, 次に 2 つ目のキーを押します. Linux では `Ctrl+Alt+6` は組み込みアクション `Show Coverage Data` のショートカットですが, プラグインを有効にするとプラグインが使います. 必要なら `Keymap` でこのアクションに別のショートカットを割り当ててください. プラグインには VSCode 拡張機能と同じ F6 ショートカットを使う任意の VSCode キーマップも付属し, そこでも 2 段階のショートカットを使えます. すべてのショートカットは `Settings` > `Keymap` で変更でき, すべてのアクションは `Find Action` (`Ctrl+Shift+A`) で検索できます",
   "th_action": "アクション",
   "th_default": "既定のキーマップ",
   "th_vscode": "VSCode キーマップ",

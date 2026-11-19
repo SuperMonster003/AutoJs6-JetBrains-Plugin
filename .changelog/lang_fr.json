@@ -32,7 +32,7 @@
         },
         {
           "category": "feature",
-          "text": "Raccourcis: par défaut, des raccourcis en deux temps commençant par `Ctrl+Alt+6` (`Ctrl+Cmd+6` sous macOS, `Ctrl+Alt+Shift+6` sous Linux), ainsi qu'un keymap VSCode facultatif dont les raccourcis F6 correspondent à l'extension VSCode"
+          "text": "Raccourcis: par défaut, des raccourcis en deux temps commençant par `Ctrl+Alt+6` (`Ctrl+Cmd+6` sous macOS; sous Linux, ils remplacent le raccourci intégré de `Show Coverage Data`), ainsi qu'un keymap VSCode facultatif dont les raccourcis F6 correspondent à l'extension VSCode"
         },
         {
           "category": "feature",

@@ -33,7 +33,7 @@
             <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="C"/>
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="C" replace-all="true"/>
             <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="C" replace-all="true"/>
-            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="C" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="C" replace-all="true"/>
         </action>
         <action id="AutoJs6.TargetDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.TargetDeviceComboAction">
             <!-- New UI: left of the run widget. Classic UI: first in the run toolbar group (D15). -->
@@ -48,7 +48,7 @@
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="Q"/>
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="Q" replace-all="true"/>
                 <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="Q" replace-all="true"/>
-                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="Q" replace-all="true"/>
+                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="Q" replace-all="true"/>
             </action>
             <action id="AutoJs6.ConnectServerLan" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectServerLanAction"
                     icon="AllIcons.General.Web"/>
@@ -64,7 +64,7 @@
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="shift C"/>
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="shift C" replace-all="true"/>
                 <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="shift C" replace-all="true"/>
-                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="shift C" replace-all="true"/>
+                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt 6" second-keystroke="shift C" replace-all="true"/>
             </action>
             <separator/>
             <action id="AutoJs6.ManageTrustedDevices" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ManageTrustedDevicesAction"/>

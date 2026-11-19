@@ -32,7 +32,7 @@
         },
         {
           "category": "feature",
-          "text": "ショートカット: 既定は `Ctrl+Alt+6` (macOS では `Ctrl+Cmd+6`, Linux では `Ctrl+Alt+Shift+6`) で始まる 2 段階のショートカットで, VSCode 拡張機能と同じ F6 ショートカットを使う任意の VSCode キーマップも付属します"
+          "text": "ショートカット: 既定は `Ctrl+Alt+6` (macOS では `Ctrl+Cmd+6`) で始まる 2 段階のショートカット (Linux では組み込みアクション `Show Coverage Data` のショートカットを使います) で, VSCode 拡張機能と同じ F6 ショートカットを使う任意の VSCode キーマップも付属します"
         },
         {
           "category": "feature",

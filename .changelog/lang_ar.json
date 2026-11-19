@@ -32,7 +32,7 @@
         },
         {
           "category": "feature",
-          "text": "الاختصارات: الافتراضية اختصارات من خطوتين تبدأ بـ `Ctrl+Alt+6` (`Ctrl+Cmd+6` في macOS, و`Ctrl+Alt+Shift+6` في Linux), مع خريطة مفاتيح VSCode اختيارية تطابق اختصارات F6 فيها إضافة VSCode"
+          "text": "الاختصارات: الافتراضية اختصارات من خطوتين تبدأ بـ `Ctrl+Alt+6` (`Ctrl+Cmd+6` في macOS; وفي Linux تحل محل الاختصار المدمج للإجراء `Show Coverage Data`), مع خريطة مفاتيح VSCode اختيارية تطابق اختصارات F6 فيها إضافة VSCode"
         },
         {
           "category": "feature",

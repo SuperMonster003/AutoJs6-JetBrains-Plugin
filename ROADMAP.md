@@ -730,15 +730,15 @@
 - 宿主的显示: 客户端名称取 `ide` (有时) 或类型名 (`VSCode`, `JetBrains IDE`); 版本显示 `clientVersion` (没有时显示 `extensionVersion`).
 - 已发布的宿主 (6.8.0) 忽略新字段, 按 `extensionVersion` 放行, 界面仍显示 VSCode 字样; 这是已知的过渡期表现, 写进 README.
 
-## 附录 C 快捷键 (P6.2 定稿, 2026-11-19)
+## 附录 C 快捷键 (P6.2 定稿 2026-11-19, Linux 第一键按 Q88 = B 改于 2026-11-20)
 
-两段式快捷键先按第一键, 再按下表的第二键. 第一键按系统的默认键位方案区分 (T145, Q88):
+两段式快捷键先按第一键, 再按下表的第二键. 第一键按系统的默认键位方案区分 (T145, Q88 = B):
 
 | 系统 | 默认键位方案 | 第一键 |
 |---|---|---|
 | Windows | `$default` | Ctrl+Alt+6 |
 | macOS | `Mac OS X 10.5+`, `Mac OS X` | Ctrl+Cmd+6 (与扩展相同) |
-| Linux | `Default for XWin` (`Default for GNOME`, `Default for KDE` 继承它) | Ctrl+Alt+Shift+6 (Ctrl+Alt+6 是内置的 "显示覆盖率数据") |
+| Linux | `Default for XWin` (`Default for GNOME`, `Default for KDE` 继承它) | Ctrl+Alt+6 (接管内置的 "显示覆盖率数据", T154) |
 
 | 动作 | 动作 id | 第二键 | VSCode 键位方案 (Windows / Linux) | VSCode 键位方案 (macOS) |
 |---|---|---|---|---|

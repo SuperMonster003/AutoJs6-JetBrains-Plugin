@@ -26,7 +26,7 @@
   "usage_project_json": "編輯 AutoJs6 專案的 `project.json` 時有欄位自動完成, 欄位說明 (隨介面語言) 與型別驗證",
   "usage_more_actions": "`Tools` > `AutoJs6` 中還有 `Select Device...` (列出已連線的裝置與可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿檔案, 也在 `File` > `New` 中) 與 `View Online Documentation`. 指令碼編輯器右上角的浮動工具列提供與 VSCode 擴充功能標題列相同的 8 個按鈕 (連線, 執行, 停止, 停止所有, 儲存, 執行專案, 儲存專案, 新建專案)",
   "h2_actions": "動作與快速鍵",
-  "actions_intro": "F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段式快速鍵: 先按 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, Linux 為 `Ctrl+Alt+Shift+6`, 下表以 Windows 為例), 再按第二個鍵. 外掛另附一套可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致, 兩段式快速鍵仍可使用. 所有快速鍵都可以在 `Settings` > `Keymap` 中修改, 所有動作都能用 `Find Action` (`Ctrl+Shift+A`) 搜尋到",
+  "actions_intro": "F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段式快速鍵: 先按 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, 下表以 Windows 與 Linux 為例), 再按第二個鍵. 在 Linux 上, `Ctrl+Alt+6` 原是內建動作 `Show Coverage Data` 的快速鍵, 啟用外掛後由外掛使用, 需要時可在 `Keymap` 中為該動作另行指定. 外掛另附一套可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致, 兩段式快速鍵仍可使用. 所有快速鍵都可以在 `Settings` > `Keymap` 中修改, 所有動作都能用 `Find Action` (`Ctrl+Shift+A`) 搜尋到",
   "th_action": "動作",
   "th_default": "預設鍵盤配置",
   "th_vscode": "VSCode 鍵盤配置",

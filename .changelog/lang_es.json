@@ -32,7 +32,7 @@
         },
         {
           "category": "feature",
-          "text": "Atajos: los predeterminados son atajos de dos pasos que empiezan por `Ctrl+Alt+6` (`Ctrl+Cmd+6` en macOS, `Ctrl+Alt+Shift+6` en Linux), y se incluye un mapa de teclas opcional de VSCode cuyos atajos F6 coinciden con la extensión de VSCode"
+          "text": "Atajos: los predeterminados son atajos de dos pasos que empiezan por `Ctrl+Alt+6` (`Ctrl+Cmd+6` en macOS; en Linux sustituyen el atajo integrado de `Show Coverage Data`), y se incluye un mapa de teclas opcional de VSCode cuyos atajos F6 coinciden con la extensión de VSCode"
         },
         {
           "category": "feature",
