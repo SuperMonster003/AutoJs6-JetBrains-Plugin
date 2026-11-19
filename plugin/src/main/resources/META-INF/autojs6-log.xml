@@ -1,6 +1,27 @@
 <!--
   Device logs (P3.4, P3.5): tool window AutoJs6 Log, console filters, log level filter.
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  Public entry for other features: AutoJs6LogService.getInstance(project).showDeviceLog(deviceId, focus).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- D6: tool window "AutoJs6 Log", one tab per device. -->
+        <toolWindow id="AutoJs6 Log" anchor="bottom" secondary="false" canCloseContents="true"
+                    icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.ToolWindowLog"
+                    factoryClass="io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogToolWindowFactory"/>
+
+        <!-- Collect logs from the start, so that the tab of a device has its lines when it is first shown. -->
+        <postStartupActivity implementation="io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogStartupActivity"/>
+    </extensions>
+
+    <actions>
+        <!-- Device list: context menu, and double click (DevicesPanel.DEFAULT_DEVICE_ACTION). -->
+        <action id="AutoJs6.ShowDeviceLog" class="io.github.supermonster003.autojs6.jetbrains.log.ShowDeviceLogAction"
+                icon="AllIcons.Debugger.Console">
+            <add-to-group group-id="AutoJs6.DevicePopup" anchor="first"/>
+        </action>
+
+        <!-- Actions of other features shown in every device log toolbar (run actions, P3.1). -->
+        <group id="AutoJs6.LogToolbar" popup="false"/>
+    </actions>
 </idea-plugin>
