@@ -3,6 +3,7 @@ package io.github.supermonster003.autojs6.jetbrains.project
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
@@ -121,6 +122,18 @@ object AutoJs6Projects {
 
     /** The directory of the project [file] belongs to, or `null`. */
     fun projectDirOf(file: VirtualFile?): VirtualFile? = of(file)?.dir
+
+    /**
+     * Saves the unsaved editors of [target]'s files (EDT), so that run, save and pull work on what the user sees.
+     * Other unsaved editors stay as they are.
+     */
+    fun saveDocuments(target: AutoJs6Project) {
+        val manager = FileDocumentManager.getInstance()
+        for (document in manager.unsavedDocuments) {
+            val file = manager.getFile(document) ?: continue
+            if (target.relativePath(file) != null) manager.saveDocument(document)
+        }
+    }
 
     /** `name` of the project's `project.json`, or the directory name. */
     fun projectName(dir: VirtualFile): String = (configOf(dir)?.let { parsed(it) } as? Valid)?.config?.name?.takeIf { it.isNotBlank() } ?: dir.name

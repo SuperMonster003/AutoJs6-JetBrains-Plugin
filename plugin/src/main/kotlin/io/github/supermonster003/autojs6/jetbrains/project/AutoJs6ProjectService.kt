@@ -84,11 +84,13 @@ class AutoJs6ProjectService(private val project: Project) {
     }
 
     /**
-     * Sends [target] to [devices] one after another. [quiet] (save-time sync, P4.6) skips the notifications of success
+     * Saves the project's unsaved editors, then sends [target] to [devices] one after another. [quiet] (save-time sync, P4.6) skips the notifications of success
      * and failure: the caller reports them.
      */
     fun submit(command: ProjectCommand, target: AutoJs6Project, devices: List<DeviceConnection>, full: Boolean, quiet: Boolean, done: (Outcome) -> Unit) {
         if (devices.isEmpty()) return
+        // The device gets what the editors show (T133).
+        if (ApplicationManager.getApplication().isDispatchThread) AutoJs6Projects.saveDocuments(target)
         val title = AutoJs6Bundle.message(if (command == ProjectCommand.RUN_PROJECT) "project.task.run" else "project.task.save", target.name)
         if (!background) {
             finish(send(command, target, devices, full, null), quiet, done)
@@ -106,6 +108,10 @@ class AutoJs6ProjectService(private val project: Project) {
             }
         })
     }
+
+    /** Sends [target] to [devices] on the calling thread, a pooled one (save-time sync, P4.6), without notifications. */
+    fun sendNow(command: ProjectCommand, target: AutoJs6Project, devices: List<DeviceConnection>, full: Boolean = false): Outcome =
+        send(command, target, devices, full, null)
 
     private fun send(command: ProjectCommand, target: AutoJs6Project, devices: List<DeviceConnection>, full: Boolean, indicator: ProgressIndicator?): Outcome {
         val archives = LinkedHashMap<DeviceConnection, ProjectArchive>()

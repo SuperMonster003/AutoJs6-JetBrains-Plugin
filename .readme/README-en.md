@@ -67,7 +67,7 @@
 1. Click the target device selector on the main toolbar (it shows `Connect device...` while no device is connected), `Connect Device...` in the `AutoJs6` tool window, or `Tools` > `AutoJs6`, then pick a connection method. Connected devices appear in the device list of the `AutoJs6` tool window, and the status bar shows `AutoJs6: N`
 2. Open a script and run it, stop it or save it to the device from the `AutoJs6` context menu of the editor or the Project view, the main toolbar or `Tools` > `AutoJs6` (unsaved changes in the editor are sent too); you can also run it with an AutoJs6 run configuration (`Shift+F10`) or with the actions below, and the Run tool window then shows the status on each device. Choose the target device in the selector of the main toolbar
 3. Logs appear in the `AutoJs6 Log` tool window at the bottom, one tab per device (double-clicking a device in the device list also opens it), can be filtered by level, and `file:line` links open the local file
-4. Create a project with "New AutoJs6 Project", then run and save it with the project actions
+4. Create a project from the AutoJs6 template with `Tools` > `AutoJs6` > `New AutoJs6 Project...` or the New Project dialog of the IDE. The `AutoJs6` context menu of the editor or the Project view and `Tools` > `AutoJs6` offer `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (only changed files are sent, and files deleted locally are deleted on the device too) and `Resync AutoJs6 Project` (all files are sent). `Pull Project Changes from Device...` lists the files added or modified on the device; you can view the differences first and then choose what to pull. With sync on save turned on in the settings, saving a file also saves it to the target devices
 
 ******
 
@@ -129,6 +129,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 * `Hint` Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later
 * `Feature` AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs
 * `Feature` Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders
+* `Feature` AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save
 
 [Full changelog](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-en.md)
 

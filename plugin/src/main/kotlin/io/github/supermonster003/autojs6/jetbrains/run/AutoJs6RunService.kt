@@ -189,13 +189,15 @@ class AutoJs6RunService(val project: Project) : Disposable {
 
     /** Errors of a project run or save. */
     fun projectFailed(dir: VirtualFile, error: Throwable) {
-        val reason = when (error) {
-            is ProjectTooLargeException -> AutoJs6Bundle.message("run.project.too.large", error.size / (1024 * 1024)) + ". " +
-                AutoJs6Bundle.message("project.error.too.large.hint")
-            else -> error.message ?: error.javaClass.simpleName
-        }
         LOG.info("Project ${dir.path} not sent", error)
-        ConnectionNotifications.error(project, AutoJs6Bundle.message("run.project.failed", AutoJs6Projects.projectName(dir), reason))
+        ConnectionNotifications.error(project, AutoJs6Bundle.message("run.project.failed", AutoJs6Projects.projectName(dir), projectFailure(error)))
+    }
+
+    /** Why a project could not be sent, for the user. */
+    fun projectFailure(error: Throwable): String = when (error) {
+        is ProjectTooLargeException -> AutoJs6Bundle.message("run.project.too.large", error.size / (1024 * 1024)) + ". " +
+            AutoJs6Bundle.message("project.error.too.large.hint")
+        else -> error.message ?: error.javaClass.simpleName
     }
 
     private fun notify(notification: Notification) {

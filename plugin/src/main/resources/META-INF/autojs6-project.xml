@@ -11,6 +11,11 @@
         <newProjectWizard.generator implementation="io.github.supermonster003.autojs6.jetbrains.project.AutoJs6NewProjectWizard"/>
     </extensions>
 
+    <!-- Save-time sync (P4.6): files written by document saves; off unless the setting is on. -->
+    <applicationListeners>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.project.AutoSyncSaveListener" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </applicationListeners>
+
     <!-- Default shortcuts (appendix C, T145): Ctrl+Alt+6 then a letter; Ctrl+Meta+6 on macOS, Ctrl+Alt+Shift+6 for XWin (Q88). -->
     <actions resource-bundle="messages.AutoJs6Bundle">
         <action id="AutoJs6.NewProject" class="io.github.supermonster003.autojs6.jetbrains.project.NewProjectAction"

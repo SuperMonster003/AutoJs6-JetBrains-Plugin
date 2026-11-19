@@ -21,6 +21,10 @@
         {
           "category": "feature",
           "text": "Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders"
+        },
+        {
+          "category": "feature",
+          "text": "AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save"
         }
       ]
     }

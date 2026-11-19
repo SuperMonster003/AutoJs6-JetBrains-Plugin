@@ -1,5 +1,7 @@
 package io.github.supermonster003.autojs6.jetbrains.project
 
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import io.github.supermonster003.autojs6.devprotocol.command.ProjectCommand
@@ -139,6 +141,32 @@ class ProjectSyncTest : RunTestCase() {
         val fourth = sent(peer, 4).last()
         assertEquals(emptyList<String>(), fourth.files)
         assertEquals(emptyList<String>(), fourth.deleted)
+    }
+
+    fun testUnsavedEditorsOfTheProjectAreSavedFirst() = withDevices { devices, port ->
+        val (dir, target) = demo()
+        val outside = tempDir().resolve("outside.js")
+        Files.writeString(outside, "toast(1)")
+        val peer = connect(fake("ps-6", "Project Phone"), port, devices)
+        val device = devices.attached("ps-6")
+        service.saveProject(target, listOf(device))
+        sent(peer, 1)
+
+        val manager = FileDocumentManager.getInstance()
+        val main = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(dir.resolve("main.js"))!!
+        val other = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(outside)!!
+        WriteCommandAction.runWriteCommandAction(project) {
+            manager.getDocument(main)!!.setText("toast('edited')")
+            manager.getDocument(other)!!.setText("toast(2)")
+        }
+        service.saveProject(resolve(dir), listOf(device))
+        assertEquals(listOf("main.js"), sent(peer, 2).last().files)
+        assertEquals("toast('edited')", Files.readString(dir.resolve("main.js")))
+        // Editors of other files stay unsaved.
+        assertTrue(manager.isFileModified(other))
+        assertEquals("toast(1)", Files.readString(outside))
+        WriteCommandAction.runWriteCommandAction(project) { manager.getDocument(other)!!.setText("toast(1)") }
+        manager.saveAllDocuments()
     }
 
     fun testDeletionsReachTheDeviceFolderOnALaterConnection() = withDevices { devices, port ->

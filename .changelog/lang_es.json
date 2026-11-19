@@ -21,6 +21,10 @@
         {
           "category": "feature",
           "text": "Archivos del dispositivo: explorar las carpetas del dispositivo en la ventana de herramientas `AutoJs6` y en la vista de proyecto, abrir y editar archivos del dispositivo (se vuelven a subir al dispositivo al guardar), y crear, renombrar, eliminar, subir (también arrastrando y soltando) y descargar archivos y carpetas"
+        },
+        {
+          "category": "feature",
+          "text": "Proyectos de AutoJs6: crear proyectos a partir de la plantilla de AutoJs6 (también desde el cuadro de diálogo de nuevo proyecto del IDE), ejecutar y volver a ejecutar proyectos, guardarlos en el dispositivo de forma incremental (solo se envían los archivos cambiados, y los archivos eliminados en local también se eliminan en el dispositivo), resincronizar por completo, obtener cambios del dispositivo con vista previa de diferencias y, opcionalmente, sincronizar al guardar"
         }
       ]
     }

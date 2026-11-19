@@ -21,6 +21,10 @@
         {
           "category": "feature",
           "text": "Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers"
+        },
+        {
+          "category": "feature",
+          "text": "Projets AutoJs6: créer des projets à partir du modèle AutoJs6 (aussi depuis la boîte de dialogue de nouveau projet de l'IDE), exécuter et réexécuter les projets, les enregistrer sur l'appareil de façon incrémentale (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil), resynchroniser complètement, récupérer les modifications de l'appareil avec aperçu des différences, et synchroniser à l'enregistrement si on le souhaite"
         }
       ]
     }

@@ -67,7 +67,7 @@
 1. 點選主工具列的目標裝置下拉選單 (沒有裝置時顯示 `Connect device...`), `AutoJs6` 工具視窗中的 `Connect Device...`, 或 `Tools` > `AutoJs6`, 然後選擇連線方式. 已連線的裝置顯示在 `AutoJs6` 工具視窗的裝置清單中, 狀態列顯示 `AutoJs6: N`
 2. 開啟指令碼, 在編輯器或專案檢視的右鍵選單 `AutoJs6`, 主工具列或 `Tools` > `AutoJs6` 中執行, 停止或儲存到裝置 (編輯器中未儲存的修改也會傳送); 也可以用 AutoJs6 執行設定 (`Shift+F10`) 或下列動作執行, 執行時 Run 工具視窗顯示每臺裝置的狀態. 目標裝置在主工具列的下拉選單中選擇
 3. 日誌顯示在底部的 `AutoJs6 Log` 工具視窗, 每臺裝置一個分頁 (在裝置清單中按兩下裝置也可開啟), 可依層級篩選, 點選 `檔案:行號` 開啟本機檔案
-4. 用 "新建 AutoJs6 專案" 建立專案, 再用專案相關的動作執行與儲存
+4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新增專案對話方塊, 從 AutoJs6 範本建立專案. 編輯器或專案檢視的右鍵選單 `AutoJs6` 與 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只傳送變更的檔案, 本機已刪除的檔案在裝置上也刪除) 與 `Resync AutoJs6 Project` (傳送全部檔案). `Pull Project Changes from Device...` 列出裝置上新增與修改的檔案, 可先檢視差異再選擇拉取. 在設定中開啟儲存時自動同步後, 儲存檔案時會自動儲存到目標裝置
 
 ******
 
@@ -129,6 +129,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是以 `C
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上需要 AutoJs6 6.8.0 或更高版本
 * `新增` AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案
 * `新增` 瀏覽與管理裝置檔案: 在 `AutoJs6` 工具視窗與專案檢視中瀏覽裝置目錄, 開啟並編輯裝置檔案 (儲存後傳回裝置), 新增, 重新命名, 刪除, 上傳 (可拖放) 與下載檔案和資料夾
+* `新增` AutoJs6 專案: 用 AutoJs6 範本建立專案 (也可在 IDE 的新增專案對話方塊中建立), 執行與重新執行專案, 增量儲存專案到裝置 (只傳送變更的檔案, 本機刪除的檔案在裝置上也刪除), 重新完整同步, 從裝置拉取變更並預覽差異, 以及可選的儲存時自動同步
 
 [完整更新日誌](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hant-TW.md)
 

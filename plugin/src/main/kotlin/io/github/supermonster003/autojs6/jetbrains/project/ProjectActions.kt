@@ -134,13 +134,21 @@ class ResyncProjectAction : AutoJs6ProjectAction() {
     }
 }
 
-/** "Pull Project Changes from Device...": compares the device folder with the local project (P4.5). */
+/**
+ * "Pull Project Changes from Device...": compares the project folder on one device with the local project and pulls the
+ * files the user checks (P4.5). The device is the one of the context, otherwise the only target device, otherwise
+ * the user picks one.
+ */
 class PullProjectChangesAction : AutoJs6ProjectAction() {
-    override fun update(e: AnActionEvent) {
-        super.update(e)
-        // P4.5 is not done yet: registered so that other features can refer to the id.
-        e.presentation.isEnabled = false
+    override fun perform(e: AnActionEvent, project: Project, target: AutoJs6Project) {
+        val service = AutoJs6RunService.getInstance(project)
+        val connections = service.connections()
+        if (connections.isEmpty()) {
+            service.guideNoDevice(e.getData(PlatformCoreDataKeys.CONTEXT_COMPONENT))
+            return
+        }
+        val pull = AutoJs6ProjectPull.getInstance(project)
+        val device = e.getData(AutoJs6DataKeys.DEVICE)?.takeIf { it.isAttached }
+        if (device != null) pull.pull(target, device) else pull.pull(target, connections, service.targets(connections))
     }
-
-    override fun perform(e: AnActionEvent, project: Project, target: AutoJs6Project) = Unit
 }

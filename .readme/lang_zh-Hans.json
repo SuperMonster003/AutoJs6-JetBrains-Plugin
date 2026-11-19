@@ -20,7 +20,7 @@
   "usage_connect": "点击主工具栏的目标设备下拉框 (没有设备时显示 `Connect device...`), `AutoJs6` 工具窗口中的 `Connect Device...`, 或 `Tools` > `AutoJs6`, 然后选择连接方式. 已连接的设备显示在 `AutoJs6` 工具窗口的设备列表中, 状态栏显示 `AutoJs6: N`",
   "usage_run": "打开脚本, 在编辑器或项目视图的右键菜单 `AutoJs6`, 主工具栏或 `Tools` > `AutoJs6` 中运行, 停止或保存到设备 (编辑器中未保存的修改也会发送); 也可以用 AutoJs6 运行配置 (`Shift+F10`) 或下列动作运行, 运行时 Run 工具窗口显示每台设备的状态. 目标设备在主工具栏的下拉框中选择",
   "usage_log": "日志显示在底部的 `AutoJs6 Log` 工具窗口, 每台设备一个标签 (在设备列表中双击设备也可打开), 可按级别过滤, 点击 `文件:行号` 打开本地文件",
-  "usage_project": "用 \"新建 AutoJs6 项目\" 创建项目, 再用项目相关的动作运行与保存",
+  "usage_project": "用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新建项目对话框, 从 AutoJs6 模板新建项目. 编辑器或项目视图的右键菜单 `AutoJs6` 与 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只发送改动的文件, 本地已删除的文件在设备上也删除) 与 `Resync AutoJs6 Project` (发送全部文件). `Pull Project Changes from Device...` 列出设备上新增与修改的文件, 可先查看差异再选择拉取. 在设置中开启保存时自动同步后, 保存文件时会自动保存到目标设备",
   "h2_actions": "动作与快捷键",
   "actions_intro": "F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是以 `Ctrl+Alt+6` 开头的两段式快捷键. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致. 所有快捷键都可以在 `Settings` > `Keymap` 中修改",
   "th_action": "动作",
