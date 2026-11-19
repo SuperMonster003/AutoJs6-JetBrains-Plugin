@@ -50,6 +50,8 @@ class HandshakeTest {
         assertEquals("win32", hello.platform)
         assertNull(hello.errorMessage)
         assertFalse(hello.pending)
+        // Manager listeners run after the connect future completes (T63); wait for the event, then check it came once.
+        await("attached event") { harness.events.log.contains("attached") }
         assertEquals(listOf("attached"), harness.events.log.filter { it == "attached" })
     }
 

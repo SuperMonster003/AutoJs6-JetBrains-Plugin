@@ -54,6 +54,8 @@ class ConnectionDirectionsTest {
         peer.sendCommand(JsonObject().apply { addProperty(" cmd ", "run") })
         assertEquals("Fake Device", DeviceRequests(connection).sysInfo().await().deviceName)
         await("log and command") { events.contains("log:1") && events.contains("command") }
+        // The manager's listeners get the same events on their own dispatch; wait for them too (T63).
+        await("manager log and command") { harness.events.logs.isNotEmpty() && harness.events.commands.isNotEmpty() }
         assertEquals(listOf("1"), harness.events.logs)
         assertEquals(1, harness.events.commands.size)
 
