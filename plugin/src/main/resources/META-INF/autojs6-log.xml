@@ -21,7 +21,9 @@
             <add-to-group group-id="AutoJs6.DevicePopup" anchor="first"/>
         </action>
 
-        <!-- Actions of other features shown in every device log toolbar (run actions, P3.1). -->
-        <group id="AutoJs6.LogToolbar" popup="false"/>
+        <!-- Actions of other features shown in every device log toolbar (run actions, P3.1; autojs6-run.xml is included first). -->
+        <group id="AutoJs6.LogToolbar" popup="false">
+            <reference ref="AutoJs6.StopAllScripts"/>
+        </group>
     </actions>
 </idea-plugin>

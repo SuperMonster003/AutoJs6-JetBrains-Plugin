@@ -7,6 +7,7 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import org.jetbrains.annotations.TestOnly
 
 /**
  * The mapping table of log hyperlinks (P3.5, D9): files run recently from this project, project directories run or
@@ -40,6 +41,16 @@ class AutoJs6LogSources(private val project: Project) {
             remoteNames.remove(remoteName)
             remoteNames[remoteName] = file
             while (remoteNames.size > MAX_FILES) remoteNames.remove(remoteNames.keys.first())
+        }
+    }
+
+    /** Forgets everything (tests: the light test project is shared by the test classes). */
+    @TestOnly
+    fun clear() {
+        synchronized(lock) {
+            files.clear()
+            projects.clear()
+            remoteNames.clear()
         }
     }
 

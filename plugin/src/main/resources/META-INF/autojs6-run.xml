@@ -1,6 +1,71 @@
 <!--
   Run, stop and save (P3.1 - P3.3): actions, run configurations AutoJs6 Script / AutoJs6 Project, line markers.
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  Line markers are registered in autojs6-javascript.xml and autojs6-json.xml (loaded with their optional dependencies).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <configurationType implementation="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ScriptConfigurationType"/>
+        <configurationType implementation="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ProjectConfigurationType"/>
+        <runConfigurationProducer implementation="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ScriptConfigurationProducer"/>
+        <runConfigurationProducer implementation="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ProjectConfigurationProducer"/>
+        <programRunner id="AutoJs6Runner" order="first" implementation="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ProgramRunner"/>
+    </extensions>
+
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.RunScript" class="io.github.supermonster003.autojs6.jetbrains.run.RunScriptAction"
+                icon="AllIcons.Actions.Execute"/>
+        <action id="AutoJs6.RunScriptOnDevice" class="io.github.supermonster003.autojs6.jetbrains.run.RunScriptOnDeviceAction"
+                icon="AllIcons.Actions.RunAll"/>
+        <action id="AutoJs6.RerunScript" class="io.github.supermonster003.autojs6.jetbrains.run.RerunScriptAction"
+                icon="AllIcons.Actions.Restart"/>
+        <action id="AutoJs6.StopScript" class="io.github.supermonster003.autojs6.jetbrains.run.StopScriptAction"
+                icon="AllIcons.Actions.Suspend"/>
+        <action id="AutoJs6.StopAllScripts" class="io.github.supermonster003.autojs6.jetbrains.run.StopAllScriptsAction"
+                icon="AllIcons.Actions.StopAndRestart"/>
+        <action id="AutoJs6.SaveToDevice" class="io.github.supermonster003.autojs6.jetbrains.run.SaveToDeviceAction"
+                icon="AllIcons.Actions.Upload"/>
+        <action id="AutoJs6.SaveToSpecificDevice" class="io.github.supermonster003.autojs6.jetbrains.run.SaveToSpecificDeviceAction"
+                icon="AllIcons.Actions.Upload"/>
+
+        <!-- All run actions: editor and project view context menus, Tools > AutoJs6. -->
+        <group id="AutoJs6.RunActions" popup="false">
+            <reference ref="AutoJs6.RunScript"/>
+            <reference ref="AutoJs6.RunScriptOnDevice"/>
+            <reference ref="AutoJs6.RerunScript"/>
+            <reference ref="AutoJs6.StopScript"/>
+            <reference ref="AutoJs6.StopAllScripts"/>
+            <separator/>
+            <reference ref="AutoJs6.SaveToDevice"/>
+            <reference ref="AutoJs6.SaveToSpecificDevice"/>
+        </group>
+        <group id="AutoJs6.RunPopup" popup="true" icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.AutoJs6">
+            <reference ref="AutoJs6.RunActions"/>
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </group>
+        <group id="AutoJs6.ToolsRunActions" popup="false">
+            <separator/>
+            <reference ref="AutoJs6.RunActions"/>
+            <add-to-group group-id="AutoJs6.ToolsMenu" anchor="last"/>
+        </group>
+
+        <!-- Main toolbar: next to the target selector. -->
+        <group id="AutoJs6.RunToolbar" popup="false">
+            <reference ref="AutoJs6.RunScript"/>
+            <reference ref="AutoJs6.StopScript"/>
+            <reference ref="AutoJs6.SaveToDevice"/>
+            <add-to-group group-id="MainToolbarRight" anchor="after" relative-to-action="AutoJs6.TargetDevice"/>
+            <add-to-group group-id="ToolbarRunGroup" anchor="after" relative-to-action="AutoJs6.TargetDevice"/>
+        </group>
+
+        <!-- Device list and status bar popup: act on that device (AutoJs6DataKeys.DEVICE) with the selected editor. -->
+        <group id="AutoJs6.DeviceRunActions" popup="false">
+            <separator/>
+            <reference ref="AutoJs6.RunScript"/>
+            <reference ref="AutoJs6.StopAllScripts"/>
+            <reference ref="AutoJs6.SaveToDevice"/>
+            <add-to-group group-id="AutoJs6.DevicePopup" anchor="after" relative-to-action="AutoJs6.ShowDeviceLog"/>
+        </group>
+    </actions>
 </idea-plugin>

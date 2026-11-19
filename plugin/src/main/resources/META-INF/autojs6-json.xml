@@ -4,4 +4,9 @@
   as a separate module, so this file is active in both (checked 2026-11-18, P0.1).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Gutter run icon of AutoJs6 scripts / project.json (P3.2). -->
+        <runLineMarkerContributor language="JSON"
+                                  implementationClass="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunLineMarkerContributor"/>
+    </extensions>
 </idea-plugin>

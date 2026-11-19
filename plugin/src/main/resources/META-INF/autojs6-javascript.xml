@@ -2,4 +2,9 @@
   Loaded only when the JavaScript plugin is present (T3): declaration file library (P6.4, D9, D17, T18).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Gutter run icon of AutoJs6 scripts / project.json (P3.2). -->
+        <runLineMarkerContributor language="JavaScript"
+                                  implementationClass="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunLineMarkerContributor"/>
+    </extensions>
 </idea-plugin>

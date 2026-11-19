@@ -154,6 +154,8 @@ class LogServiceTest : BasePlatformTestCase() {
     }
 
     fun testHyperlinksResolveThroughRecentFilesNamesAndRoots() {
+        // The light test project is shared: forget what the run tests remembered.
+        AutoJs6LogSources.getInstance(project).clear()
         val first = myFixture.addFileToProject("one/main.js", "").virtualFile
         val second = myFixture.addFileToProject("two/main.js", "").virtualFile
         val util = myFixture.addFileToProject("demo/lib/util.js", "abcdefghij${LF}".repeat(20)).virtualFile
