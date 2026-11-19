@@ -1,0 +1,47 @@
+<!--
+  AutoJs6 (VSCode) for Windows and Linux (P6.3, D7, T22): the seven F6 keys of the VSCode extension on top of the
+  IDE's default keymap. Each AutoJs6 action keeps its two-stroke shortcut (P6.2) next to its F6 key.
+  The built-in actions below lose the key this keymap takes over (listed in the README, checked by VscodeKeymapTest).
+-->
+<keymap version="1" name="AutoJs6 (VSCode)" parent="$default">
+    <action id="AutoJs6.RunScript">
+        <keyboard-shortcut first-keystroke="F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="E"/>
+    </action>
+    <action id="AutoJs6.StopScript">
+        <keyboard-shortcut first-keystroke="control F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="X"/>
+    </action>
+    <action id="AutoJs6.StopAllScripts">
+        <keyboard-shortcut first-keystroke="control shift F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="shift X"/>
+    </action>
+    <action id="AutoJs6.RunProject">
+        <keyboard-shortcut first-keystroke="alt F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="R"/>
+    </action>
+    <action id="AutoJs6.ConnectDevice">
+        <keyboard-shortcut first-keystroke="control alt F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="C"/>
+    </action>
+    <action id="AutoJs6.DisconnectAll">
+        <keyboard-shortcut first-keystroke="control alt shift F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="shift C"/>
+    </action>
+    <action id="AutoJs6.ViewDocument">
+        <keyboard-shortcut first-keystroke="alt shift F6"/>
+        <keyboard-shortcut first-keystroke="control alt 6" second-keystroke="H"/>
+    </action>
+
+    <!-- Built-in shortcuts taken over (IntelliJ IDEA 2024.2 - 2026.3). -->
+    <!-- F6: Refactor > Move. -->
+    <action id="Move"/>
+    <!-- Ctrl+F6: Refactor > Change Signature. -->
+    <action id="ChangeSignature"/>
+    <!-- Ctrl+Shift+F6: Refactor > Type Migration. -->
+    <action id="ChangeTypeSignature"/>
+    <!-- Alt+F6: Edit Property Value (Java internationalization). -->
+    <action id="EditPropertyValue"/>
+    <!-- Ctrl+Alt+F6: Run > Show Coverage Data. -->
+    <action id="SwitchCoverage"/>
+</keymap>

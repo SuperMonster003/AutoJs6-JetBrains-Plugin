@@ -29,7 +29,12 @@
 
     <actions>
         <action id="AutoJs6.ConnectDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectDeviceAction"
-                icon="AllIcons.General.Add"/>
+                icon="AllIcons.General.Add">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="C"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="C" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="C" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="C" replace-all="true"/>
+        </action>
         <action id="AutoJs6.TargetDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.TargetDeviceComboAction">
             <!-- New UI: left of the run widget. Classic UI: first in the run toolbar group (D15). -->
             <add-to-group group-id="MainToolbarRight" anchor="before" relative-to-action="NewUiRunWidget"/>
@@ -39,7 +44,12 @@
         <group id="AutoJs6.ConnectPopup" popup="false">
             <action id="AutoJs6.ConnectClientLan" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectClientLanAction"
                     icon="AllIcons.Nodes.Plugin"/>
-            <action id="AutoJs6.ShowQrCode" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ShowQrCodeAction"/>
+            <action id="AutoJs6.ShowQrCode" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ShowQrCodeAction">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="Q"/>
+                <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="Q" replace-all="true"/>
+                <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="Q" replace-all="true"/>
+                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="Q" replace-all="true"/>
+            </action>
             <action id="AutoJs6.ConnectServerLan" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectServerLanAction"
                     icon="AllIcons.General.Web"/>
             <action id="AutoJs6.ConnectAdb" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectAdbAction"
@@ -50,7 +60,12 @@
             <action id="AutoJs6.CancelReconnect" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.CancelReconnectAction"
                     icon="AllIcons.Actions.Suspend"/>
             <action id="AutoJs6.DisconnectAll" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.DisconnectAllAction"
-                    icon="AllIcons.Actions.Cancel"/>
+                    icon="AllIcons.Actions.Cancel">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="shift C"/>
+                <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="shift C" replace-all="true"/>
+                <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="shift C" replace-all="true"/>
+                <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="shift C" replace-all="true"/>
+            </action>
             <separator/>
             <action id="AutoJs6.ManageTrustedDevices" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ManageTrustedDevicesAction"/>
         </group>

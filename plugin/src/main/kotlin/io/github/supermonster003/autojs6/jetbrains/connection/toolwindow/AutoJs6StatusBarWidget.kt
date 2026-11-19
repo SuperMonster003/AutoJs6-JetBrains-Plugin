@@ -11,6 +11,7 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.ui.popup.PopupStep
 import com.intellij.openapi.ui.popup.util.BaseListPopupStep
@@ -71,69 +72,8 @@ class AutoJs6StatusBarWidget(private val project: Project) : StatusBarWidget, St
     override fun getClickConsumer(): Consumer<MouseEvent> = Consumer { event -> showPopup(event) }
 
     private fun showPopup(event: MouseEvent) {
-        val entries = DeviceEntry.current(service)
-        if (entries.isEmpty()) {
-            ConnectDeviceAction.perform(event.component)
-            return
-        }
-        val newConnection = AutoJs6Bundle.message("connection.statusbar.new.connection")
-        val step = object : BaseListPopupStep<Any>(AutoJs6Bundle.message("connection.statusbar.popup.title"), entries + newConnection) {
-            override fun getTextFor(value: Any): String = when (value) {
-                is DeviceEntry.Connected -> "${value.connection.deviceName}   ${value.connection.device?.appVersion.orEmpty()}"
-                is DeviceEntry.AwaitingApproval -> "${value.connection.deviceName}   (${AutoJs6Bundle.message("connection.devices.awaiting")})"
-                is DeviceEntry.Reconnecting -> AutoJs6Bundle.message("connection.statusbar.reconnecting.item", value.session.target.describe(), value.session.attempts + 1)
-                else -> value.toString()
-            }
-
-            override fun getIconFor(value: Any): Icon = when (value) {
-                is DeviceEntry.Connected -> AutoJs6Icons.Device
-                is DeviceEntry.AwaitingApproval -> AllIcons.General.QuestionDialog
-                is DeviceEntry.Reconnecting -> AllIcons.Actions.Refresh
-                else -> AllIcons.General.Add
-            }
-
-            override fun isSpeedSearchEnabled(): Boolean = true
-
-            override fun onChosen(selectedValue: Any, finalChoice: Boolean): PopupStep<*>? = doFinalStep {
-                when (selectedValue) {
-                    is DeviceEntry.Connected -> showDeviceActions(selectedValue.connection, DevicesPanel.DEVICE_POPUP_GROUP, event)
-                    is DeviceEntry.AwaitingApproval -> showDeviceActions(selectedValue.connection, DevicesPanel.PAIRING_POPUP_GROUP, event)
-                    is DeviceEntry.Reconnecting -> showReconnectActions(selectedValue.session, event)
-                    else -> ConnectDeviceAction.perform(event.component)
-                }
-            }
-        }
-        JBPopupFactory.getInstance().createListPopup(step).show(above(event))
+        showDevicesPopup(project, event.component) { it.show(RelativePoint(event.component, Point(0, 0))) }
     }
-
-    private fun showDeviceActions(connection: DeviceConnection, groupId: String, event: MouseEvent) {
-        val group = ActionManager.getInstance().getAction(groupId) as? ActionGroup ?: return
-        val context = SimpleDataContext.builder()
-            .add(AutoJs6DataKeys.DEVICE, connection)
-            .add(CommonDataKeys.PROJECT, project)
-            .build()
-        JBPopupFactory.getInstance()
-            .createActionGroupPopup(connection.toString(), group, context, JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, true)
-            .show(above(event))
-    }
-
-    private fun showReconnectActions(session: ReconnectSession, event: MouseEvent) {
-        val manager = service.manager
-        val group = DefaultActionGroup(
-            simple(AutoJs6Bundle.message("connection.reconnect.retry.now"), AllIcons.Actions.Refresh) { manager.retryNow(session.target.key) },
-            simple(AutoJs6Bundle.message("connection.reconnect.stop"), AllIcons.Actions.Suspend) { manager.cancelReconnect(session.target.key) },
-        )
-        val context = SimpleDataContext.getProjectContext(project)
-        JBPopupFactory.getInstance()
-            .createActionGroupPopup(session.target.describe(), group, context, JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, true)
-            .show(above(event))
-    }
-
-    private fun simple(text: String, icon: Icon, run: () -> Unit): AnAction = object : DumbAwareAction(text, null, icon) {
-        override fun actionPerformed(e: AnActionEvent) = run()
-    }
-
-    private fun above(event: MouseEvent): RelativePoint = RelativePoint(event.component, Point(0, 0))
 
     override fun dispose() {
         statusBar = null
@@ -141,6 +81,72 @@ class AutoJs6StatusBarWidget(private val project: Project) : StatusBarWidget, St
 
     companion object {
         const val ID: String = "AutoJs6.Devices"
+
+        /**
+         * The device popup of the status bar widget, also the action "Select Device" (P6.6): connected devices, devices
+         * awaiting approval and reconnect loops, each with its actions, and "New connection..."; [show] places a popup.
+         * Without devices it opens the connect popup.
+         */
+        fun showDevicesPopup(project: Project, component: Component?, show: (JBPopup) -> Unit) {
+            val service = AutoJs6DeviceService.getInstance()
+            val entries = DeviceEntry.current(service)
+            if (entries.isEmpty()) {
+                ConnectDeviceAction.perform(component)
+                return
+            }
+            val newConnection = AutoJs6Bundle.message("connection.statusbar.new.connection")
+            val step = object : BaseListPopupStep<Any>(AutoJs6Bundle.message("connection.statusbar.popup.title"), entries + newConnection) {
+                override fun getTextFor(value: Any): String = when (value) {
+                    is DeviceEntry.Connected -> "${value.connection.deviceName}   ${value.connection.device?.appVersion.orEmpty()}"
+                    is DeviceEntry.AwaitingApproval -> "${value.connection.deviceName}   (${AutoJs6Bundle.message("connection.devices.awaiting")})"
+                    is DeviceEntry.Reconnecting -> AutoJs6Bundle.message("connection.statusbar.reconnecting.item", value.session.target.describe(), value.session.attempts + 1)
+                    else -> value.toString()
+                }
+
+                override fun getIconFor(value: Any): Icon = when (value) {
+                    is DeviceEntry.Connected -> AutoJs6Icons.Device
+                    is DeviceEntry.AwaitingApproval -> AllIcons.General.QuestionDialog
+                    is DeviceEntry.Reconnecting -> AllIcons.Actions.Refresh
+                    else -> AllIcons.General.Add
+                }
+
+                override fun isSpeedSearchEnabled(): Boolean = true
+
+                override fun onChosen(selectedValue: Any, finalChoice: Boolean): PopupStep<*>? = doFinalStep {
+                    when (selectedValue) {
+                        is DeviceEntry.Connected -> showDeviceActions(project, selectedValue.connection, DevicesPanel.DEVICE_POPUP_GROUP, show)
+                        is DeviceEntry.AwaitingApproval -> showDeviceActions(project, selectedValue.connection, DevicesPanel.PAIRING_POPUP_GROUP, show)
+                        is DeviceEntry.Reconnecting -> showReconnectActions(project, service, selectedValue.session, show)
+                        else -> ConnectDeviceAction.perform(component)
+                    }
+                }
+            }
+            show(JBPopupFactory.getInstance().createListPopup(step))
+        }
+
+        private fun showDeviceActions(project: Project, connection: DeviceConnection, groupId: String, show: (JBPopup) -> Unit) {
+            val group = ActionManager.getInstance().getAction(groupId) as? ActionGroup ?: return
+            val context = SimpleDataContext.builder()
+                .add(AutoJs6DataKeys.DEVICE, connection)
+                .add(CommonDataKeys.PROJECT, project)
+                .build()
+            show(JBPopupFactory.getInstance().createActionGroupPopup(connection.toString(), group, context, JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, true))
+        }
+
+        private fun showReconnectActions(project: Project, service: AutoJs6DeviceService, session: ReconnectSession, show: (JBPopup) -> Unit) {
+            val manager = service.manager
+            val group = DefaultActionGroup(
+                simple(AutoJs6Bundle.message("connection.reconnect.retry.now"), AllIcons.Actions.Refresh) { manager.retryNow(session.target.key) },
+                simple(AutoJs6Bundle.message("connection.reconnect.stop"), AllIcons.Actions.Suspend) { manager.cancelReconnect(session.target.key) },
+            )
+            val context = SimpleDataContext.getProjectContext(project)
+            show(JBPopupFactory.getInstance().createActionGroupPopup(session.target.describe(), group, context, JBPopupFactory.ActionSelectionAid.SPEEDSEARCH, true))
+        }
+
+        private fun simple(text: String, icon: Icon, run: () -> Unit): AnAction = object : DumbAwareAction(text, null, icon) {
+            override fun actionPerformed(e: AnActionEvent) = run()
+        }
+
 
         fun text(devices: Int, reconnecting: Int): String = when {
             devices == 0 && reconnecting > 0 -> AutoJs6Bundle.message("connection.statusbar.reconnecting", reconnecting)

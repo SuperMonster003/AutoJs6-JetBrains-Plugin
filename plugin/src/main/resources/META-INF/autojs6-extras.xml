@@ -1,6 +1,47 @@
 <!--
   Extras (P6): HTTP command bridge (P6.1), keymaps (P6.2, P6.3), online docs and miscellaneous actions (P6.6).
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  The default two-stroke shortcuts (P6.2, appendix C) sit in the action elements of each feature (keyboard-shortcut is
+  only read inside <action>): Ctrl+Alt+6 on Windows ($default), Ctrl+Cmd+6 on macOS, Ctrl+Alt+Shift+6 on Linux
+  (Default for XWin, inherited by GNOME and KDE; Q88, T145).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- P6.1: the HTTP command bridge starts with the first project. -->
+        <postStartupActivity implementation="io.github.supermonster003.autojs6.jetbrains.extras.ExtrasStartupActivity"/>
+        <!-- P6.3 (T22, T147): the extension's F6 keys as switchable keymaps. -->
+        <bundledKeymap file="AutoJs6 (VSCode).xml"/>
+        <bundledKeymap file="AutoJs6 (VSCode, macOS).xml"/>
+    </extensions>
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.ViewDocument" class="io.github.supermonster003.autojs6.jetbrains.extras.ViewDocumentAction"
+                icon="AllIcons.Actions.Help">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="H"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="H" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="H" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="H" replace-all="true"/>
+        </action>
+        <action id="AutoJs6.NewScriptFile" class="io.github.supermonster003.autojs6.jetbrains.extras.NewScriptFileAction"
+                icon="AllIcons.FileTypes.JavaScript"/>
+        <action id="AutoJs6.SelectDevice" class="io.github.supermonster003.autojs6.jetbrains.extras.SelectDeviceAction"
+                icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.Device"/>
+
+        <!-- Tools > AutoJs6 (P6.6). -->
+        <group id="AutoJs6.ExtrasActions" popup="false">
+            <separator/>
+            <reference ref="AutoJs6.SelectDevice"/>
+            <reference ref="AutoJs6.NewScriptFile"/>
+            <reference ref="AutoJs6.ViewDocument"/>
+            <add-to-group group-id="AutoJs6.ToolsMenu" anchor="last"/>
+        </group>
+        <!-- File > New (the extension's "New File" sits in the explorer). -->
+        <group id="AutoJs6.NewFileActions" popup="false">
+            <reference ref="AutoJs6.NewScriptFile"/>
+            <add-to-group group-id="NewGroup" anchor="last"/>
+        </group>
+        <!-- The extension's editor title buttons (P6.6, T146): floating toolbar at the top right of script editors. -->
+        <group id="AutoJs6.EditorToolbar" class="io.github.supermonster003.autojs6.jetbrains.extras.EditorToolbarGroup">
+            <add-to-group group-id="EditorContextBarMenu" anchor="last"/>
+        </group>
+    </actions>
 </idea-plugin>

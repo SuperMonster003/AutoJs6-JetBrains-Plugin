@@ -730,23 +730,33 @@
 - 宿主的显示: 客户端名称取 `ide` (有时) 或类型名 (`VSCode`, `JetBrains IDE`); 版本显示 `clientVersion` (没有时显示 `extensionVersion`).
 - 已发布的宿主 (6.8.0) 忽略新字段, 按 `extensionVersion` 放行, 界面仍显示 VSCode 字样; 这是已知的过渡期表现, 写进 README.
 
-## 附录 C 快捷键 (建议表, P6.2 核对冲突后定稿)
+## 附录 C 快捷键 (P6.2 定稿, 2026-11-19)
 
-| 动作 | 默认 (两段式) | VSCode 键位方案 (P6.3) |
+两段式快捷键先按第一键, 再按下表的第二键. 第一键按系统的默认键位方案区分 (T145, Q88):
+
+| 系统 | 默认键位方案 | 第一键 |
 |---|---|---|
-| 运行脚本 | Ctrl+Alt+6, E | F6 |
-| 停止当前脚本 | Ctrl+Alt+6, X | Ctrl+F6 |
-| 停止所有脚本 | Ctrl+Alt+6, Shift+X | Ctrl+Shift+F6 |
-| 运行项目 | Ctrl+Alt+6, R (与扩展相同) | Alt+F6 |
-| 保存项目到设备 | Ctrl+Alt+6, S (与扩展相同) | 同左 |
-| 新建项目 | Ctrl+Alt+6, N (与扩展相同) | 同左 |
-| 显示连接二维码 | Ctrl+Alt+6, Q (与扩展相同) | 同左 |
-| 建立设备连接 | Ctrl+Alt+6, C | Ctrl+Alt+F6 |
-| 断开所有连接 | Ctrl+Alt+6, Shift+C | Ctrl+Alt+Shift+F6 |
-| 查看在线文档 | Ctrl+Alt+6, H | Alt+Shift+F6 |
-| 运行当前运行配置 / 停止 | Shift+F10 / Ctrl+F2 (IDE 自带) | 同左 |
+| Windows | `$default` | Ctrl+Alt+6 |
+| macOS | `Mac OS X 10.5+`, `Mac OS X` | Ctrl+Cmd+6 (与扩展相同) |
+| Linux | `Default for XWin` (`Default for GNOME`, `Default for KDE` 继承它) | Ctrl+Alt+Shift+6 (Ctrl+Alt+6 是内置的 "显示覆盖率数据") |
 
-其余动作 (保存到设备, 重新运行, 拉取变更等) 默认不绑定, 可在 Keymap 设置里自行绑定. macOS 上的修饰键在 P6.2 按平台习惯确定.
+| 动作 | 动作 id | 第二键 | VSCode 键位方案 (Windows / Linux) | VSCode 键位方案 (macOS) |
+|---|---|---|---|---|
+| 运行脚本 | `AutoJs6.RunScript` | E | F6 | F6 |
+| 停止当前脚本 | `AutoJs6.StopScript` | X | Ctrl+F6 | Ctrl+F6 |
+| 停止所有脚本 | `AutoJs6.StopAllScripts` | Shift+X | Ctrl+Shift+F6 | Ctrl+Shift+F6 |
+| 运行项目 | `AutoJs6.RunProject` | R (与扩展相同) | Alt+F6 | Cmd+F6 |
+| 保存项目到设备 | `AutoJs6.SaveProject` | S (与扩展相同) | - | - |
+| 新建项目 | `AutoJs6.NewProject` | N (与扩展相同) | - | - |
+| 显示连接二维码 | `AutoJs6.ShowQrCode` | Q (与扩展相同) | - | - |
+| 建立设备连接 | `AutoJs6.ConnectDevice` | C | Ctrl+Alt+F6 | Ctrl+Cmd+F6 |
+| 断开所有连接 | `AutoJs6.DisconnectAll` | Shift+C | Ctrl+Alt+Shift+F6 | Ctrl+Cmd+Shift+F6 |
+| 查看在线文档 | `AutoJs6.ViewDocument` | H | Alt+Shift+F6 | Cmd+Shift+F6 |
+
+- "-" 表示该方案不加单键, 只有两段式快捷键. VSCode 键位方案里的动作同时保留两段式快捷键. 运行当前运行配置与停止用 IDE 自带的 Shift+F10 / Ctrl+F2.
+- 其余动作 (保存到设备, 重新运行, 拉取变更, 选择设备, 新建 AutoJs6 脚本文件等) 默认不绑定, 可在 Keymap 设置里自行绑定; 全部动作都能在 "查找动作" 里搜到.
+- VSCode 键位方案 "AutoJs6 (VSCode)" 的父方案是 `$default`, "AutoJs6 (VSCode, macOS)" 的父方案是 `Mac OS X 10.5+`; 两份在三个系统的键位方案列表里都可见 (平台只隐藏已知的其他系统方案). 被接管的内置快捷键 (IntelliJ IDEA 2024.2 与 2026.3 相同): Windows / Linux 方案是 F6 移动 (`Move`), Ctrl+F6 更改签名 (`ChangeSignature`), Ctrl+Shift+F6 类型迁移 (`ChangeTypeSignature`), Alt+F6 编辑属性值 (`EditPropertyValue`, Java 国际化插件), Ctrl+Alt+F6 显示覆盖率数据 (`SwitchCoverage`); macOS 方案是 F6 移动, Cmd+F6 更改签名, Cmd+Shift+F6 类型迁移. 其他 IDE 的插件可能还有别的占用, 切换后在 Keymap 设置里会显示冲突.
+- 核对: `ShortcutsTest` 读本附录, 断言运行时各键位方案里的快捷键与本表一致, 第一键在各默认方案里只属于本插件, 两份 VSCode 方案的 7 个单键只绑定本插件的动作. 冲突核对见 P6.2 的结果.
 
 ## 附录 D 设置项对照
 

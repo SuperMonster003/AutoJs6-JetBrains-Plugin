@@ -14,15 +14,30 @@
 
     <actions resource-bundle="messages.AutoJs6Bundle">
         <action id="AutoJs6.RunScript" class="io.github.supermonster003.autojs6.jetbrains.run.RunScriptAction"
-                icon="AllIcons.Actions.Execute"/>
+                icon="AllIcons.Actions.Execute">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="E"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="E" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="E" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="E" replace-all="true"/>
+        </action>
         <action id="AutoJs6.RunScriptOnDevice" class="io.github.supermonster003.autojs6.jetbrains.run.RunScriptOnDeviceAction"
                 icon="AllIcons.Actions.RunAll"/>
         <action id="AutoJs6.RerunScript" class="io.github.supermonster003.autojs6.jetbrains.run.RerunScriptAction"
                 icon="AllIcons.Actions.Restart"/>
         <action id="AutoJs6.StopScript" class="io.github.supermonster003.autojs6.jetbrains.run.StopScriptAction"
-                icon="AllIcons.Actions.Suspend"/>
+                icon="AllIcons.Actions.Suspend">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="X"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="X" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="X" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="X" replace-all="true"/>
+        </action>
         <action id="AutoJs6.StopAllScripts" class="io.github.supermonster003.autojs6.jetbrains.run.StopAllScriptsAction"
-                icon="AllIcons.Actions.StopAndRestart"/>
+                icon="AllIcons.Actions.StopAndRestart">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt 6" second-keystroke="shift X"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="control meta 6" second-keystroke="shift X" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="control meta 6" second-keystroke="shift X" replace-all="true"/>
+            <keyboard-shortcut keymap="Default for XWin" first-keystroke="control alt shift 6" second-keystroke="shift X" replace-all="true"/>
+        </action>
         <action id="AutoJs6.SaveToDevice" class="io.github.supermonster003.autojs6.jetbrains.run.SaveToDeviceAction"
                 icon="AllIcons.Actions.Upload"/>
         <action id="AutoJs6.SaveToSpecificDevice" class="io.github.supermonster003.autojs6.jetbrains.run.SaveToSpecificDeviceAction"
