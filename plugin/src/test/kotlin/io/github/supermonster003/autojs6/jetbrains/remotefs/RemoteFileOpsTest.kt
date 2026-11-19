@@ -105,6 +105,20 @@ class RemoteFileOpsTest : BasePlatformTestCase() {
         assertText("remotefs.error.access.denied", failure<RemoteAccessDeniedException> { ops.createFile(DEVICE, "/system", "x.js") })
     }
 
+    fun testSystemErrorTexts() {
+        // AutoJs6 passes Java's own message on for a new file below a file: the end names the kind (T127).
+        assertText("remotefs.error.not.directory", RemoteRequestException("fs.write", "$dir/main.js/x.js (Not a directory)"))
+        assertText("remotefs.error.not.found", RemoteRequestException("fs.write", "$dir/x.js (No such file or directory)"))
+        assertText("remotefs.error.is.directory", RemoteRequestException("fs.write", "$dir/lib (Is a directory)"))
+        assertText("remotefs.error.already.exists", RemoteRequestException("fs.mkdir", "$dir/lib (File exists)"))
+        assertText("remotefs.error.access.denied", RemoteRequestException("fs.write", "/system/x.js (Permission denied)"))
+        assertText("remotefs.error.access.denied", RemoteRequestException("fs.write", "/system/x.js (Read-only file system)"))
+        // Anything else, or a phrase only inside the path, stays a plain device error.
+        assertText("remotefs.error.device", RemoteRequestException("fs.mkdir", "Cannot create directory: $dir/a"))
+        assertText("remotefs.error.device", RemoteRequestException("fs.write", "$dir/a (Not a directory)/b.js"))
+        assertText("remotefs.error.device", RemoteRequestException("fs.write", "$dir/a.js (Out of memory)"))
+    }
+
     fun testRename() {
         assertEquals("$dir/start.js", ops.rename(ref("$dir/main.js"), "start.js"))
         assertEquals("toast(1)", fake.fs.readText("$dir/start.js"))
