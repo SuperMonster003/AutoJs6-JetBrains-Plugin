@@ -14,9 +14,6 @@ import javax.swing.KeyStroke
  * P6.2 and P6.3: the shortcuts in the keymaps of the test IDE are the ones of ROADMAP appendix C (read from the file, so
  * that the table and `plugin.xml` / the keymap files cannot drift apart), the first keystroke belongs to this plugin
  * only, and the two VSCode keymaps bind their seven keys to this plugin's actions only.
- *
- * The project actions get their two-stroke shortcuts with P4.2 (`autojs6-project.xml`); until then a project action
- * without any shortcut in `$default` is skipped there (the VSCode keymap files carry both keys of their actions).
  */
 class ShortcutsTest : BasePlatformTestCase() {
 
@@ -69,10 +66,6 @@ class ShortcutsTest : BasePlatformTestCase() {
     private fun keyboardShortcuts(keymap: Keymap, actionId: String): Set<KeyboardShortcut> =
         keymap.getShortcuts(actionId).filterIsInstance<KeyboardShortcut>().toSet()
 
-    /** A project action whose two-stroke shortcuts P4.2 has not bound yet. */
-    private fun awaitingP42(actionId: String): Boolean =
-        actionId in ExtrasActionIds.PROJECT_ACTIONS && keymap("\$default").getShortcuts(actionId).isEmpty()
-
     fun testEveryActionOfAppendixCIsRegistered() {
         for (row in rows) {
             assertNotNull("${row.actionId} is not registered", ActionManager.getInstance().getAction(row.actionId))
@@ -83,7 +76,7 @@ class ShortcutsTest : BasePlatformTestCase() {
         for (prefix in prefixes) {
             for (name in prefix.keymaps) {
                 val keymap = keymap(name)
-                for (row in rows.filterNot { awaitingP42(it.actionId) }) {
+                for (row in rows) {
                     assertEquals(
                         "${row.actionId} in $name",
                         setOf(KeyboardShortcut(stroke(prefix.keystroke), stroke(row.second))),

@@ -20,6 +20,7 @@ import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupp
 import io.github.supermonster003.autojs6.jetbrains.extras.http.AutoJs6HttpBridge
 import io.github.supermonster003.autojs6.jetbrains.extras.http.HttpCommand
 import io.github.supermonster003.autojs6.jetbrains.extras.http.HttpRequest
+import io.github.supermonster003.autojs6.jetbrains.project.NewProjectAction
 import java.net.BindException
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -207,6 +208,11 @@ class HttpBridgeTest : BasePlatformTestCase() {
         assertEquals(1, action.calls.size)
 
         assertEquals(ActionInvoker.Result.Missing, ActionInvoker.invoke("AutoJs6.Test.NoSuchAction", project, emptyList(), AutoJs6HttpBridge.PLACE))
+    }
+
+    /** The bridge names the key only (no code dependency on the `project` package); it must be the key P4.2 reads. */
+    fun testTheTargetFolderKeyIsTheOneOfTheNewProjectAction() {
+        assertSame(NewProjectAction.TARGET_DIR, ExtrasActionIds.NEW_PROJECT_TARGET_DIR)
     }
 
     fun testNewProjectWithAnExistingFolderCreatesTheProjectThereWithoutAsking() {
