@@ -79,10 +79,13 @@ abstract class RunTestCase : BasePlatformTestCase() {
         return FakeAutoJs6(behavior).also { fakes.add(it) }
     }
 
-    /** A device service of its own on a free port, used by the run, log and target services until [block] returns. */
-    protected fun <T> withDevices(change: AutoJs6Settings.SettingsState.() -> Unit = {}, block: (AutoJs6DeviceService, Int) -> T): T {
+    /**
+     * A device service of its own on a free port, used by the run, log and target services until [block] returns.
+     * Returns `Unit` so that `fun testX() = withDevices { ... }` stays a `void` method (JUnit 3 skips the others).
+     */
+    protected fun withDevices(change: AutoJs6Settings.SettingsState.() -> Unit = {}, block: (AutoJs6DeviceService, Int) -> Unit) {
         val port = freePort()
-        return withSettings({ serverPort = port; confirmUnknownDevices = false; showLogOnConnect = false; change() }) {
+        withSettings({ serverPort = port; confirmUnknownDevices = false; showLogOnConnect = false; change() }) {
             val devices = ConnectionTestSupport.newService()
             val scope: Disposable = Disposer.newDisposable(testRootDisposable, "run test devices")
             try {

@@ -144,9 +144,10 @@ class AutoJs6LogService(private val project: Project) : Disposable {
         // A newer connection of the same device (replaced, reconnected) keeps the log going.
         if (devices?.connections?.any { it !== connection && it.deviceId == connection.deviceId && it.isAttached } == true) return
         if (!channel.connected) return
-        channel.connected = false
         val detail = if (reason is DisconnectReason.Local) "" else " (${reason.description})"
+        // The line first, like attached: whoever sees `connected == false` also sees the line.
         channel.appendSystem(AutoJs6Bundle.message("log.system.disconnected", connection.deviceName, detail))
+        channel.connected = false
         onEdt {
             if (AutoJs6Settings.getInstance().state.disposeLogOnDisconnect) {
                 remove(channel)

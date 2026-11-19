@@ -39,9 +39,10 @@ class LogServiceTest : BasePlatformTestCase() {
         FakeAutoJs6(FakeBehavior().apply { deviceId = id; deviceName = name; appVersion = "6.8.0" }).also { fakes.add(it) }
 
     /** A device service of its own listening on a free port, watched by the project's log service. */
-    private fun <T> withDevices(change: io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings.SettingsState.() -> Unit = {}, block: (AutoJs6DeviceService, Int) -> T): T {
+    /** Returns `Unit` so that `fun testX() = withDevices { ... }` stays a `void` method (JUnit 3 skips the others). */
+    private fun withDevices(change: io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings.SettingsState.() -> Unit = {}, block: (AutoJs6DeviceService, Int) -> Unit) {
         val port = freePort()
-        return withSettings({ serverPort = port; confirmUnknownDevices = false; showLogOnConnect = false; change() }) {
+        withSettings({ serverPort = port; confirmUnknownDevices = false; showLogOnConnect = false; change() }) {
             val devices = ConnectionTestSupport.newService()
             try {
                 assertTrue(devices.startListening(notify = false))
