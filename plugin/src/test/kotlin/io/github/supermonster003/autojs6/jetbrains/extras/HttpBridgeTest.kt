@@ -142,11 +142,14 @@ class HttpBridgeTest : BasePlatformTestCase() {
         }
     }
 
-    /** Every command names a registered action; until P4 is integrated the project ones only have to be the agreed ids. */
+    /** The six project action ids agreed with P4 are registered, and all 16 commands resolve to registered actions. */
     fun testEveryCommandRoutesToARegisteredAction() {
         val manager = ActionManager.getInstance()
+        for (id in ExtrasActionIds.PROJECT_ACTIONS) {
+            assertNotNull("project action $id is not registered", manager.getAction(id))
+        }
+        assertEquals(16, HttpCommand.entries.size)
         for (command in HttpCommand.entries) {
-            if (command.actionId in ExtrasActionIds.PROJECT_ACTIONS) continue
             assertNotNull("${command.cmd} -> ${command.actionId} is not registered", manager.getAction(command.actionId))
         }
     }

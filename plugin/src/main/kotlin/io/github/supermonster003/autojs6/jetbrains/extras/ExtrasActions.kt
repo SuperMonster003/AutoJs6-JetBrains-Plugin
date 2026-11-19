@@ -20,6 +20,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.supermonster003.autojs6.jetbrains.connection.toolwindow.AutoJs6StatusBarWidget
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 import io.github.supermonster003.autojs6.jetbrains.run.ScriptSources
 
 /** "View Online Documentation" (P6.6, extension command `viewDocument`): opens docs.autojs6.com in the browser. */
@@ -119,6 +120,6 @@ class EditorToolbarGroup : ActionGroup(), DumbAware {
             ExtrasActionIds.NEW_PROJECT,
         )
 
-        fun appliesTo(file: VirtualFile?): Boolean = ScriptSources.isRunnableScript(file) || ExtrasProjects.isProjectConfig(file)
+        fun appliesTo(file: VirtualFile?): Boolean = ScriptSources.isRunnableScript(file) || AutoJs6Projects.isProjectConfig(file)
     }
 }

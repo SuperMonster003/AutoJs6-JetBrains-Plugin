@@ -125,16 +125,13 @@ class ExtrasActionsTest : BasePlatformTestCase() {
         assertFalse(updated("AutoJs6.EditorToolbar", null, script).presentation.isVisible)
     }
 
-    /** The eight buttons of the extension's title bar, in its order; project buttons only once P4 registers them. */
+    /** The eight buttons of the extension's title bar, in its order, the project ones included. */
     fun testEditorToolbarButtons() {
         assertEquals(8, EditorToolbarGroup.BUTTONS.size)
         val group = action("AutoJs6.EditorToolbar") as ActionGroup
         val manager = ActionManager.getInstance()
         val ids = group.getChildren(null).map { manager.getId(it) ?: throw AssertionError("unregistered button $it") }
-        assertEquals(EditorToolbarGroup.BUTTONS.filter { manager.getAction(it) != null }, ids)
-        for (id in EditorToolbarGroup.BUTTONS - ExtrasActionIds.PROJECT_ACTIONS.toSet()) {
-            assertTrue("$id is not registered", id in ids)
-        }
+        assertEquals(EditorToolbarGroup.BUTTONS, ids)
         for (id in ids) {
             assertNotNull("$id has no icon for the toolbar", manager.getAction(id)!!.templatePresentation.icon)
         }
