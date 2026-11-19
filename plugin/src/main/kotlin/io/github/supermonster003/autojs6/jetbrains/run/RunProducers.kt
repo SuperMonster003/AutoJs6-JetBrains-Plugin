@@ -12,6 +12,7 @@ import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiUtilCore
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 
 /**
  * When run configurations and gutter icons are offered for a script (Q66 = A): the file has an engine extension and
@@ -21,8 +22,8 @@ import com.intellij.psi.util.PsiUtilCore
 object AutoJs6RunContext {
 
     fun appliesTo(project: Project, file: VirtualFile): Boolean {
-        if (!ScriptSources.isRunnableScript(file) || file.name == AutoJs6ProjectDetector.CONFIG) return false
-        return AutoJs6ProjectDetector.projectDirOf(file) != null ||
+        if (!ScriptSources.isRunnableScript(file) || file.name == AutoJs6Projects.CONFIG) return false
+        return AutoJs6Projects.projectDirOf(file) != null ||
             AutoJs6RunService.getInstance(project).hasConnections() ||
             AutoJs6RunConfiguration.anyIn(project)
     }
@@ -37,8 +38,8 @@ object AutoJs6RunContext {
     fun projectDir(context: ConfigurationContext): VirtualFile? {
         val file = context.location?.virtualFile ?: return null
         return when {
-            file.isDirectory -> file.takeIf { AutoJs6ProjectDetector.configOf(it) != null }
-            AutoJs6ProjectDetector.isProjectConfig(file) -> file.parent
+            file.isDirectory -> file.takeIf { AutoJs6Projects.configOf(it) != null }
+            AutoJs6Projects.isProjectConfig(file) -> file.parent
             else -> null
         }
     }
@@ -76,7 +77,7 @@ class AutoJs6ScriptConfigurationProducer : LazyRunConfigurationProducer<AutoJs6R
     private fun inProject(self: ConfigurationFromContext): Boolean {
         val configuration = self.configuration as? AutoJs6RunConfiguration ?: return false
         val file = PsiUtilCore.getVirtualFile(self.sourceElement) ?: ScriptSources.find(configuration.path)
-        return AutoJs6ProjectDetector.projectDirOf(file) != null
+        return AutoJs6Projects.projectDirOf(file) != null
     }
 }
 
@@ -88,7 +89,7 @@ class AutoJs6ProjectConfigurationProducer : LazyRunConfigurationProducer<AutoJs6
     override fun setupConfigurationFromContext(configuration: AutoJs6RunConfiguration, context: ConfigurationContext, sourceElement: Ref<PsiElement>): Boolean {
         val dir = AutoJs6RunContext.projectDir(context) ?: return false
         configuration.path = dir.path
-        configuration.name = AutoJs6ProjectDetector.projectName(dir)
+        configuration.name = AutoJs6Projects.projectName(dir)
         return true
     }
 
@@ -114,8 +115,8 @@ class AutoJs6RunLineMarkerContributor : RunLineMarkerContributor() {
         val file = psiFile.virtualFile ?: return null
         val first = psiFile.viewProvider.contents.indexOfFirst { !it.isWhitespace() }
         if (first < 0 || element.textRange.startOffset != first) return null
-        val applies = if (file.name == AutoJs6ProjectDetector.CONFIG) {
-            AutoJs6ProjectDetector.isProjectConfig(file)
+        val applies = if (file.name == AutoJs6Projects.CONFIG) {
+            AutoJs6Projects.isProjectConfig(file)
         } else {
             AutoJs6RunContext.appliesTo(psiFile.project, file)
         }

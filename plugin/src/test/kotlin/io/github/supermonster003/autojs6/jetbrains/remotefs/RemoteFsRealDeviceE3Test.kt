@@ -62,7 +62,7 @@ import io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DeviceEn
 import io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DeviceMachineNode
 import io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DeviceRootNode
 import io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DevicesGroupNode
-import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ProjectDetector
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunService
 import java.awt.datatransfer.DataFlavor
 import java.io.File
@@ -395,7 +395,7 @@ class RemoteFsRealDeviceE3Test : BasePlatformTestCase() {
         check("P5.5 download the folder: same md5, empty folder kept", downloaded.failures.isEmpty() && got == merged, diff(merged, got))
 
         val dir = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(down.resolve("proj"))!!
-        check("P5.5 downloaded folder is an AutoJs6 project", AutoJs6ProjectDetector.configOf(dir) != null)
+        check("P5.5 downloaded folder is an AutoJs6 project", AutoJs6Projects.configOf(dir) != null)
         val sent = AutoJs6RunService.getInstance(project).sendProject(ProjectCommand.RUN_PROJECT, dir, connection!!)
         val ran = pollFor(30_000) { logs.firstOrNull { marker in it } }
         check("P5.5 downloaded project runs on the device (run project)", sent && ran != null, "sent $sent")

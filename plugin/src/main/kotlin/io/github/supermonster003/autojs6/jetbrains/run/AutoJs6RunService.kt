@@ -22,7 +22,6 @@ import io.github.supermonster003.autojs6.devprotocol.command.stop
 import io.github.supermonster003.autojs6.devprotocol.command.stopAll
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.sync.ProjectArchive
-import io.github.supermonster003.autojs6.devprotocol.sync.ProjectIgnore
 import io.github.supermonster003.autojs6.devprotocol.sync.ProjectSync
 import io.github.supermonster003.autojs6.devprotocol.sync.ProjectTooLargeException
 import io.github.supermonster003.autojs6.devprotocol.sync.SyncManifest
@@ -33,8 +32,11 @@ import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifica
 import io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectDeviceAction
 import io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogService
 import io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogSources
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Project
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6ProjectSync
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
+import io.github.supermonster003.autojs6.jetbrains.project.InvalidProjectException
 import java.awt.Component
-import java.nio.file.Path
 
 /**
  * Run, stop and save of a project (P3.1 - P3.3): resolves the target devices (D15), builds the payloads (T10, T100,
@@ -42,7 +44,7 @@ import java.nio.file.Path
  * [AutoJs6RunProcessHandler], which uses [send] per device.
  *
  * Seams for tests and later stages: [useDevices] (a device service of a test), [picker] (device choice), [connectGuide]
- * (the connect popup), [projectPacker] (P4.3 replaces the full archive with its incremental sync).
+ * (the connect popup), [projectPacker] (the archive of a project command; by default the incremental sync of P4.3).
  */
 @Service(Service.Level.PROJECT)
 class AutoJs6RunService(val project: Project) : Disposable {
@@ -58,9 +60,14 @@ class AutoJs6RunService(val project: Project) : Disposable {
     @Volatile
     var connectGuide: (Component?) -> Unit = { ConnectDeviceAction.perform(it) }
 
-    /** Packs a project for `run_project` / `save_project`; P4.3 replaces it with incremental sync and persisted manifests (T12). */
+    /** Packs a project for `run_project` / `save_project`; `null` is the incremental sync with its manifests (P4.3, T12). */
     @Volatile
-    var projectPacker: ProjectPacker = ProjectPacker.FULL
+    var projectPacker: ProjectPacker? = null
+
+    private val packer: ProjectPacker get() = projectPacker ?: AutoJs6ProjectSync.getInstance(project)
+
+    /** One project command at a time, so that two syncs of a project never build on the same manifest. */
+    private val projectLock = Any()
 
     /** Uses the devices of [service] instead of the application's until [parent] is disposed (tests). */
     fun useDevices(service: AutoJs6DeviceService, parent: Disposable) {
@@ -128,16 +135,27 @@ class AutoJs6RunService(val project: Project) : Disposable {
     /* Projects. */
 
     /**
-     * Sends the project in [dir] with [command] to [target]: the zip from [projectPacker], then `bytes_command` (id =
-     * the directory, T10). Throws [ProjectTooLargeException] and I/O errors of packing.
+     * Sends the project in [dir] with [command] to [target] ([syncProject]). Throws [InvalidProjectException] when
+     * [dir] is not in an AutoJs6 project, [ProjectTooLargeException] and I/O errors of packing.
      */
-    fun sendProject(command: ProjectCommand, dir: VirtualFile, target: DeviceConnection): Boolean {
-        val path = dir.toNioPath()
-        val archive = projectPacker.pack(target, path)
-        val ok = target.sendProject(command, archive, ScriptSources.scriptId(dir), dir.name)
-        if (ok) projectPacker.sent(target, path, archive)
-        if (command == ProjectCommand.RUN_PROJECT) AutoJs6LogSources.getInstance(project).rememberProject(dir)
-        return ok
+    fun sendProject(command: ProjectCommand, dir: VirtualFile, target: DeviceConnection): Boolean =
+        syncProject(command, AutoJs6Projects.resolve(dir), target) != null
+
+    /**
+     * Sends [autoJs6] with [command] to [target]: the zip from [projectPacker] (changed files only, everything when
+     * [full]), then `bytes_command` (id = the project directory, name = its folder name, T10). Returns the archive, or
+     * `null` when [target] is no longer connected. Throws [ProjectTooLargeException] and I/O errors of packing.
+     */
+    fun syncProject(command: ProjectCommand, autoJs6: AutoJs6Project, target: DeviceConnection, full: Boolean = false): ProjectArchive? {
+        val sent = synchronized(projectLock) {
+            val packer = packer
+            val archive = packer.pack(command, target, autoJs6, full)
+            val ok = target.sendProject(command, archive, autoJs6.id, autoJs6.folderName)
+            if (ok) packer.sent(command, target, autoJs6, archive)
+            archive.takeIf { ok }
+        }
+        if (command == ProjectCommand.RUN_PROJECT && !project.isDisposed) AutoJs6LogSources.getInstance(project).rememberProject(autoJs6.dir)
+        return sent
     }
 
     /* Afterwards. */
@@ -172,11 +190,12 @@ class AutoJs6RunService(val project: Project) : Disposable {
     /** Errors of a project run or save. */
     fun projectFailed(dir: VirtualFile, error: Throwable) {
         val reason = when (error) {
-            is ProjectTooLargeException -> AutoJs6Bundle.message("run.project.too.large", error.size / (1024 * 1024))
+            is ProjectTooLargeException -> AutoJs6Bundle.message("run.project.too.large", error.size / (1024 * 1024)) + ". " +
+                AutoJs6Bundle.message("project.error.too.large.hint")
             else -> error.message ?: error.javaClass.simpleName
         }
         LOG.info("Project ${dir.path} not sent", error)
-        ConnectionNotifications.error(project, AutoJs6Bundle.message("run.project.failed", dir.name, reason))
+        ConnectionNotifications.error(project, AutoJs6Bundle.message("run.project.failed", AutoJs6Projects.projectName(dir), reason))
     }
 
     private fun notify(notification: Notification) {
@@ -193,18 +212,19 @@ class AutoJs6RunService(val project: Project) : Disposable {
     }
 }
 
-/** How a project is packed for `run_project` / `save_project` (T103). */
+/** How a project is packed for `run_project` / `save_project` (T103); the default is [AutoJs6ProjectSync]. */
 interface ProjectPacker {
-    fun pack(target: DeviceConnection, projectDir: Path): ProjectArchive
+    /** [full]: the whole project (`override`), as "Resync" asks. */
+    fun pack(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, full: Boolean): ProjectArchive
 
     /** [archive] reached [target]: an incremental packer stores its manifest here. */
-    fun sent(target: DeviceConnection, projectDir: Path, archive: ProjectArchive) = Unit
+    fun sent(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, archive: ProjectArchive) = Unit
 
     companion object {
-        /** The whole project every time (`override`), until P4.3 adds incremental sync. Ignore rules apply. */
+        /** The whole project every time (`override`), as before P4.3 (tests). Ignore rules apply. */
         val FULL: ProjectPacker = object : ProjectPacker {
-            override fun pack(target: DeviceConnection, projectDir: Path): ProjectArchive =
-                ProjectSync.diff(projectDir, ProjectIgnore.of(projectDir), SyncManifest.EMPTY)
+            override fun pack(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, full: Boolean): ProjectArchive =
+                ProjectSync.diff(project.path, project.filter, SyncManifest.EMPTY)
         }
     }
 }

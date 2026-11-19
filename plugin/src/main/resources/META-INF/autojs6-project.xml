@@ -1,6 +1,46 @@
 <!--
   Projects (P4): new project generator, run / save project, full sync, pull changes, save-time sync.
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  Other features call the project actions by id through ActionManager (AutoJs6.NewProject, AutoJs6.RunProject,
+  AutoJs6.RerunProject, AutoJs6.SaveProject, AutoJs6.ResyncProject, AutoJs6.PullProjectChanges).
 -->
 <idea-plugin>
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.NewProject" class="io.github.supermonster003.autojs6.jetbrains.project.NewProjectAction"
+                icon="AllIcons.Actions.NewFolder"/>
+        <action id="AutoJs6.RunProject" class="io.github.supermonster003.autojs6.jetbrains.project.RunProjectAction"
+                icon="AllIcons.Actions.Execute"/>
+        <action id="AutoJs6.RerunProject" class="io.github.supermonster003.autojs6.jetbrains.project.RerunProjectAction"
+                icon="AllIcons.Actions.Restart"/>
+        <action id="AutoJs6.SaveProject" class="io.github.supermonster003.autojs6.jetbrains.project.SaveProjectAction"
+                icon="AllIcons.Actions.Upload"/>
+        <action id="AutoJs6.ResyncProject" class="io.github.supermonster003.autojs6.jetbrains.project.ResyncProjectAction"
+                icon="AllIcons.Actions.ForceRefresh"/>
+        <action id="AutoJs6.PullProjectChanges" class="io.github.supermonster003.autojs6.jetbrains.project.PullProjectChangesAction"
+                icon="AllIcons.Actions.Download"/>
+
+        <!-- Project actions: editor and project view context menus (after the run actions), Tools > AutoJs6. -->
+        <group id="AutoJs6.ProjectActions" popup="false">
+            <separator/>
+            <reference ref="AutoJs6.RunProject"/>
+            <reference ref="AutoJs6.RerunProject"/>
+            <reference ref="AutoJs6.SaveProject"/>
+            <reference ref="AutoJs6.ResyncProject"/>
+            <reference ref="AutoJs6.PullProjectChanges"/>
+            <add-to-group group-id="AutoJs6.RunPopup" anchor="last"/>
+        </group>
+        <group id="AutoJs6.ToolsProjectActions" popup="false">
+            <separator/>
+            <reference ref="AutoJs6.NewProject"/>
+            <reference ref="AutoJs6.ProjectActions"/>
+            <add-to-group group-id="AutoJs6.ToolsMenu" anchor="last"/>
+        </group>
+
+        <!-- Device list and status bar popup: the project of the selected editor on that device. -->
+        <group id="AutoJs6.DeviceProjectActions" popup="false">
+            <reference ref="AutoJs6.RunProject"/>
+            <reference ref="AutoJs6.SaveProject"/>
+            <add-to-group group-id="AutoJs6.DevicePopup" anchor="after" relative-to-action="AutoJs6.DeviceRunActions"/>
+        </group>
+    </actions>
 </idea-plugin>

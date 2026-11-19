@@ -19,6 +19,7 @@ import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupp
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupport.withSettings
 import io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogService
 import io.github.supermonster003.autojs6.jetbrains.log.AutoJs6LogSources
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6ProjectSync
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
 import java.awt.Component
 import java.nio.file.Files
@@ -55,7 +56,8 @@ abstract class RunTestCase : BasePlatformTestCase() {
         try {
             runService.picker = DevicePicker.DIALOG
             runService.connectGuide = savedGuide
-            runService.projectPacker = ProjectPacker.FULL
+            runService.projectPacker = null
+            AutoJs6ProjectSync.getInstance(project).clear()
             AutoJs6TargetDeviceService.getInstance(project).select(null)
             fakes.forEach { it.close() }
             tempDirs.forEach { dir -> dir.toFile().deleteRecursively() }

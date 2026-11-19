@@ -25,6 +25,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 
 /* Configuration types (P3.2, D7). */
 
@@ -116,7 +117,7 @@ sealed class RunRequest(val file: VirtualFile) {
     }
 
     class Project(dir: VirtualFile) : RunRequest(dir) {
-        override val name: String get() = AutoJs6ProjectDetector.projectName(file)
+        override val name: String get() = AutoJs6Projects.projectName(file)
     }
 }
 
@@ -154,7 +155,7 @@ class AutoJs6RunConfiguration(project: Project, factory: ConfigurationFactory, n
 
     override fun suggestedName(): String? {
         val file = ScriptSources.find(path) ?: return path?.substringAfterLast('/')
-        return if (isProject) AutoJs6ProjectDetector.projectName(file) else file.name
+        return if (isProject) AutoJs6Projects.projectName(file) else file.name
     }
 
     override fun getConfigurationEditor(): SettingsEditor<out RunConfiguration> = AutoJs6RunConfigurationEditor(project, isProject)
@@ -164,7 +165,7 @@ class AutoJs6RunConfiguration(project: Project, factory: ConfigurationFactory, n
         val file = ScriptSources.find(path) ?: throw RuntimeConfigurationError(AutoJs6Bundle.message("run.error.not.found", path))
         if (isProject) {
             if (!file.isDirectory) throw RuntimeConfigurationError(AutoJs6Bundle.message("run.error.not.directory", path))
-            if (AutoJs6ProjectDetector.configOf(file) == null) throw RuntimeConfigurationError(AutoJs6Bundle.message("run.error.no.project.json", path))
+            if (AutoJs6Projects.configOf(file) == null) throw RuntimeConfigurationError(AutoJs6Bundle.message("run.error.no.project.json", path))
         } else if (file.isDirectory) {
             throw RuntimeConfigurationError(AutoJs6Bundle.message("run.error.directory", path))
         }
@@ -181,7 +182,7 @@ class AutoJs6RunConfiguration(project: Project, factory: ConfigurationFactory, n
         val path = path ?: throw ExecutionException(AutoJs6Bundle.message(if (isProject) "run.error.no.project" else "run.error.no.script"))
         val file = ScriptSources.find(path) ?: throw ExecutionException(AutoJs6Bundle.message("run.error.not.found", path))
         return if (isProject) {
-            if (!file.isDirectory || AutoJs6ProjectDetector.configOf(file) == null) throw ExecutionException(AutoJs6Bundle.message("run.error.no.project.json", path))
+            if (!file.isDirectory || AutoJs6Projects.configOf(file) == null) throw ExecutionException(AutoJs6Bundle.message("run.error.no.project.json", path))
             RunRequest.Project(file)
         } else {
             if (file.isDirectory) throw ExecutionException(AutoJs6Bundle.message("run.error.directory", path))

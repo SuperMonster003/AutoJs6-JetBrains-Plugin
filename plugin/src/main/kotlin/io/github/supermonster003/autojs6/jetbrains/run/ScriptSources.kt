@@ -1,7 +1,5 @@
 package io.github.supermonster003.autojs6.jetbrains.run
 
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileTypes.UnknownFileType
@@ -16,7 +14,6 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.supermonster003.autojs6.devprotocol.command.ScriptPayload
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
-import java.util.concurrent.ConcurrentHashMap
 
 /** What the run and save actions send for a file (P3.1, T10, T100, T101). */
 object ScriptSources {
@@ -72,56 +69,4 @@ object ScriptSources {
     /** A local file or directory by the path a run configuration stores. */
     fun find(path: String?): VirtualFile? =
         path?.trim()?.takeIf { it.isNotEmpty() }?.let { LocalFileSystem.getInstance().findFileByPath(FileUtil.toSystemIndependentName(it)) }
-}
-
-/**
- * AutoJs6 projects as far as running needs them (P3.2): a directory with a `project.json` that looks like AutoJs6's.
- * The project model of P4.1 (name, main, ignore rules) is separate.
- */
-object AutoJs6ProjectDetector {
-
-    const val CONFIG: String = "project.json"
-
-    /** Keys of an AutoJs6 `project.json`; other tools' `project.json` files (Nx) have none of them at the top level. */
-    private val KEYS = setOf("main", "packageName", "versionName", "versionCode", "launchConfig", "useFeatures", "encryptLevel")
-
-    private class Parsed(val stamp: Long, val name: String?, val valid: Boolean)
-
-    private val cache = ConcurrentHashMap<String, Parsed>()
-
-    /** `true` for a `project.json` of an AutoJs6 project. */
-    fun isProjectConfig(file: VirtualFile?): Boolean = file != null && file.name == CONFIG && parsed(file)?.valid == true
-
-    /** The directory of the AutoJs6 project [file] (a file or a directory) belongs to, or `null`. */
-    fun projectDirOf(file: VirtualFile?): VirtualFile? {
-        var dir = if (file == null || file.isDirectory) file else file.parent
-        while (dir != null) {
-            if (configOf(dir) != null) return dir
-            dir = dir.parent
-        }
-        return null
-    }
-
-    /** `project.json` of [dir] when it is an AutoJs6 project. */
-    fun configOf(dir: VirtualFile): VirtualFile? = dir.findChild(CONFIG)?.takeIf { isProjectConfig(it) }
-
-    /** `name` of the project's `project.json`, or the directory name. */
-    fun projectName(dir: VirtualFile): String = configOf(dir)?.let { parsed(it)?.name }?.takeIf { it.isNotBlank() } ?: dir.name
-
-    private fun parsed(file: VirtualFile): Parsed? {
-        if (!file.isValid || file.isDirectory) return null
-        val stamp = file.modificationStamp
-        cache[file.url]?.takeIf { it.stamp == stamp }?.let { return it }
-        val parsed = try {
-            val json = JsonParser.parseString(VfsUtilCore.loadText(file)) as? JsonObject
-            Parsed(stamp, json?.get("name")?.takeIf { it.isJsonPrimitive }?.asString, json != null && json.keySet().any { it in KEYS })
-        } catch (_: Exception) {
-            Parsed(stamp, null, false)
-        }
-        if (cache.size > MAX_CACHED) cache.clear()
-        cache[file.url] = parsed
-        return parsed
-    }
-
-    private const val MAX_CACHED = 256
 }

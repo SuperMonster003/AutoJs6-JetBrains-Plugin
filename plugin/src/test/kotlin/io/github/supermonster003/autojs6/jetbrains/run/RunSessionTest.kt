@@ -3,12 +3,14 @@ package io.github.supermonster003.autojs6.jetbrains.run
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import io.github.supermonster003.autojs6.devprotocol.command.ProjectCommand
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.sync.ProjectArchive
 import io.github.supermonster003.autojs6.devprotocol.sync.ProjectTooLargeException
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupport.waitUntil
+import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Project
 import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunProcessHandler.Status
 import java.nio.file.Files
 import java.nio.file.Path
@@ -147,8 +149,9 @@ class RunSessionTest : RunTestCase() {
 
         val packed = Collections.synchronizedList(ArrayList<ProjectArchive>())
         runService.projectPacker = object : ProjectPacker {
-            override fun pack(target: DeviceConnection, projectDir: Path): ProjectArchive = ProjectPacker.FULL.pack(target, projectDir)
-            override fun sent(target: DeviceConnection, projectDir: Path, archive: ProjectArchive) {
+            override fun pack(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, full: Boolean): ProjectArchive =
+                ProjectPacker.FULL.pack(command, target, project, full)
+            override fun sent(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, archive: ProjectArchive) {
                 packed += archive
             }
         }
@@ -165,15 +168,17 @@ class RunSessionTest : RunTestCase() {
         waitUntil("the archive to arrive") { peer.receivedBytes.size == 1 }
         assertTrue(packed[0].zip.contentEquals(peer.receivedBytes[0]))
 
-        // A project too large for one frame: not sent, exit code 1, an error naming the size.
+        // A project too large for one frame: not sent, exit code 1, an error naming the size and what to do (T69).
         runService.projectPacker = object : ProjectPacker {
-            override fun pack(target: DeviceConnection, projectDir: Path): ProjectArchive = throw ProjectTooLargeException(300L * 1024 * 1024)
+            override fun pack(command: ProjectCommand, target: DeviceConnection, project: AutoJs6Project, full: Boolean): ProjectArchive =
+                throw ProjectTooLargeException(300L * 1024 * 1024)
         }
         val tooLarge = session(RunRequest.Project(projectDir), connection)
         tooLarge.startNotify()
         assertEquals(1, tooLarge.awaitEnd())
         assertEquals(Status.NOT_SENT, tooLarge.targets.single().status)
-        val text = AutoJs6Bundle.message("run.project.failed", "demo", AutoJs6Bundle.message("run.project.too.large", 300))
+        val reason = AutoJs6Bundle.message("run.project.too.large", 300) + ". " + AutoJs6Bundle.message("project.error.too.large.hint")
+        val text = AutoJs6Bundle.message("run.project.failed", "Demo App", reason)
         assertEquals(NotificationType.ERROR, awaitNotification(text).type)
     }
 }
