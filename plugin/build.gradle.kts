@@ -32,6 +32,13 @@ kotlin {
 
 dependencies {
     implementation(project(":protocol"))
+    // T14: QR codes (P2.6) and mDNS discovery (P2.5). slf4j is provided by the IDE (lib/util-8.jar) and must not be bundled.
+    implementation(libs.zxing.core)
+    implementation(libs.jmdns) {
+        exclude(group = "org.slf4j")
+    }
+
+    testImplementation(testFixtures(project(":protocol")))
 
     testImplementation(libs.junit4)
     testImplementation(libs.opentest4j)

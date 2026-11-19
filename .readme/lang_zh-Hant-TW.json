@@ -17,7 +17,7 @@
   "feature_extras": "與 VSCode 擴充功能相容的本地 HTTP 命令橋, 把 AutoJs6 宣告檔案掛為 JavaScript 程式庫, `project.json` 的自動完成與驗證",
   "feature_language": "介面支援英文與簡體中文, 跟隨 IDE 語言, 也可在設定中指定",
   "h2_usage": "使用",
-  "usage_connect": "開啟 `AutoJs6` 工具視窗或選擇 `Tools` > `AutoJs6` > `Connect`, 然後選擇連線方式. 已連線的裝置顯示在裝置樹中, 狀態列顯示 `AutoJs6: N`",
+  "usage_connect": "點選主工具列的目標裝置下拉選單 (沒有裝置時顯示 `Connect device...`), `AutoJs6` 工具視窗中的 `Connect Device...`, 或 `Tools` > `AutoJs6`, 然後選擇連線方式. 已連線的裝置顯示在 `AutoJs6` 工具視窗的裝置清單中, 狀態列顯示 `AutoJs6: N`",
   "usage_run": "開啟指令碼, 用 AutoJs6 執行設定 (`Shift+F10`) 或下列動作執行; 在工具列選擇目標裝置",
   "usage_log": "日誌顯示在底部的 `AutoJs6 Log` 工具視窗, 每臺裝置一個分頁",
   "usage_project": "用 \"新建 AutoJs6 專案\" 建立專案, 再用專案相關的動作執行與儲存",

@@ -17,7 +17,7 @@
   "feature_extras": "Un pont de commandes HTTP local compatible avec l'extension VSCode, les fichiers de déclaration AutoJs6 attachés comme bibliothèque JavaScript, ainsi que la complétion et la validation de `project.json`",
   "feature_language": "Interface en anglais et en chinois simplifié, selon la langue de l'IDE ou définie dans les paramètres",
   "h2_usage": "Utilisation",
-  "usage_connect": "Ouvrez la fenêtre d'outils `AutoJs6` ou choisissez `Tools` > `AutoJs6` > `Connect`, puis choisissez un mode de connexion. Les appareils connectés apparaissent dans l'arborescence des appareils et la barre d'état affiche `AutoJs6: N`",
+  "usage_connect": "Cliquez sur le sélecteur d'appareil cible de la barre d'outils principale (il affiche `Connect device...` tant qu'aucun appareil n'est connecté), sur `Connect Device...` dans la fenêtre d'outils `AutoJs6` ou sur `Tools` > `AutoJs6`, puis choisissez un mode de connexion. Les appareils connectés apparaissent dans la liste des appareils de la fenêtre d'outils `AutoJs6` et la barre d'état affiche `AutoJs6: N`",
   "usage_run": "Ouvrez un script et exécutez-le avec une configuration d'exécution AutoJs6 (`Shift+F10`) ou avec les actions ci-dessous; choisissez l'appareil cible dans la barre d'outils",
   "usage_log": "Les journaux apparaissent dans la fenêtre d'outils `AutoJs6 Log` en bas, un onglet par appareil",
   "usage_project": "Créez un projet avec \"Nouveau projet AutoJs6\", puis exécutez-le et enregistrez-le avec les actions de projet",

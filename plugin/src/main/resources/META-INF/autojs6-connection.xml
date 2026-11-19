@@ -1,6 +1,84 @@
 <!--
   Device connection (P1, P2): application services, listener, settings page (P2.2), connect actions, ADB, discovery, QR code, pairing, device tree, status bar widget, target device selector.
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  Services are light services (@Service); texts of actions and groups are `action.<id>.text` / `group.<id>.text` in AutoJs6Bundle.
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- T8: listen and restore the last connections once the first project is open. -->
+        <postStartupActivity implementation="io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6StartupActivity"/>
+
+        <!-- D6: tool window "AutoJs6" (devices now, device files from P5.1). -->
+        <toolWindow id="AutoJs6" anchor="right" secondary="false" canCloseContents="false"
+                    icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.ToolWindow"
+                    factoryClass="io.github.supermonster003.autojs6.jetbrains.connection.toolwindow.AutoJs6ToolWindowFactory"/>
+
+        <!-- P2.8: "AutoJs6: N" in the status bar. -->
+        <statusBarWidgetFactory id="AutoJs6.Devices" order="after positionWidget"
+                                implementation="io.github.supermonster003.autojs6.jetbrains.connection.toolwindow.AutoJs6StatusBarWidgetFactory"/>
+
+        <!-- P2.2: Settings > Tools > AutoJs6. -->
+        <applicationConfigurable parentId="tools" id="io.github.supermonster003.autojs6.jetbrains.settings"
+                                 key="settings.title" bundle="messages.AutoJs6Bundle"
+                                 instance="io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6SettingsConfigurable"/>
+
+        <notificationGroup id="AutoJs6" displayType="BALLOON" key="connection.notification.group"/>
+        <!-- Pairing questions stay until answered (P2.7). -->
+        <notificationGroup id="AutoJs6 Pairing" displayType="STICKY_BALLOON" key="connection.notification.group.pairing"/>
+    </extensions>
+
+    <actions>
+        <action id="AutoJs6.ConnectDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectDeviceAction"
+                icon="AllIcons.General.Add"/>
+        <action id="AutoJs6.TargetDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.TargetDeviceComboAction">
+            <!-- New UI: left of the run widget. Classic UI: first in the run toolbar group (D15). -->
+            <add-to-group group-id="MainToolbarRight" anchor="before" relative-to-action="NewUiRunWidget"/>
+            <add-to-group group-id="ToolbarRunGroup" anchor="first"/>
+        </action>
+
+        <group id="AutoJs6.ConnectPopup" popup="false">
+            <action id="AutoJs6.ConnectClientLan" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectClientLanAction"
+                    icon="AllIcons.Nodes.Plugin"/>
+            <action id="AutoJs6.ShowQrCode" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ShowQrCodeAction"/>
+            <action id="AutoJs6.ConnectServerLan" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectServerLanAction"
+                    icon="AllIcons.General.Web"/>
+            <action id="AutoJs6.ConnectAdb" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectAdbAction"
+                    icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.Device"/>
+            <separator/>
+            <action id="AutoJs6.Reconnect" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ReconnectAction"
+                    icon="AllIcons.Actions.Refresh"/>
+            <action id="AutoJs6.CancelReconnect" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.CancelReconnectAction"
+                    icon="AllIcons.Actions.Suspend"/>
+            <action id="AutoJs6.DisconnectAll" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.DisconnectAllAction"
+                    icon="AllIcons.Actions.Cancel"/>
+            <separator/>
+            <action id="AutoJs6.ManageTrustedDevices" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.ManageTrustedDevicesAction"/>
+        </group>
+
+        <group id="AutoJs6.DevicePopup" popup="false">
+            <action id="AutoJs6.DisconnectDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.DisconnectDeviceAction"
+                    icon="AllIcons.Actions.Close"/>
+        </group>
+
+        <group id="AutoJs6.PairingPopup" popup="false">
+            <action id="AutoJs6.AllowAndRemember" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.AllowAndRememberAction"/>
+            <action id="AutoJs6.AllowOnce" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.AllowOnceAction"/>
+            <action id="AutoJs6.DenyDevice" class="io.github.supermonster003.autojs6.jetbrains.connection.actions.DenyDeviceAction"/>
+        </group>
+
+        <group id="AutoJs6.DevicesToolbar" popup="false">
+            <reference ref="AutoJs6.ConnectDevice"/>
+            <reference ref="AutoJs6.DisconnectDevice"/>
+            <separator/>
+            <reference ref="AutoJs6.Reconnect"/>
+            <reference ref="AutoJs6.CancelReconnect"/>
+            <reference ref="AutoJs6.DisconnectAll"/>
+        </group>
+
+        <!-- Tools > AutoJs6. -->
+        <group id="AutoJs6.ToolsMenu" popup="true" icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.AutoJs6">
+            <reference ref="AutoJs6.ConnectPopup"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </group>
+    </actions>
 </idea-plugin>

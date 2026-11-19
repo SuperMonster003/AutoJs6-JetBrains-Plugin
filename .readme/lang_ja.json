@@ -17,7 +17,7 @@
   "feature_extras": "VSCode 拡張機能と互換のローカル HTTP コマンドブリッジ, JavaScript ライブラリとして登録される AutoJs6 宣言ファイル, `project.json` の補完と検証",
   "feature_language": "画面は英語と簡体字中国語に対応し, IDE の言語に従うか設定で指定できます",
   "h2_usage": "使い方",
-  "usage_connect": "ツールウィンドウ `AutoJs6` を開くか `Tools` > `AutoJs6` > `Connect` を選び, 接続方法を選びます. 接続したデバイスはデバイスツリーに表示され, ステータスバーに `AutoJs6: N` が表示されます",
+  "usage_connect": "メインツールバーのターゲットデバイス選択 (デバイス未接続時は `Connect device...` と表示), ツールウィンドウ `AutoJs6` の `Connect Device...`, または `Tools` > `AutoJs6` から接続方法を選びます. 接続したデバイスはツールウィンドウ `AutoJs6` のデバイス一覧に表示され, ステータスバーに `AutoJs6: N` が表示されます",
   "usage_run": "スクリプトを開き, AutoJs6 の実行構成 (`Shift+F10`) または下記のアクションで実行します. 対象デバイスはツールバーで選びます",
   "usage_log": "ログは下部のツールウィンドウ `AutoJs6 Log` にデバイスごとのタブで表示されます",
   "usage_project": "\"新規 AutoJs6 プロジェクト\" でプロジェクトを作成し, プロジェクト用のアクションで実行と保存を行います",

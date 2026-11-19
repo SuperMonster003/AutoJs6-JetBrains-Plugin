@@ -64,7 +64,7 @@
 
 ******
 
-1. Open the `AutoJs6` tool window or choose `Tools` > `AutoJs6` > `Connect`, then pick a connection method. Connected devices appear in the device tree, and the status bar shows `AutoJs6: N`
+1. Click the target device selector on the main toolbar (it shows `Connect device...` while no device is connected), `Connect Device...` in the `AutoJs6` tool window, or `Tools` > `AutoJs6`, then pick a connection method. Connected devices appear in the device list of the `AutoJs6` tool window, and the status bar shows `AutoJs6: N`
 2. Open a script and run it with an AutoJs6 run configuration (`Shift+F10`) or with the actions below; choose the target device in the toolbar
 3. Logs appear in the `AutoJs6 Log` tool window at the bottom, one tab per device
 4. Create a project with "New AutoJs6 Project", then run and save it with the project actions
