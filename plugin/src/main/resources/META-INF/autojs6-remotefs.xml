@@ -1,6 +1,22 @@
 <!--
   Device files (P5): device file tree, open / edit / save, file operations, upload and download.
   Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  The directory cache and the tree are light services (@Service); texts of actions and groups are
+  `action.<id>.text` / `group.<id>.text` in AutoJs6Bundle (section remotefs).
 -->
 <idea-plugin>
+    <actions>
+        <action id="AutoJs6.RefreshDeviceFiles" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.RefreshDeviceFilesAction"
+                icon="AllIcons.Actions.Refresh"/>
+
+        <!-- Toolbar of the "Device files" area (P5.1). -->
+        <group id="AutoJs6.DeviceFilesToolbar" popup="false">
+            <reference ref="AutoJs6.RefreshDeviceFiles"/>
+        </group>
+
+        <!-- Context menu of the "Device files" area; the Project view device nodes use the same actions (P5.8). -->
+        <group id="AutoJs6.DeviceFilesPopup" popup="false">
+            <reference ref="AutoJs6.RefreshDeviceFiles"/>
+        </group>
+    </actions>
 </idea-plugin>
