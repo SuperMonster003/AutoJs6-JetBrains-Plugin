@@ -8,6 +8,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.testFramework.PlatformTestUtil
 import io.github.supermonster003.autojs6.devprotocol.adb.Adb
 import io.github.supermonster003.autojs6.devprotocol.connection.ConnectionTarget
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
@@ -92,7 +93,9 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
 
                 connection.disconnect(ByeReason.USER)
                 waitUntil("the ADB connection to close", 10_000) { devices.connections.isEmpty() }
-                check("ADB: forward removed after the disconnect", device.forwards() == 0, "${device.forwards()} forward(s)")
+                // The forward goes asynchronously after the connection has closed (a moment later on a slow device).
+                val forwardGone = pollFor(10_000) { device.forwards().takeIf { it == 0 } }
+                check("ADB: forward removed after the disconnect", forwardGone == 0, "${device.forwards()} forward(s)")
             }
         } finally {
             device.helper("server-stop", normallyBefore, discoveryBefore, expect = Regex("^server-stop"))
@@ -101,7 +104,8 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             check("device left as found (server mode, discovery)", after == before, after)
             device.removeSaved(tag)
             device.cleanup()
-            check("device: no $tag files and no helper left", device.find("$tag*").isEmpty() && !device.helperLeft(), "${device.find("$tag*").size} file(s), helper left ${device.helperLeft()}")
+            check("device: no $tag files, project cache or helper left", device.find("$tag*").isEmpty() && device.projectCaches(tag).isEmpty() && !device.helperLeft(),
+                "${device.find("$tag*").size} file(s), ${device.projectCaches(tag).size} project cache(s), helper left ${device.helperLeft()}")
         }
         finish()
     }
@@ -129,19 +133,15 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
         val loopRuns = awaitCount(connection, "loop", 10)
         check("curl run: looping script logs", loopRuns, "${numbers(connection, "loop").size} lines")
         val stopAll = curl(port, "stopAll", null)
-        Thread.sleep(1_500)
-        val atStop = numbers(connection, "loop").size
-        Thread.sleep(2_000)
-        check("curl stopAll: every script stops", stopAll == "command: stopAll" && loopRuns && numbers(connection, "loop").size == atStop, "loop stopped at $atStop")
+        val atStop = settled(connection, "loop")
+        check("curl stopAll: every script stops", stopAll == "command: stopAll" && loopRuns && atStop != null, stoppedDetail("loop", atStop))
 
         // rerun runs the file again (the host stops a running instance first), stop stops it.
         curl(port, "rerun", again)
         val rerun = awaitCount(connection, "again", 10)
-        curl(port, "stop", again)
-        Thread.sleep(1_500)
-        val againAtStop = numbers(connection, "again").size
-        Thread.sleep(2_000)
-        check("curl rerun / stop: the file runs, then stops", rerun && numbers(connection, "again").size == againAtStop, "again stopped at $againAtStop")
+        val stop = curl(port, "stop", again)
+        val againAtStop = settled(connection, "again")
+        check("curl rerun / stop: the file runs, then stops", rerun && stop == "command: stop --> $again" && againAtStop != null, stoppedDetail("again", againAtStop))
 
         // save: a file outside the project lands with its plain name in the working directory.
         curl(port, "save", saved)
@@ -186,6 +186,42 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
         val pattern = Regex(Regex.escape("$tag $label ") + "(\\d+)")
         return lines(connection).mapNotNull { pattern.find(it)?.groupValues?.get(1)?.toInt() }
     }
+
+    private class Settled(val lines: Int, val lastLineMillis: Long)
+
+    /**
+     * Waits until no `<label>` line has arrived for 2 s and returns the count then, with the time from the call to the last
+     * new line; `null` when lines still arrive after 20 s. The EDT is pumped meanwhile: the bridge runs its commands with
+     * `invokeLater` and the test runs on the EDT, so a plain sleep would hold the stop command back until the next wait.
+     */
+    private fun settled(connection: DeviceConnection, label: String): Settled? {
+        val start = System.currentTimeMillis()
+        var count = numbers(connection, label).size
+        var changed = start
+        while (System.currentTimeMillis() - start < 20_000) {
+            pump(250)
+            val now = numbers(connection, label).size
+            if (now != count) {
+                count = now
+                changed = System.currentTimeMillis()
+            } else if (System.currentTimeMillis() - changed >= 2_000) {
+                return Settled(count, changed - start)
+            }
+        }
+        return null
+    }
+
+    /** Sleeps for [millis] with the EDT pumped (see [settled]). */
+    private fun pump(millis: Long) {
+        val end = System.currentTimeMillis() + millis
+        while (System.currentTimeMillis() < end) {
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            Thread.sleep(20)
+        }
+    }
+
+    private fun stoppedDetail(label: String, settled: Settled?): String =
+        if (settled == null) "$label still logs 20 s after the command" else "$label stopped at ${settled.lines}, last line ${settled.lastLineMillis} ms after the command"
 
     private fun awaitCount(connection: DeviceConnection, label: String, count: Int): Boolean =
         pollFor(20_000) { numbers(connection, label).size.takeIf { it >= count } } != null
@@ -243,10 +279,16 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
 
         fun cat(path: String): String = shell("cat '$path'")
 
-        /** Deletes the files `<tag>*` that the checks saved. */
+        /** Deletes the files `<tag>*` that the checks saved, and the host's cache of the project that `runProject` sent. */
         fun removeSaved(tag: String) {
             shell("find /storage/emulated/0/ -maxdepth 5 -name '$tag*' -exec rm -rf {} + 2>/dev/null")
+            for (dir in projectCaches(tag)) shell("run-as $PKG rm -rf '$dir'")
         }
+
+        /** Folders of the host's project cache (`run_project` unpacks there) whose `project.json` names [tag]. */
+        fun projectCaches(tag: String): List<String> =
+            shell("run-as $PKG sh -c 'grep -l $tag $PROJECT_CACHE/*/project.json 2>/dev/null'").lines().map { it.trim() }
+                .filter { it.startsWith("$PROJECT_CACHE/") && it.endsWith("/project.json") }.map { it.removeSuffix("/project.json") }
 
         /** Runs the helper and returns its first marker line that matches [expect] (`null` after 25 s). */
         fun helper(mode: String, arg: String = "", arg2: String = "", expect: Regex): String? {
@@ -286,6 +328,7 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             const val NAME = "aj6-jb-e3-helper.js"
             const val TMP_PATH = "/data/local/tmp/$NAME"
             const val MARKER = "AJ6JBE3"
+            const val PROJECT_CACHE = "cache/remote_project"
         }
     }
 }

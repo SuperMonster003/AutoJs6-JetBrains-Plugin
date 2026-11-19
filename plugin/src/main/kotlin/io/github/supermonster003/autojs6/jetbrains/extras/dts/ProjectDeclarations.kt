@@ -3,7 +3,6 @@ package io.github.supermonster003.autojs6.jetbrains.extras.dts
 import com.google.gson.JsonParser
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.components.BaseState
 import com.intellij.openapi.components.Service
@@ -18,6 +17,7 @@ import com.intellij.openapi.project.RootsChangeRescanningInfo
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.roots.ex.ProjectRootManagerEx
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.EmptyRunnable
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
@@ -130,7 +130,7 @@ class ProjectDeclarations(private val project: Project) :
      */
     fun prepare() {
         if (project.isDisposed) return
-        if (ReadAction.compute<Source, RuntimeException> { source() } is Source.Pending) {
+        if (ApplicationManager.getApplication().runReadAction(Computable<Source> { source() }) is Source.Pending) {
             try {
                 DeclarationsStore.getInstance().ensureBundled()
             } catch (e: Exception) {
@@ -143,7 +143,7 @@ class ProjectDeclarations(private val project: Project) :
     /** Updates the project roots when what is mounted changed since the last check. Blocks; call it off the EDT. */
     fun recheck() {
         if (project.isDisposed) return
-        val source = ReadAction.compute<Source, RuntimeException> { if (project.isDisposed) Source.NotMounted(Reason.OFF) else source() }
+        val source = ApplicationManager.getApplication().runReadAction(Computable<Source> { if (project.isDisposed) Source.NotMounted(Reason.OFF) else source() })
         if (source is Source.PluginCopy) {
             // A copy unpacked or downloaded in this session is not in the VFS yet.
             LocalFileSystem.getInstance().refreshAndFindFileByNioFile(source.copy.root)
