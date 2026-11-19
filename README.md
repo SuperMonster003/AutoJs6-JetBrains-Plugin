@@ -68,6 +68,10 @@
 2. 打开脚本, 在编辑器或项目视图的右键菜单 `AutoJs6`, 主工具栏或 `Tools` > `AutoJs6` 中运行, 停止或保存到设备 (编辑器中未保存的修改也会发送); 也可以用 AutoJs6 运行配置 (`Shift+F10`) 或下列动作运行, 运行时 Run 工具窗口显示每台设备的状态. 目标设备在主工具栏的下拉框中选择
 3. 日志显示在底部的 `AutoJs6 Log` 工具窗口, 每台设备一个标签 (在设备列表中双击设备也可打开), 可按级别过滤, 点击 `文件:行号` 打开本地文件
 4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新建项目对话框, 从 AutoJs6 模板新建项目. 编辑器或项目视图的右键菜单 `AutoJs6` 与 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只发送改动的文件, 本地已删除的文件在设备上也删除) 与 `Resync AutoJs6 Project` (发送全部文件). `Pull Project Changes from Device...` 列出设备上新增与修改的文件, 可先查看差异再选择拉取. 在设置中开启保存时自动同步后, 保存文件时会自动保存到目标设备
+5. 本地 HTTP 命令桥与 VSCode 扩展兼容: 外部工具 (例如其他编辑器的插件或脚本) 请求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<文件路径>` 即可触发命令, 例如 `cmd=run` 运行指定的脚本, `cmd=stopAll` 停止所有脚本, 支持扩展的全部 16 个命令. 可在设置中关闭命令桥, 或更改监听地址与端口; 端口已被占用时 (例如 VSCode 扩展也在运行) 会显示通知
+6. 在含 AutoJs6 `project.json` 的项目中, 插件自动把 AutoJs6 声明文件 (npm 包 `@sm003/autojs6-dts`) 挂为 JavaScript 库, 不安装 npm 包也有 `auto`, `images` 等 API 的代码补全 (需要 JavaScript 支持, 例如 IntelliJ IDEA Ultimate 与 WebStorm). 项目中已有 `node_modules/@sm003/autojs6-dts` 时使用项目自带的副本. 在 `Settings` > `Tools` > `AutoJs6` > `Declarations` 中可设置该项目是否挂载, 查看当前使用的副本与版本, 检查并下载更新 (确认后才下载); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` 可快速切换
+7. 编辑 AutoJs6 项目的 `project.json` 时有字段补全, 字段说明 (随界面语言) 与类型校验
+8. `Tools` > `AutoJs6` 中还有 `Select Device...` (列出已连接的设备与可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿文件, 也在 `File` > `New` 中) 与 `View Online Documentation`. 脚本编辑器右上角的浮动工具栏提供与 VSCode 扩展标题栏相同的 8 个按钮 (连接, 运行, 停止, 停止所有, 保存, 运行项目, 保存项目, 新建项目)
 
 ******
 
@@ -75,7 +79,7 @@
 
 ******
 
-F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是以 `Ctrl+Alt+6` 开头的两段式快捷键. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致. 所有快捷键都可以在 `Settings` > `Keymap` 中修改
+F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段式快捷键: 先按 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`, 下表以 Windows 为例), 再按第二个键. 插件另附一套可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致, 两段式快捷键仍可使用. 所有快捷键都可以在 `Settings` > `Keymap` 中修改, 所有动作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到
 
 | 动作 | 默认键位 | VSCode 键位方案 |
 |---|---|---|
@@ -90,6 +94,8 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是以 `C
 | 断开所有连接 | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | 查看在线文档 | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | 运行 / 停止当前运行配置 | `Shift+F10` / `Ctrl+F2` | 同左 |
+
+在 `Settings` > `Keymap` 中选择 `AutoJs6 (VSCode)` (macOS 选择 `AutoJs6 (VSCode, macOS)`) 即可启用 VSCode 键位方案. macOS 方案与 VSCode 扩展的 Mac 键位一致: 运行项目 `Cmd+F6`, 建立设备连接 `Ctrl+Cmd+F6`, 断开所有连接 `Ctrl+Cmd+Shift+F6`, 查看在线文档 `Cmd+Shift+F6`, 其余同上表. 该方案占用以下内置快捷键, 对应的内置动作在该方案下不再使用这些快捷键 (可在 `Keymap` 中另行绑定): Windows 与 Linux 为 `F6` (`Move`), `Ctrl+F6` (`Change Signature`), `Ctrl+Shift+F6` (`Type Migration`), `Alt+F6` (`Edit Property Value`), `Ctrl+Alt+F6` (`Show Coverage Data`); macOS 为 `F6` (`Move`), `Cmd+F6` (`Change Signature`), `Cmd+Shift+F6` (`Type Migration`)
 
 ******
 
@@ -118,7 +124,7 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是以 `C
 
 ******
 
-插件不收集遥测数据. 只在设备连接, 局域网发现 (mDNS) 与你确认的下载 (adb, 声明文件更新) 时访问网络.
+插件不收集遥测数据. 只在设备连接, 局域网发现 (mDNS) 与你确认的下载 (adb, 声明文件更新) 时访问网络. 本地 HTTP 命令桥默认只接受本机的请求 (`127.0.0.1`).
 
 ## 更新日志
 
@@ -130,6 +136,11 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是以 `C
 * `新增` AutoJs6 JetBrains 插件, 用于在 JetBrains IDE 中连接 AutoJs6 设备, 运行与停止脚本, 查看日志, 保存文件与同步项目
 * `新增` 浏览与管理设备文件: 在 `AutoJs6` 工具窗口与项目视图中浏览设备目录, 打开并编辑设备文件 (保存后传回设备), 新建, 重命名, 删除, 上传 (可拖放) 与下载文件和文件夹
 * `新增` AutoJs6 项目: 用 AutoJs6 模板新建项目 (也可在 IDE 的新建项目对话框中创建), 运行与重新运行项目, 增量保存项目到设备 (只发送改动的文件, 本地删除的文件在设备上也删除), 重新完整同步, 从设备拉取变更并预览差异, 以及可选的保存时自动同步
+* `新增` 与 VSCode 扩展兼容的本地 HTTP 命令桥: 外部工具请求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路径>` 即可运行, 停止或保存脚本与项目, 支持扩展的全部 16 个命令, 可在设置中关闭或更改地址与端口
+* `新增` 快捷键: 默认是以 `Ctrl+Alt+6` (macOS 为 `Ctrl+Cmd+6`, Linux 为 `Ctrl+Alt+Shift+6`) 开头的两段式快捷键, 另附可选的 VSCode 键位方案, 其中的 F6 系列与 VSCode 扩展一致
+* `新增` AutoJs6 声明文件: 在 AutoJs6 项目中自动挂为 JavaScript 库, 不安装 npm 包也有 AutoJs6 API 的代码补全; 可按项目开启或关闭, 可在设置中检查并下载更新
+* `新增` `project.json` 的字段补全, 说明与校验
+* `新增` 查看在线文档, 新建 AutoJs6 脚本文件与选择设备等动作, 以及脚本编辑器右上角的浮动工具栏
 
 [完整更新日志](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hans.md)
 

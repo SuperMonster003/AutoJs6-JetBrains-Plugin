@@ -68,6 +68,10 @@
 2. 開啟指令碼, 在編輯器或專案檢視的右鍵選單 `AutoJs6`, 主工具列或 `Tools` > `AutoJs6` 中執行, 停止或儲存到裝置 (編輯器中未儲存的修改也會傳送); 也可以用 AutoJs6 執行設定 (`Shift+F10`) 或下列動作執行, 執行時 Run 工具視窗顯示每臺裝置的狀態. 目標裝置在主工具列的下拉選單中選擇
 3. 日誌顯示在底部的 `AutoJs6 Log` 工具視窗, 每臺裝置一個分頁 (在裝置清單中按兩下裝置也可開啟), 可依層級篩選, 點選 `檔案:行號` 開啟本機檔案
 4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新增專案對話方塊, 從 AutoJs6 範本建立專案. 編輯器或專案檢視的右鍵選單 `AutoJs6` 與 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只傳送變更的檔案, 本機已刪除的檔案在裝置上也刪除) 與 `Resync AutoJs6 Project` (傳送全部檔案). `Pull Project Changes from Device...` 列出裝置上新增與修改的檔案, 可先檢視差異再選擇拉取. 在設定中開啟儲存時自動同步後, 儲存檔案時會自動儲存到目標裝置
+5. 本地 HTTP 命令橋與 VSCode 擴充功能相容: 外部工具 (例如其他編輯器的外掛或指令碼) 請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<檔案路徑>` 即可觸發命令, 例如 `cmd=run` 執行指定的指令碼, `cmd=stopAll` 停止所有指令碼, 支援擴充功能的全部 16 個命令. 可在設定中關閉命令橋, 或變更監聽位址與連接埠; 連接埠已被佔用時 (例如 VSCode 擴充功能也在執行) 會顯示通知
+6. 在含 AutoJs6 `project.json` 的專案中, 外掛自動把 AutoJs6 宣告檔案 (npm 套件 `@sm003/autojs6-dts`) 掛為 JavaScript 程式庫, 不安裝 npm 套件也有 `auto`, `images` 等 API 的自動完成 (需要 JavaScript 支援, 例如 IntelliJ IDEA Ultimate 與 WebStorm). 專案中已有 `node_modules/@sm003/autojs6-dts` 時使用專案自帶的副本. 在 `Settings` > `Tools` > `AutoJs6` > `Declarations` 中可設定該專案是否掛載, 檢視目前使用的副本與版本, 檢查並下載更新 (確認後才下載); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` 可快速切換
+7. 編輯 AutoJs6 專案的 `project.json` 時有欄位自動完成, 欄位說明 (隨介面語言) 與型別驗證
+8. `Tools` > `AutoJs6` 中還有 `Select Device...` (列出已連線的裝置與可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿檔案, 也在 `File` > `New` 中) 與 `View Online Documentation`. 指令碼編輯器右上角的浮動工具列提供與 VSCode 擴充功能標題列相同的 8 個按鈕 (連線, 執行, 停止, 停止所有, 儲存, 執行專案, 儲存專案, 新建專案)
 
 ******
 
@@ -75,7 +79,7 @@
 
 ******
 
-F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是以 `Ctrl+Alt+6` 開頭的兩段式快速鍵. 外掛另附一套可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致. 所有快速鍵都可以在 `Settings` > `Keymap` 中修改
+F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段式快速鍵: 先按 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, Linux 為 `Ctrl+Alt+Shift+6`, 下表以 Windows 為例), 再按第二個鍵. 外掛另附一套可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致, 兩段式快速鍵仍可使用. 所有快速鍵都可以在 `Settings` > `Keymap` 中修改, 所有動作都能用 `Find Action` (`Ctrl+Shift+A`) 搜尋到
 
 | 動作 | 預設鍵盤配置 | VSCode 鍵盤配置 |
 |---|---|---|
@@ -90,6 +94,8 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是以 `C
 | 中斷所有連線 | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | 檢視線上文件 | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | 執行 / 停止目前執行設定 | `Shift+F10` / `Ctrl+F2` | 同左 |
+
+在 `Settings` > `Keymap` 中選擇 `AutoJs6 (VSCode)` (macOS 選擇 `AutoJs6 (VSCode, macOS)`) 即可啟用 VSCode 鍵盤配置. macOS 配置與 VSCode 擴充功能的 Mac 按鍵一致: 執行專案 `Cmd+F6`, 建立裝置連線 `Ctrl+Cmd+F6`, 中斷所有連線 `Ctrl+Cmd+Shift+F6`, 檢視線上文件 `Cmd+Shift+F6`, 其餘同上表. 該配置佔用以下內建快速鍵, 對應的內建動作在該配置下不再使用這些快速鍵 (可在 `Keymap` 中另行指定): Windows 與 Linux 為 `F6` (`Move`), `Ctrl+F6` (`Change Signature`), `Ctrl+Shift+F6` (`Type Migration`), `Alt+F6` (`Edit Property Value`), `Ctrl+Alt+F6` (`Show Coverage Data`); macOS 為 `F6` (`Move`), `Cmd+F6` (`Change Signature`), `Cmd+Shift+F6` (`Type Migration`)
 
 ******
 
@@ -118,7 +124,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是以 `C
 
 ******
 
-外掛不收集遙測資料. 只在裝置連線, 區域網探索 (mDNS) 與你確認的下載 (adb, 宣告檔案更新) 時存取網路.
+外掛不收集遙測資料. 只在裝置連線, 區域網探索 (mDNS) 與你確認的下載 (adb, 宣告檔案更新) 時存取網路. 本地 HTTP 命令橋預設只接受本機的請求 (`127.0.0.1`).
 
 ## 更新日誌
 
@@ -130,6 +136,11 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是以 `C
 * `新增` AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案
 * `新增` 瀏覽與管理裝置檔案: 在 `AutoJs6` 工具視窗與專案檢視中瀏覽裝置目錄, 開啟並編輯裝置檔案 (儲存後傳回裝置), 新增, 重新命名, 刪除, 上傳 (可拖放) 與下載檔案和資料夾
 * `新增` AutoJs6 專案: 用 AutoJs6 範本建立專案 (也可在 IDE 的新增專案對話方塊中建立), 執行與重新執行專案, 增量儲存專案到裝置 (只傳送變更的檔案, 本機刪除的檔案在裝置上也刪除), 重新完整同步, 從裝置拉取變更並預覽差異, 以及可選的儲存時自動同步
+* `新增` 與 VSCode 擴充功能相容的本地 HTTP 命令橋: 外部工具請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路徑>` 即可執行, 停止或儲存指令碼與專案, 支援擴充功能的全部 16 個命令, 可在設定中關閉或變更位址與連接埠
+* `新增` 快速鍵: 預設是以 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, Linux 為 `Ctrl+Alt+Shift+6`) 開頭的兩段式快速鍵, 另附可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致
+* `新增` AutoJs6 宣告檔案: 在 AutoJs6 專案中自動掛為 JavaScript 程式庫, 不安裝 npm 套件也有 AutoJs6 API 的自動完成; 可按專案開啟或關閉, 可在設定中檢查並下載更新
+* `新增` `project.json` 的欄位自動完成, 說明與驗證
+* `新增` 檢視線上文件, 新建 AutoJs6 指令碼檔案與選擇裝置等動作, 以及指令碼編輯器右上角的浮動工具列
 
 [完整更新日誌](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hant-TW.md)
 

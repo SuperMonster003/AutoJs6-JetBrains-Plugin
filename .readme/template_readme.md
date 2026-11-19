@@ -59,6 +59,10 @@
 2. {{ usage_run }}
 3. {{ usage_log }}
 4. {{ usage_project }}
+5. {{ usage_http }}
+6. {{ usage_declarations }}
+7. {{ usage_project_json }}
+8. {{ usage_more_actions }}
 
 ******
 
@@ -81,6 +85,8 @@
 | {{ action_disconnect_all }} | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | {{ action_docs }} | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | {{ action_run_config }} | `Shift+F10` / `Ctrl+F2` | {{ text_same }} |
+
+{{ actions_vscode_keymap }}
 
 ******
 

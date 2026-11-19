@@ -68,6 +68,10 @@
 2. Ouvrez un script, puis exécutez-le, arrêtez-le ou enregistrez-le sur l'appareil depuis le menu contextuel `AutoJs6` de l'éditeur ou de la vue du projet, la barre d'outils principale ou `Tools` > `AutoJs6` (les modifications non enregistrées de l'éditeur sont aussi envoyées); vous pouvez aussi l'exécuter avec une configuration d'exécution AutoJs6 (`Shift+F10`) ou avec les actions ci-dessous, la fenêtre d'outils Run affichant alors l'état sur chaque appareil. Choisissez l'appareil cible dans le sélecteur de la barre d'outils principale
 3. Les journaux apparaissent dans la fenêtre d'outils `AutoJs6 Log` en bas, un onglet par appareil (un double-clic sur un appareil de la liste des appareils l'ouvre aussi), filtrables par niveau; un clic sur `fichier:ligne` ouvre le fichier local
 4. Créez un projet à partir du modèle AutoJs6 avec `Tools` > `AutoJs6` > `New AutoJs6 Project...` ou la boîte de dialogue de nouveau projet de l'IDE. Le menu contextuel `AutoJs6` de l'éditeur ou de la vue du projet et `Tools` > `AutoJs6` proposent `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil) et `Resync AutoJs6 Project` (tous les fichiers sont envoyés). `Pull Project Changes from Device...` liste les fichiers ajoutés ou modifiés sur l'appareil; vous pouvez d'abord voir les différences, puis choisir ce qu'il faut récupérer. Avec la synchronisation à l'enregistrement activée dans les paramètres, l'enregistrement d'un fichier l'enregistre aussi sur les appareils cibles
+5. Le pont de commandes HTTP local est compatible avec l'extension VSCode: un outil externe (par exemple un plugin d'un autre éditeur ou un script) déclenche une commande en appelant `http://127.0.0.1:10347/exec?cmd=<commande>&path=<chemin du fichier>`, par exemple `cmd=run` exécute le script indiqué et `cmd=stopAll` arrête tous les scripts; les 16 commandes de l'extension sont prises en charge. Le pont peut être désactivé, et son adresse d'écoute et son port modifiés, dans les paramètres; une notification s'affiche quand le port est déjà utilisé (par exemple par l'extension VSCode)
+6. Dans les projets qui ont un `project.json` AutoJs6, le plugin attache les fichiers de déclaration AutoJs6 (le paquet npm `@sm003/autojs6-dts`) comme bibliothèque JavaScript, si bien que les API comme `auto` et `images` sont complétées sans installer de paquets npm (nécessite la prise en charge de JavaScript, comme dans IntelliJ IDEA Ultimate et WebStorm). Un projet qui a `node_modules/@sm003/autojs6-dts` utilise sa propre copie. Dans `Settings` > `Tools` > `AutoJs6` > `Declarations`, vous pouvez choisir si le projet les utilise, voir la copie et la version utilisées, et rechercher des mises à jour (téléchargées seulement après votre confirmation); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` permet de basculer rapidement
+7. L'édition du `project.json` d'un projet AutoJs6 propose la complétion des champs, leurs descriptions (dans la langue de l'interface) et la vérification des types
+8. `Tools` > `AutoJs6` contient aussi `Select Device...` (liste les appareils connectés et ce qu'on peut en faire), `New AutoJs6 Script File` (crée un fichier JavaScript temporaire, aussi dans `File` > `New`) et `View Online Documentation`. La barre d'outils flottante en haut à droite des éditeurs de scripts a les mêmes 8 boutons que la barre de titre de l'extension VSCode (connecter, exécuter, arrêter, tout arrêter, enregistrer, exécuter le projet, enregistrer le projet, nouveau projet)
 
 ******
 
@@ -75,7 +79,7 @@
 
 ******
 
-Les touches F6 sont des raccourcis de refactorisation dans les IDE JetBrains, c'est pourquoi les raccourcis par défaut sont des raccourcis en deux temps commençant par `Ctrl+Alt+6`. Le plugin fournit aussi un keymap VSCode facultatif dont les raccourcis F6 correspondent à l'extension VSCode. Tous les raccourcis peuvent être modifiés dans `Settings` > `Keymap`
+Les touches F6 sont des raccourcis de refactorisation dans les IDE JetBrains, c'est pourquoi les raccourcis par défaut sont des raccourcis en deux temps: appuyez d'abord sur `Ctrl+Alt+6` (`Ctrl+Cmd+6` sous macOS, `Ctrl+Alt+Shift+6` sous Linux; le tableau indique les touches de Windows), puis sur la deuxième touche. Le plugin fournit aussi un keymap VSCode facultatif dont les raccourcis F6 correspondent à l'extension VSCode, et les raccourcis en deux temps y restent disponibles. Tous les raccourcis peuvent être modifiés dans `Settings` > `Keymap`, et toutes les actions se trouvent avec `Find Action` (`Ctrl+Shift+A`)
 
 | Action | Keymap par défaut | Keymap VSCode |
 |---|---|---|
@@ -90,6 +94,8 @@ Les touches F6 sont des raccourcis de refactorisation dans les IDE JetBrains, c'
 | Tout déconnecter | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | Voir la documentation en ligne | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | Exécuter / arrêter la configuration d'exécution courante | `Shift+F10` / `Ctrl+F2` | Identique |
+
+Pour utiliser le keymap VSCode, choisissez `AutoJs6 (VSCode)` dans `Settings` > `Keymap` (`AutoJs6 (VSCode, macOS)` sous macOS). Le keymap macOS reprend les touches Mac de l'extension VSCode: exécuter le projet `Cmd+F6`, connecter un appareil `Ctrl+Cmd+F6`, tout déconnecter `Ctrl+Cmd+Shift+F6`, voir la documentation en ligne `Cmd+Shift+F6`, le reste comme dans le tableau. Ce keymap reprend les raccourcis intégrés suivants, que les actions intégrées correspondantes perdent dans ce keymap (vous pouvez les réattribuer dans `Keymap`): sous Windows et Linux `F6` (`Move`), `Ctrl+F6` (`Change Signature`), `Ctrl+Shift+F6` (`Type Migration`), `Alt+F6` (`Edit Property Value`), `Ctrl+Alt+F6` (`Show Coverage Data`); sous macOS `F6` (`Move`), `Cmd+F6` (`Change Signature`), `Cmd+Shift+F6` (`Type Migration`)
 
 ******
 
@@ -118,7 +124,7 @@ Les touches F6 sont des raccourcis de refactorisation dans les IDE JetBrains, c'
 
 ******
 
-Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les connexions aux appareils, la découverte sur le réseau local (mDNS) et les téléchargements que vous confirmez (adb, mises à jour des fichiers de déclaration).
+Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les connexions aux appareils, la découverte sur le réseau local (mDNS) et les téléchargements que vous confirmez (adb, mises à jour des fichiers de déclaration). Par défaut, le pont de commandes HTTP local n'accepte que les requêtes de cet ordinateur (`127.0.0.1`).
 
 ## Journal des modifications
 
@@ -130,6 +136,11 @@ Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les
 * `Fonctionnalité` Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains
 * `Fonctionnalité` Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers
 * `Fonctionnalité` Projets AutoJs6: créer des projets à partir du modèle AutoJs6 (aussi depuis la boîte de dialogue de nouveau projet de l'IDE), exécuter et réexécuter les projets, les enregistrer sur l'appareil de façon incrémentale (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil), resynchroniser complètement, récupérer les modifications de l'appareil avec aperçu des différences, et synchroniser à l'enregistrement si on le souhaite
+* `Fonctionnalité` Un pont de commandes HTTP local compatible avec l'extension VSCode: un outil externe exécute, arrête ou enregistre des scripts et des projets en appelant `http://127.0.0.1:10347/exec?cmd=<commande>&path=<chemin>`, les 16 commandes de l'extension sont prises en charge, et le pont peut être désactivé ou déplacé vers une autre adresse et un autre port dans les paramètres
+* `Fonctionnalité` Raccourcis: par défaut, des raccourcis en deux temps commençant par `Ctrl+Alt+6` (`Ctrl+Cmd+6` sous macOS, `Ctrl+Alt+Shift+6` sous Linux), ainsi qu'un keymap VSCode facultatif dont les raccourcis F6 correspondent à l'extension VSCode
+* `Fonctionnalité` Fichiers de déclaration AutoJs6: attachés comme bibliothèque JavaScript dans les projets AutoJs6, si bien que les API d'AutoJs6 sont complétées sans installer de paquets npm; activables ou désactivables par projet, avec recherche et téléchargement des mises à jour dans les paramètres
+* `Fonctionnalité` Complétion, descriptions et validation des champs de `project.json`
+* `Fonctionnalité` Des actions pour voir la documentation en ligne, créer des fichiers de script AutoJs6 et choisir un appareil, ainsi qu'une barre d'outils flottante en haut à droite des éditeurs de scripts
 
 [Journal complet](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-fr.md)
 

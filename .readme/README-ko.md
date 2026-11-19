@@ -68,6 +68,10 @@
 2. 스크립트를 열고 편집기나 프로젝트 보기의 컨텍스트 메뉴 `AutoJs6`, 메인 도구 모음 또는 `Tools` > `AutoJs6`에서 실행, 중지하거나 기기에 저장합니다 (편집기의 저장하지 않은 변경 사항도 전송됩니다). AutoJs6 실행 구성 (`Shift+F10`) 또는 아래의 동작으로도 실행할 수 있으며, 이때 도구 창 Run에 기기마다 상태가 표시됩니다. 대상 기기는 메인 도구 모음에서 선택합니다
 3. 로그는 아래쪽 도구 창 `AutoJs6 Log`에 기기마다 탭으로 표시됩니다 (기기 목록에서 기기를 더블 클릭해도 열립니다). 수준으로 필터링할 수 있고, `파일:줄`을 클릭하면 로컬 파일이 열립니다
 4. `Tools` > `AutoJs6` > `New AutoJs6 Project...` 또는 IDE의 새 프로젝트 대화 상자에서 AutoJs6 템플릿으로 프로젝트를 만듭니다. 편집기나 프로젝트 보기의 컨텍스트 메뉴 `AutoJs6`와 `Tools` > `AutoJs6`에는 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (변경된 파일만 전송하고, 로컬에서 삭제한 파일은 기기에서도 삭제합니다)와 `Resync AutoJs6 Project` (모든 파일을 전송합니다)가 있습니다. `Pull Project Changes from Device...`는 기기에서 추가되거나 수정된 파일을 보여 주며, 차이를 먼저 확인한 뒤 가져올 파일을 고를 수 있습니다. 설정에서 저장 시 자동 동기화를 켜면 파일을 저장할 때 대상 기기에도 저장됩니다
+5. 로컬 HTTP 명령 브리지는 VSCode 확장 기능과 호환됩니다: 외부 도구 (다른 편집기의 플러그인이나 스크립트 등)가 `http://127.0.0.1:10347/exec?cmd=<명령>&path=<파일 경로>`로 요청하면 명령이 실행됩니다. 예를 들어 `cmd=run`은 지정한 스크립트를 실행하고 `cmd=stopAll`은 모든 스크립트를 중지하며, 확장 기능의 명령 16개를 모두 지원합니다. 설정에서 브리지를 끄거나 수신 주소와 포트를 바꿀 수 있고, 포트가 이미 사용 중이면 (예를 들어 VSCode 확장 기능도 실행 중이면) 알림이 표시됩니다
+6. AutoJs6 `project.json`이 있는 프로젝트에서는 플러그인이 AutoJs6 선언 파일 (npm 패키지 `@sm003/autojs6-dts`)을 JavaScript 라이브러리로 연결하므로, npm 패키지를 설치하지 않아도 `auto`, `images` 등의 API가 자동 완성됩니다 (JavaScript 지원이 필요하며 IntelliJ IDEA Ultimate, WebStorm 등에서 쓸 수 있습니다). 프로젝트에 `node_modules/@sm003/autojs6-dts`가 있으면 프로젝트의 사본을 씁니다. `Settings` > `Tools` > `AutoJs6` > `Declarations`에서 이 프로젝트에서 쓸지 정하고, 사용 중인 사본과 버전을 확인하고, 업데이트를 확인해 내려받을 수 있습니다 (확인한 뒤에만 내려받습니다). `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project`로 빠르게 전환할 수 있습니다
+7. AutoJs6 프로젝트의 `project.json`을 편집할 때 필드 자동 완성, 필드 설명 (화면 언어로 표시), 형식 검증을 쓸 수 있습니다
+8. `Tools` > `AutoJs6`에는 `Select Device...` (연결된 기기와 할 수 있는 작업 목록), `New AutoJs6 Script File` (JavaScript 스크래치 파일을 만들며 `File` > `New`에도 있습니다), `View Online Documentation`도 있습니다. 스크립트 편집기 오른쪽 위의 플로팅 도구 모음에는 VSCode 확장 기능의 제목 표시줄과 같은 버튼 8개 (연결, 실행, 중지, 모두 중지, 저장, 프로젝트 실행, 프로젝트 저장, 새 프로젝트)가 있습니다
 
 ******
 
@@ -75,7 +79,7 @@
 
 ******
 
-JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키는 `Ctrl+Alt+6`으로 시작하는 2단계 단축키입니다. 플러그인은 VSCode 확장 기능과 같은 F6 단축키를 쓰는 선택적인 VSCode 키맵도 제공합니다. 모든 단축키는 `Settings` > `Keymap`에서 바꿀 수 있습니다
+JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키는 2단계 단축키입니다: 먼저 `Ctrl+Alt+6` (macOS는 `Ctrl+Cmd+6`, Linux는 `Ctrl+Alt+Shift+6`이며 아래 표는 Windows 키입니다)을 누르고 두 번째 키를 누릅니다. 플러그인은 VSCode 확장 기능과 같은 F6 단축키를 쓰는 선택적인 VSCode 키맵도 제공하며, 이 키맵에서도 2단계 단축키를 쓸 수 있습니다. 모든 단축키는 `Settings` > `Keymap`에서 바꿀 수 있고, 모든 동작은 `Find Action` (`Ctrl+Shift+A`)으로 찾을 수 있습니다
 
 | 동작 | 기본 키맵 | VSCode 키맵 |
 |---|---|---|
@@ -90,6 +94,8 @@ JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키�
 | 모두 연결 해제 | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | 온라인 문서 보기 | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | 현재 실행 구성 실행 / 중지 | `Shift+F10` / `Ctrl+F2` | 왼쪽과 같음 |
+
+VSCode 키맵을 쓰려면 `Settings` > `Keymap`에서 `AutoJs6 (VSCode)` (macOS는 `AutoJs6 (VSCode, macOS)`)를 선택합니다. macOS 키맵은 VSCode 확장 기능의 Mac 키와 같습니다: 프로젝트 실행 `Cmd+F6`, 기기 연결 `Ctrl+Cmd+F6`, 모두 연결 해제 `Ctrl+Cmd+Shift+F6`, 온라인 문서 보기 `Cmd+Shift+F6`, 나머지는 표와 같습니다. 이 키맵은 다음 기본 제공 단축키를 사용하므로, 해당 기본 제공 동작은 이 키맵에서 그 단축키를 잃습니다 (`Keymap`에서 다시 지정할 수 있습니다): Windows와 Linux는 `F6` (`Move`), `Ctrl+F6` (`Change Signature`), `Ctrl+Shift+F6` (`Type Migration`), `Alt+F6` (`Edit Property Value`), `Ctrl+Alt+F6` (`Show Coverage Data`), macOS는 `F6` (`Move`), `Cmd+F6` (`Change Signature`), `Cmd+Shift+F6` (`Type Migration`)
 
 ******
 
@@ -118,7 +124,7 @@ JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키�
 
 ******
 
-플러그인은 원격 측정 데이터를 수집하지 않습니다. 기기 연결, LAN 검색 (mDNS), 사용자가 확인한 다운로드 (adb, 선언 파일 업데이트)에만 네트워크를 사용합니다.
+플러그인은 원격 측정 데이터를 수집하지 않습니다. 기기 연결, LAN 검색 (mDNS), 사용자가 확인한 다운로드 (adb, 선언 파일 업데이트)에만 네트워크를 사용합니다. 로컬 HTTP 명령 브리지는 기본적으로 이 컴퓨터의 요청 (`127.0.0.1`)만 받습니다.
 
 ## 변경 기록
 
@@ -130,6 +136,11 @@ JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키�
 * `추가` AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다
 * `추가` 기기 파일 탐색과 관리: 도구 창 `AutoJs6`과 프로젝트 보기에서 기기 폴더를 탐색하고, 기기 파일을 열어 편집 (저장하면 기기로 다시 업로드), 파일과 폴더 만들기, 이름 변경, 삭제, 업로드 (드래그 앤 드롭 가능), 다운로드
 * `추가` AutoJs6 프로젝트: AutoJs6 템플릿으로 프로젝트 만들기 (IDE의 새 프로젝트 대화 상자에서도 가능), 프로젝트 실행과 다시 실행, 기기에 프로젝트 증분 저장 (변경된 파일만 전송하고, 로컬에서 삭제한 파일은 기기에서도 삭제), 전체 재동기화, 차이 미리 보기와 함께 기기에서 변경 사항 가져오기, 선택적인 저장 시 자동 동기화
+* `추가` VSCode 확장 기능과 호환되는 로컬 HTTP 명령 브리지: 외부 도구가 `http://127.0.0.1:10347/exec?cmd=<명령>&path=<경로>`로 요청하면 스크립트와 프로젝트를 실행, 중지, 저장할 수 있습니다. 확장 기능의 명령 16개를 모두 지원하며, 설정에서 끄거나 주소와 포트를 바꿀 수 있습니다
+* `추가` 단축키: 기본값은 `Ctrl+Alt+6` (macOS는 `Ctrl+Cmd+6`, Linux는 `Ctrl+Alt+Shift+6`)으로 시작하는 2단계 단축키이며, VSCode 확장 기능과 같은 F6 단축키를 쓰는 선택적인 VSCode 키맵도 제공합니다
+* `추가` AutoJs6 선언 파일: AutoJs6 프로젝트에서 JavaScript 라이브러리로 자동 연결되므로 npm 패키지를 설치하지 않아도 AutoJs6 API가 자동 완성됩니다. 프로젝트마다 켜거나 끌 수 있고, 설정에서 업데이트를 확인해 내려받을 수 있습니다
+* `추가` `project.json` 필드의 자동 완성, 설명, 검증
+* `추가` 온라인 문서 보기, 새 AutoJs6 스크립트 파일, 기기 선택 등의 동작과 스크립트 편집기 오른쪽 위의 플로팅 도구 모음
 
 [전체 변경 기록](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ko.md)
 

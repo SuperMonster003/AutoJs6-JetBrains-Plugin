@@ -68,6 +68,10 @@
 2. 打開腳本, 在編輯器或項目視圖的右鍵菜單 `AutoJs6`, 主工具欄或 `Tools` > `AutoJs6` 中運行, 停止或保存到設備 (編輯器中未保存的修改也會發送); 也可以用 AutoJs6 運行配置 (`Shift+F10`) 或下列動作運行, 運行時 Run 工具窗口顯示每台設備的狀態. 目標設備在主工具欄的下拉框中選擇
 3. 日誌顯示在底部的 `AutoJs6 Log` 工具窗口, 每台設備一個標籤 (在設備列表中雙擊設備也可打開), 可按級別過濾, 點擊 `文件:行號` 打開本地文件
 4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新建項目對話框, 從 AutoJs6 模板新建項目. 編輯器或項目視圖的右鍵菜單 `AutoJs6` 與 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只發送改動的文件, 本地已刪除的文件在設備上也刪除) 與 `Resync AutoJs6 Project` (發送全部文件). `Pull Project Changes from Device...` 列出設備上新增與修改的文件, 可先查看差異再選擇拉取. 在設置中開啟保存時自動同步後, 保存文件時會自動保存到目標設備
+5. 本地 HTTP 命令橋與 VSCode 擴展兼容: 外部工具 (例如其他編輯器的插件或腳本) 請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<文件路徑>` 即可觸發命令, 例如 `cmd=run` 運行指定的腳本, `cmd=stopAll` 停止所有腳本, 支持擴展的全部 16 個命令. 可在設置中關閉命令橋, 或更改監聽地址與端口; 端口已被佔用時 (例如 VSCode 擴展也在運行) 會顯示通知
+6. 在含 AutoJs6 `project.json` 的項目中, 插件自動把 AutoJs6 聲明文件 (npm 包 `@sm003/autojs6-dts`) 掛為 JavaScript 庫, 不安裝 npm 包也有 `auto`, `images` 等 API 的代碼補全 (需要 JavaScript 支持, 例如 IntelliJ IDEA Ultimate 與 WebStorm). 項目中已有 `node_modules/@sm003/autojs6-dts` 時使用項目自帶的副本. 在 `Settings` > `Tools` > `AutoJs6` > `Declarations` 中可設置該項目是否掛載, 查看當前使用的副本與版本, 檢查並下載更新 (確認後才下載); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` 可快速切換
+7. 編輯 AutoJs6 項目的 `project.json` 時有字段補全, 字段說明 (隨界面語言) 與類型校驗
+8. `Tools` > `AutoJs6` 中還有 `Select Device...` (列出已連接的設備與可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿文件, 也在 `File` > `New` 中) 與 `View Online Documentation`. 腳本編輯器右上角的浮動工具欄提供與 VSCode 擴展標題欄相同的 8 個按鈕 (連接, 運行, 停止, 停止所有, 保存, 運行項目, 保存項目, 新建項目)
 
 ******
 
@@ -75,7 +79,7 @@
 
 ******
 
-F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `Ctrl+Alt+6` 開頭的兩段式快捷鍵. 插件另附一套可選的 VSCode 鍵位方案, 其中的 F6 系列與 VSCode 擴展一致. 所有快捷鍵都可以在 `Settings` > `Keymap` 中修改
+F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是兩段式快捷鍵: 先按 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, Linux 為 `Ctrl+Alt+Shift+6`, 下表以 Windows 為例), 再按第二個鍵. 插件另附一套可選的 VSCode 鍵位方案, 其中的 F6 系列與 VSCode 擴展一致, 兩段式快捷鍵仍可使用. 所有快捷鍵都可以在 `Settings` > `Keymap` 中修改, 所有動作都能用 `Find Action` (`Ctrl+Shift+A`) 搜到
 
 | 動作 | 默認鍵位 | VSCode 鍵位方案 |
 |---|---|---|
@@ -90,6 +94,8 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `C
 | 斷開所有連接 | `Ctrl+Alt+6, Shift+C` | `Ctrl+Alt+Shift+F6` |
 | 查看在線文檔 | `Ctrl+Alt+6, H` | `Alt+Shift+F6` |
 | 運行 / 停止當前運行配置 | `Shift+F10` / `Ctrl+F2` | 同左 |
+
+在 `Settings` > `Keymap` 中選擇 `AutoJs6 (VSCode)` (macOS 選擇 `AutoJs6 (VSCode, macOS)`) 即可啟用 VSCode 鍵位方案. macOS 方案與 VSCode 擴展的 Mac 鍵位一致: 運行項目 `Cmd+F6`, 建立設備連接 `Ctrl+Cmd+F6`, 斷開所有連接 `Ctrl+Cmd+Shift+F6`, 查看在線文檔 `Cmd+Shift+F6`, 其餘同上表. 該方案佔用以下內置快捷鍵, 對應的內置動作在該方案下不再使用這些快捷鍵 (可在 `Keymap` 中另行綁定): Windows 與 Linux 為 `F6` (`Move`), `Ctrl+F6` (`Change Signature`), `Ctrl+Shift+F6` (`Type Migration`), `Alt+F6` (`Edit Property Value`), `Ctrl+Alt+F6` (`Show Coverage Data`); macOS 為 `F6` (`Move`), `Cmd+F6` (`Change Signature`), `Cmd+Shift+F6` (`Type Migration`)
 
 ******
 
@@ -118,7 +124,7 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `C
 
 ******
 
-插件不收集遙測數據. 只在設備連接, 局域網發現 (mDNS) 與你確認的下載 (adb, 聲明文件更新) 時訪問網絡.
+插件不收集遙測數據. 只在設備連接, 局域網發現 (mDNS) 與你確認的下載 (adb, 聲明文件更新) 時訪問網絡. 本地 HTTP 命令橋默認只接受本機的請求 (`127.0.0.1`).
 
 ## 更新日誌
 
@@ -130,6 +136,11 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `C
 * `新增` AutoJs6 JetBrains 插件, 用於在 JetBrains IDE 中連接 AutoJs6 設備, 運行與停止腳本, 查看日誌, 保存文件與同步項目
 * `新增` 瀏覽與管理設備文件: 在 `AutoJs6` 工具窗口與項目視圖中瀏覽設備目錄, 打開並編輯設備文件 (保存後傳回設備), 新建, 重新命名, 刪除, 上傳 (可拖放) 與下載文件和文件夾
 * `新增` AutoJs6 項目: 用 AutoJs6 模板新建項目 (也可在 IDE 的新建項目對話框中創建), 運行與重新運行項目, 增量保存項目到設備 (只發送改動的文件, 本地刪除的文件在設備上也刪除), 重新完整同步, 從設備拉取變更並預覽差異, 以及可選的保存時自動同步
+* `新增` 與 VSCode 擴展兼容的本地 HTTP 命令橋: 外部工具請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路徑>` 即可運行, 停止或保存腳本與項目, 支持擴展的全部 16 個命令, 可在設置中關閉或更改地址與端口
+* `新增` 快捷鍵: 默認是以 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`, Linux 為 `Ctrl+Alt+Shift+6`) 開頭的兩段式快捷鍵, 另附可選的 VSCode 鍵位方案, 其中的 F6 系列與 VSCode 擴展一致
+* `新增` AutoJs6 聲明文件: 在 AutoJs6 項目中自動掛為 JavaScript 庫, 不安裝 npm 包也有 AutoJs6 API 的代碼補全; 可按項目開啟或關閉, 可在設置中檢查並下載更新
+* `新增` `project.json` 的字段補全, 說明與校驗
+* `新增` 查看在線文檔, 新建 AutoJs6 腳本文件與選擇設備等動作, 以及腳本編輯器右上角的浮動工具欄
 
 [完整更新日誌](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hant-HK.md)
 

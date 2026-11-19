@@ -25,6 +25,26 @@
         {
           "category": "feature",
           "text": "AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save"
+        },
+        {
+          "category": "feature",
+          "text": "A local HTTP command bridge compatible with the VSCode extension: external tools run, stop or save scripts and projects by requesting `http://127.0.0.1:10347/exec?cmd=<command>&path=<path>`, all 16 commands of the extension are supported, and the bridge can be turned off or moved to another address and port in the settings"
+        },
+        {
+          "category": "feature",
+          "text": "Shortcuts: the defaults are two-stroke shortcuts starting with `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS, `Ctrl+Alt+Shift+6` on Linux), plus an optional VSCode keymap whose F6 shortcuts match the VSCode extension"
+        },
+        {
+          "category": "feature",
+          "text": "AutoJs6 declaration files: attached as a JavaScript library in AutoJs6 projects, so the AutoJs6 APIs are completed without installing npm packages; can be turned on or off per project, and updates can be checked for and downloaded in the settings"
+        },
+        {
+          "category": "feature",
+          "text": "Completion, descriptions and validation for the fields of `project.json`"
+        },
+        {
+          "category": "feature",
+          "text": "Actions to view the online documentation, create AutoJs6 script files and select devices, and a floating toolbar at the top right of script editors"
         }
       ]
     }
