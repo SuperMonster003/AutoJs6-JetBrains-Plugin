@@ -65,8 +65,8 @@
 ******
 
 1. Cliquez sur le sélecteur d'appareil cible de la barre d'outils principale (il affiche `Connect device...` tant qu'aucun appareil n'est connecté), sur `Connect Device...` dans la fenêtre d'outils `AutoJs6` ou sur `Tools` > `AutoJs6`, puis choisissez un mode de connexion. Les appareils connectés apparaissent dans la liste des appareils de la fenêtre d'outils `AutoJs6` et la barre d'état affiche `AutoJs6: N`
-2. Ouvrez un script et exécutez-le avec une configuration d'exécution AutoJs6 (`Shift+F10`) ou avec les actions ci-dessous; choisissez l'appareil cible dans la barre d'outils
-3. Les journaux apparaissent dans la fenêtre d'outils `AutoJs6 Log` en bas, un onglet par appareil
+2. Ouvrez un script, puis exécutez-le, arrêtez-le ou enregistrez-le sur l'appareil depuis le menu contextuel `AutoJs6` de l'éditeur ou de la vue du projet, la barre d'outils principale ou `Tools` > `AutoJs6` (les modifications non enregistrées de l'éditeur sont aussi envoyées); vous pouvez aussi l'exécuter avec une configuration d'exécution AutoJs6 (`Shift+F10`) ou avec les actions ci-dessous, la fenêtre d'outils Run affichant alors l'état sur chaque appareil. Choisissez l'appareil cible dans le sélecteur de la barre d'outils principale
+3. Les journaux apparaissent dans la fenêtre d'outils `AutoJs6 Log` en bas, un onglet par appareil (un double-clic sur un appareil de la liste des appareils l'ouvre aussi), filtrables par niveau; un clic sur `fichier:ligne` ouvre le fichier local
 4. Créez un projet avec "Nouveau projet AutoJs6", puis exécutez-le et enregistrez-le avec les actions de projet
 
 ******

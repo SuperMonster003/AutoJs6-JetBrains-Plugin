@@ -65,8 +65,8 @@
 ******
 
 1. Haga clic en el selector de dispositivo de destino de la barra de herramientas principal (muestra `Connect device...` mientras no haya ningún dispositivo conectado), en `Connect Device...` de la ventana de herramientas `AutoJs6` o en `Tools` > `AutoJs6`, y seleccione una forma de conexión. Los dispositivos conectados aparecen en la lista de dispositivos de la ventana de herramientas `AutoJs6` y la barra de estado muestra `AutoJs6: N`
-2. Abra un script y ejecútelo con una configuración de ejecución de AutoJs6 (`Shift+F10`) o con las acciones siguientes; elija el dispositivo de destino en la barra de herramientas
-3. Los registros aparecen en la ventana de herramientas `AutoJs6 Log` de la parte inferior, una pestaña por dispositivo
+2. Abra un script y ejecútelo, deténgalo o guárdelo en el dispositivo desde el menú contextual `AutoJs6` del editor o de la vista de proyecto, la barra de herramientas principal o `Tools` > `AutoJs6` (también se envían los cambios sin guardar del editor); también puede ejecutarlo con una configuración de ejecución de AutoJs6 (`Shift+F10`) o con las acciones siguientes, y la ventana de herramientas Run muestra entonces el estado en cada dispositivo. Elija el dispositivo de destino en el selector de la barra de herramientas principal
+3. Los registros aparecen en la ventana de herramientas `AutoJs6 Log` de la parte inferior, una pestaña por dispositivo (también se abre con doble clic en un dispositivo de la lista de dispositivos), se pueden filtrar por nivel, y al hacer clic en `archivo:línea` se abre el archivo local
 4. Cree un proyecto con "Nuevo proyecto de AutoJs6" y después ejecútelo y guárdelo con las acciones de proyecto
 
 ******

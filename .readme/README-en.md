@@ -65,8 +65,8 @@
 ******
 
 1. Click the target device selector on the main toolbar (it shows `Connect device...` while no device is connected), `Connect Device...` in the `AutoJs6` tool window, or `Tools` > `AutoJs6`, then pick a connection method. Connected devices appear in the device list of the `AutoJs6` tool window, and the status bar shows `AutoJs6: N`
-2. Open a script and run it with an AutoJs6 run configuration (`Shift+F10`) or with the actions below; choose the target device in the toolbar
-3. Logs appear in the `AutoJs6 Log` tool window at the bottom, one tab per device
+2. Open a script and run it, stop it or save it to the device from the `AutoJs6` context menu of the editor or the Project view, the main toolbar or `Tools` > `AutoJs6` (unsaved changes in the editor are sent too); you can also run it with an AutoJs6 run configuration (`Shift+F10`) or with the actions below, and the Run tool window then shows the status on each device. Choose the target device in the selector of the main toolbar
+3. Logs appear in the `AutoJs6 Log` tool window at the bottom, one tab per device (double-clicking a device in the device list also opens it), can be filtered by level, and `file:line` links open the local file
 4. Create a project with "New AutoJs6 Project", then run and save it with the project actions
 
 ******
