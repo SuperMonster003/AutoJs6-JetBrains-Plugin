@@ -9,4 +9,13 @@
         <runLineMarkerContributor language="JSON"
                                   implementationClass="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunLineMarkerContributor"/>
     </extensions>
+
+    <!-- Schema of AutoJs6 project.json files, in the plugin's language (P6.5, T19). -->
+    <extensions defaultExtensionNs="JavaScript.JsonSchema">
+        <ProviderFactory implementation="io.github.supermonster003.autojs6.jetbrains.extras.schema.ProjectConfigSchemaProviderFactory"/>
+    </extensions>
+    <applicationListeners>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.extras.schema.ProjectConfigSchemaLanguageListener"
+                  topic="io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings$Listener"/>
+    </applicationListeners>
 </idea-plugin>

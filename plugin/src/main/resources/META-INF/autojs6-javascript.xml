@@ -6,5 +6,20 @@
         <!-- Gutter run icon of AutoJs6 scripts / project.json (P3.2). -->
         <runLineMarkerContributor language="JavaScript"
                                   implementationClass="io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunLineMarkerContributor"/>
+
+        <!-- Declaration files (P6.4, D9, D17, T18): the plugin's copy of @sm003/autojs6-dts as a library of the
+             projects that mount it; a project with node_modules/@sm003/autojs6-dts uses that copy instead. -->
+        <additionalLibraryRootsProvider implementation="io.github.supermonster003.autojs6.jetbrains.extras.dts.DeclarationsLibraryProvider"/>
+        <postStartupActivity implementation="io.github.supermonster003.autojs6.jetbrains.extras.dts.DeclarationsStartupActivity"/>
+        <projectConfigurable parentId="io.github.supermonster003.autojs6.jetbrains.settings"
+                             id="io.github.supermonster003.autojs6.jetbrains.settings.declarations"
+                             key="extras.dts.settings.title" bundle="messages.AutoJs6Bundle" nonDefaultProject="true"
+                             instance="io.github.supermonster003.autojs6.jetbrains.extras.dts.DeclarationsConfigurable"/>
     </extensions>
+
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.ToggleProjectDeclarations" class="io.github.supermonster003.autojs6.jetbrains.extras.dts.ToggleProjectDeclarationsAction">
+            <add-to-group group-id="AutoJs6.ExtrasActions" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

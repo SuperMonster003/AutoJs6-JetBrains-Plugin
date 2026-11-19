@@ -1,5 +1,8 @@
 package io.github.supermonster003.autojs6.jetbrains.extras
 
+import com.intellij.openapi.actionSystem.DataKey
+import java.nio.file.Path
+
 /**
  * Action ids used by the extras (P6). The project actions belong to the `project` package (P4); the HTTP bridge and the
  * editor toolbar reach them only by these ids through the action manager, so this package does not import `project`.
@@ -16,6 +19,12 @@ object ExtrasActionIds {
     const val SAVE_PROJECT: String = "AutoJs6.SaveProject"
     const val RESYNC_PROJECT: String = "AutoJs6.ResyncProject"
     const val PULL_PROJECT_CHANGES: String = "AutoJs6.PullProjectChanges"
+
+    /**
+     * The folder in which [NEW_PROJECT] creates the project without asking (P4.2, `NewProjectAction.TARGET_DIR`): keys
+     * with the same name are the same key, so the action is still reached by name only.
+     */
+    val NEW_PROJECT_TARGET_DIR: DataKey<Path> = DataKey.create("AutoJs6.NewProject.TargetDir")
 
     /** The six project actions agreed with P4 (batch 5). */
     val PROJECT_ACTIONS: List<String> = listOf(NEW_PROJECT, RUN_PROJECT, RERUN_PROJECT, SAVE_PROJECT, RESYNC_PROJECT, PULL_PROJECT_CHANGES)

@@ -18,11 +18,13 @@ import com.sun.net.httpserver.HttpServer
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifications
 import io.github.supermonster003.autojs6.jetbrains.extras.ActionInvoker
+import io.github.supermonster003.autojs6.jetbrains.extras.ExtrasActionIds
 import io.github.supermonster003.autojs6.jetbrains.run.ScriptSources
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
 import java.net.BindException
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
+import java.nio.file.Path
 import java.util.concurrent.ExecutorService
 
 /**
@@ -171,7 +173,11 @@ class AutoJs6HttpBridge : Disposable {
             ConnectionNotifications.error(null, AutoJs6Bundle.message("extras.http.no.project", command.cmd))
             return
         }
-        when (ActionInvoker.invoke(command.actionId, project, listOfNotNull(file), PLACE)) {
+        val targetDir = targetDirOf(command, file)
+        val result = ActionInvoker.invoke(command.actionId, project, listOfNotNull(file), PLACE) { sink ->
+            if (targetDir != null) sink[ExtrasActionIds.NEW_PROJECT_TARGET_DIR] = targetDir
+        }
+        when (result) {
             ActionInvoker.Result.Done -> Unit
             ActionInvoker.Result.Missing -> ConnectionNotifications.error(project, AutoJs6Bundle.message("extras.http.unavailable", command.cmd))
             ActionInvoker.Result.Rejected -> ConnectionNotifications.warning(project, AutoJs6Bundle.message("extras.http.rejected", command.cmd))
@@ -215,5 +221,12 @@ class AutoJs6HttpBridge : Disposable {
             IdeFocusManager.getGlobalInstance().lastFocusedFrame?.project?.takeIf { it in open }?.let { return it }
             return open.firstOrNull()
         }
+
+        /**
+         * The folder `newProject` creates the project in without asking: an existing folder given as `path`, like the VSCode
+         * extension; otherwise `null` and the action asks for a folder.
+         */
+        internal fun targetDirOf(command: HttpCommand, file: VirtualFile?): Path? =
+            if (command == HttpCommand.NEW_PROJECT && file != null && file.isDirectory) file.toNioPath() else null
     }
 }

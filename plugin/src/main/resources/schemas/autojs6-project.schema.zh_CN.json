@@ -1,0 +1,997 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://docs.autojs6.com/schemas/project.zh_CN.json",
+  "title": "AutoJs6 项目配置 (project.json)",
+  "description": "AutoJs6 项目根目录中的 project.json. 顶层, launchConfig 与 build 段的键名不区分大小写, 并忽略字母与数字以外的字符, 许多键有别名; 值为 null 的键视为未写. 未知键保留原样.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "description": "项目名称, 打包时作为打包应用的应用名称 (APK 文件名为 <name>_v<versionName>.apk). 运行与打包都必须填写.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "versionName": {
+      "description": "版本名称, 写入打包应用, 例如 \"1.0.0\". 打包时必须填写.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "1.0.0"
+      ]
+    },
+    "versionCode": {
+      "description": "版本号, 写入打包应用; 打包时须为大于 0 的 32 位整数. 默认值为 1.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 2147483647,
+      "default": 1
+    },
+    "packageName": {
+      "description": "打包应用的包名, 例如 \"org.example.demo\": 至少两段, 以 \".\" 分隔, 每段以英文字母开头, 只含英文字母, 数字与下划线. 打包时必须填写.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+$",
+      "examples": [
+        "org.example.demo"
+      ]
+    },
+    "main": {
+      "description": "主脚本路径, 相对于项目目录. 主脚本为 .py 文件时必须同时声明 type 为 \"python\". 默认值为 \"main.js\".",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": "main.js",
+      "examples": [
+        "main.js",
+        "src/main.js",
+        "main.mjs",
+        "main.py"
+      ]
+    },
+    "type": {
+      "description": "项目类型, 普通的 AutoJs6 (Rhino 引擎) 项目不写此键. \"node\": Node.js 项目; \"python\": Python 项目 (不能打包); \"bun\": 打包时带入 Bun 运行时; \"quickjs\": 打包时被拒绝. 不区分大小写.",
+      "anyOf": [
+        {
+          "enum": [
+            "node",
+            "python",
+            "bun",
+            "quickjs"
+          ]
+        },
+        {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      ]
+    },
+    "assets": {
+      "description": "目前没有任何功能读取此项, 只在保存时保留. 打包时整个项目目录 (excludeDirs 中的目录除外) 都会进入打包应用. 默认值为 [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "excludeDirs": {
+      "description": "打包时排除的目录, 相对于项目目录, 末尾的 \"/\" 可以省略. 打包页保存时总会加入 \"build\". 默认值为 [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "examples": [
+        [
+          "build",
+          "tests"
+        ]
+      ]
+    },
+    "launchConfig": {
+      "description": "打包应用的启动配置. 只对打包应用起作用, 在 AutoJs6 中运行项目时不读取.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "logsVisible": {
+          "description": "启动时是否打开日志页面并在其中运行主脚本. 为 false 时不显示任何界面 (启动页也不显示), 直接运行主脚本. 默认值为 true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "splashVisible": {
+          "description": "启动时是否显示启动页. logsVisible 为 false 时启动页也不显示. 默认值为 true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "launcherVisible": {
+          "description": "是否在启动器中显示应用图标. 为 false 时, 图标在打包应用首次启动后隐藏. 默认值为 true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "logShortcutVisible": {
+          "description": "长按启动器图标时是否显示 \"日志\" 快捷方式 (需要 Android 7.1 及以上). 默认值为 false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "settingsShortcutVisible": {
+          "description": "长按启动器图标时是否显示 \"设置\" 快捷方式 (需要 Android 7.1 及以上). 默认值为 false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "runOnBoot": {
+          "description": "开机后是否自动运行主脚本 (不显示界面). 需要 android.permission.RECEIVE_BOOT_COMPLETED 权限, AutoJs6 6.8.1 起此项为 true 时打包始终保留该权限. 默认值为 false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "requiresSharedStorage": {
+          "description": "启动前是否要求共享存储访问; 未获得访问权限时, 打包应用在运行脚本前弹出说明对话框. permissions 中需要含有 MANAGE_EXTERNAL_STORAGE 或读写外部存储权限. 默认值为 false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "slug": {
+          "description": "启动页上的标语文本, 为空字符串时不显示. 默认值为 \"Powered by AutoJs6\".",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "Powered by AutoJs6"
+        }
+      },
+      "patternProperties": {
+        "^(showLogs|displayLogs)$": {
+          "description": "logsVisible 的别名, 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/logsVisible"
+            }
+          ]
+        },
+        "^hideLogs$": {
+          "description": "logsVisible 的反向别名 (AutoJs4, AutoX): 为 true 时等同于 \"logsVisible\": false. AutoJs6 6.8.1 之前的版本每次保存都会翻转其值, 改用规范键可以避免.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showSplash|displaySplash)$": {
+          "description": "splashVisible 的别名 (displaySplash 来自 AutoX), 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/splashVisible"
+            }
+          ]
+        },
+        "^hideSplash$": {
+          "description": "splashVisible 的反向别名: 为 true 时等同于 \"splashVisible\": false. AutoJs6 6.8.1 之前的版本每次保存都会翻转其值, 改用规范键可以避免.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showLauncher|displayLauncher)$": {
+          "description": "launcherVisible 的别名, 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/launcherVisible"
+            }
+          ]
+        },
+        "^hideLauncher$": {
+          "description": "launcherVisible 的反向别名 (AutoX): 为 true 时等同于 \"launcherVisible\": false. AutoJs6 6.8.1 之前的版本每次保存都会翻转其值, 改用规范键可以避免.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showLogShortcut|displayLogShortcut)$": {
+          "description": "logShortcutVisible 的别名, 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/logShortcutVisible"
+            }
+          ]
+        },
+        "^hideLogShortcut$": {
+          "description": "logShortcutVisible 的反向别名: 为 true 时等同于 \"logShortcutVisible\": false. AutoJs6 6.8.1 之前的版本每次保存都会翻转其值, 改用规范键可以避免.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "^(showSettingsShortcut|displaySettingsShortcut)$": {
+          "description": "settingsShortcutVisible 的别名, 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/settingsShortcutVisible"
+            }
+          ]
+        },
+        "^hideSettingsShortcut$": {
+          "description": "settingsShortcutVisible 的反向别名: 为 true 时等同于 \"settingsShortcutVisible\": false. AutoJs6 6.8.1 之前的版本每次保存都会翻转其值, 改用规范键可以避免.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "^(bootRun|autoRunOnBoot|bootAutoStart|autoStartOnBoot)$": {
+          "description": "runOnBoot 的别名, 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/runOnBoot"
+            }
+          ]
+        },
+        "^(slugText|splashText)$": {
+          "description": "slug 的别名 (splashText 来自 AutoX), 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/slug"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "build": {
+      "description": "打包信息, 由打包流程在每次打包完成后写回, 一般不需要手写. build.id 变化时打包应用重新解压项目文件.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "description": "构建 ID, 格式为 <8 位十六进制>-<number>, 由打包时间与打包序号计算.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "3C1F0A2B-3"
+          ]
+        },
+        "number": {
+          "description": "打包序号, 项目每打包一次加 1. 默认值为 0.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        },
+        "time": {
+          "description": "打包时间, Unix 毫秒. 默认值为 0.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        }
+      },
+      "patternProperties": {
+        "^build_id$": {
+          "description": "id 的别名 (AutoJs4, AutoX), 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/id"
+            }
+          ]
+        },
+        "^build_number$": {
+          "description": "number 的别名 (AutoJs4, AutoX), 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/number"
+            }
+          ]
+        },
+        "^build_time$": {
+          "description": "time 的别名 (AutoJs4, AutoX), 读取方式相同.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/time"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "icon": {
+      "description": "图标图片的路径, 相对于项目目录, 打包时用它替换打包应用的启动器图标. 新建项目时为 \"res/logo.png\".",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "res/logo.png"
+      ]
+    },
+    "abis": {
+      "description": "打包应用包含的 ABI 架构: arm64-v8a, armeabi-v7a, x86_64, x86 与 armeabi (也接受 arm64, v8a 等常见简写). 未写或为空时, 打包页预选本机支持的 ABI. 打包至少需要一个 ABI. 默认值为 [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86_64",
+              "x86",
+              "armeabi"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    },
+    "libs": {
+      "description": "打包应用带入的扩展库, 写名称或简写均可, 不区分大小写 (例如 \"OpenCV\" 或 \"cv\"). type 为 \"node\" 的项目总是带入 Node.js Runtime; \"Runtime DEX Compilation\" 带入运行时 DEX 编译器. 默认值为 [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "OpenCV",
+              "MLKit OCR",
+              "Paddle OCR",
+              "Rapid OCR",
+              "OpenCC",
+              "Pinyin",
+              "Pinyin4j",
+              "MLKit Barcode",
+              "MediaInfo",
+              "Image Quantization",
+              "Bundled Libraries",
+              "Java Libraries",
+              "Node.js Runtime",
+              "Embedded Node.js",
+              "Runtime DEX Compilation"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    },
+    "locales": {
+      "description": "打包应用保留的界面语言 (需要 APK Builder Template 插件 1.3.0 及以上). 英文始终保留. 未设置或为空数组时保留全部语言. 也识别 zh-CN, zh-TW 等写法, 不认识的值被忽略.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "zh-Hans",
+              "zh-Hant-HK",
+              "zh-Hant-TW",
+              "en",
+              "fr",
+              "es",
+              "ja",
+              "ko",
+              "ru",
+              "ar"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "node": {
+      "description": "Node.js 项目 (type 为 \"node\") 的运行配置. 段内的键名区分大小写. Node.js 运行时插件还会读取本段的其他键.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "backend": {
+          "description": "保留字段, 目前没有作用.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timeoutMs": {
+          "description": "整次执行的期限, 单位为毫秒. 未写, 为 0 或负数时不限时; TypeScript 项目写正数时至少按 30000 计.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "examples": [
+            120000
+          ]
+        },
+        "executionMode": {
+          "description": "执行模式: \"one_shot\" (单次执行), \"interactive_long_running\" (交互式常驻) 或 \"scheduled\" (定时任务). 也接受 oneshot, long_running, service, schedule, work_manager 等写法, 大小写与 \"-\" 不影响识别. 默认值为 \"one_shot\".",
+          "anyOf": [
+            {
+              "enum": [
+                "one_shot",
+                "interactive_long_running",
+                "scheduled"
+              ]
+            },
+            {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          ],
+          "default": "one_shot"
+        },
+        "entryDirective": {
+          "description": "入口指令, 由 nodejs, ui 与 ui-thread 组成, 例如 \"nodejs ui\"; 词之间可用空格, \",\", \";\" 或 \"|\" 分隔, 不区分大小写. 含有其他词时报错. 默认值为 \"nodejs\".",
+          "anyOf": [
+            {
+              "enum": [
+                "nodejs",
+                "nodejs ui",
+                "nodejs ui-thread",
+                "nodejs ui ui-thread"
+              ]
+            },
+            {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[\\s,;|]*(([nN][oO][dD][eE]([jJ][sS])?|[uU][iI]([-_]?[tT][hH][rR][eE][aA][dD])?)([\\s,;|]+([nN][oO][dD][eE]([jJ][sS])?|[uU][iI]([-_]?[tT][hH][rR][eE][aA][dD])?))*)?[\\s,;|]*$"
+            }
+          ],
+          "default": "nodejs"
+        },
+        "permissions": {
+          "description": "项目使用的 Node.js 桥接能力, 例如 \"ui\", \"files.write\". 声明此项 (即使是空数组) 后, 脚本只能使用其中列出的能力; 未声明时不做这一检查. 打包时按声明的能力补充所需的 Android 权限.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "ui",
+              "toast",
+              "files"
+            ]
+          ]
+        },
+        "bridgePermissions": {
+          "description": "与 node.permissions 相同的清单, 换一个键名书写.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "bun": {
+      "description": "Bun 项目的运行配置. 段内的键名区分大小写.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "timeoutMs": {
+          "description": "整次执行的期限, 单位为毫秒, 范围 1-600000, 超出范围时按边界值计. 执行参数 bun.timeoutMillis 优先于此项. 默认值为 60000.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 600000,
+          "default": 60000
+        },
+        "hostCapabilities": {
+          "description": "打包应用授予 Bun 脚本的宿主能力, 例如 \"ui.layout\", \"files.control\". 未知或重复的名称报错; execution.control 自动授予, 不能写在此处. 在 AutoJs6 中运行时不读取此项. 默认值为 [].",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "not": {
+              "const": "execution.control"
+            }
+          },
+          "uniqueItems": true,
+          "default": []
+        }
+      },
+      "additionalProperties": true
+    },
+    "agent": {
+      "description": "把项目登记为 3-Stove Agent 可以调用的脚本. 只允许下列 9 个键, 出现其他键或任何一项校验失败时项目不会被登记. 键名必须写作小写 \"agent\", 段内的键名区分大小写, project.json 必须是严格 JSON.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "description": "登记 ID, 只能由小写英文字母与数字组成, 以单个 \"-\" 连接, 例如 \"clean-download-installers\". 未写时由项目目录名生成.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "description": {
+          "description": "用途说明, 供 Agent 选择脚本. 必须填写, 不能为空.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parameters": {
+          "description": "参数的 JSON Schema 子集: 根对象的 type 必须为 \"object\", 只允许 type, properties, required 与 additionalProperties 四个键 (additionalProperties 只能为 false). 默认值为无参数.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "description": "必须为 \"object\".",
+              "const": "object"
+            },
+            "properties": {
+              "description": "按名称列出的参数; 参数名须符合 JavaScript 标识符的写法 (英文字母, 数字, \"_\" 与 \"$\", 不以数字开头).",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/agentParameter"
+              }
+            },
+            "required": {
+              "description": "必填参数的名称, 不能重复, 且必须在 properties 中定义.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "additionalProperties": {
+              "description": "只能为 false.",
+              "const": false
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "result": {
+          "description": "结果说明, 任意 JSON 对象, 供 Agent 理解脚本回传的结果.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "risk": {
+          "description": "风险等级: \"readonly\", \"normal\" 或 \"sensitive\". 默认值为 \"normal\".",
+          "enum": [
+            "readonly",
+            "normal",
+            "sensitive"
+          ],
+          "default": "normal"
+        },
+        "confirm": {
+          "description": "运行前是否需要用户确认: \"never\" 或 \"before-run\". risk 为 \"sensitive\" 时总是 \"before-run\". 默认值为 \"never\".",
+          "enum": [
+            "never",
+            "before-run"
+          ],
+          "default": "never"
+        },
+        "timeoutMs": {
+          "description": "执行超时, 单位为毫秒, 范围 1-300000. 默认值为 60000.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300000,
+          "default": 60000
+        },
+        "examples": {
+          "description": "示例目标, 每项为非空字符串, 供检索使用. 默认值为 [].",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "default": []
+        },
+        "tags": {
+          "description": "检索标签, 每项为非空字符串. 默认值为 [].",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "permissions": {
+      "description": "打包应用声明的 Android 权限. 写了此项即替换默认的 13 项权限清单. AutoJs6 6.8.1 起 FOREGROUND_SERVICE 与 FOREGROUND_SERVICE_SPECIAL_USE 始终保留.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "android.permission.WAKE_LOCK",
+        "android.permission.INTERNET",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "accessibilityService": {
+      "description": "打包应用是否声明无障碍服务 (需要 APK Builder Template 插件 1.3.0 及以上). 为 false 时不声明, 依赖无障碍服务的功能抛出错误. 未设置, 为 null 或 true 时照常声明.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "notificationListenerService": {
+      "description": "打包应用是否声明通知监听服务 (需要 APK Builder Template 插件 1.3.0 及以上). 为 false 时不声明, 脚本监听通知时抛出错误. 未设置, 为 null 或 true 时照常声明.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "signatureScheme": {
+      "description": "APK 签名方案. 读取时提取其中的 V1, V2, V3 (不区分大小写), 去重并排序后以 \" + \" 连接, 例如 \"v2,v1\" 读作 \"V1 + V2\". \"V2 + V3\" 与 \"V2\" 需要 Android 7.0 及以上, \"V3\" 需要 Android 9.0 及以上. 默认值为 \"V1 + V2\".",
+      "anyOf": [
+        {
+          "enum": [
+            "V1 + V2",
+            "V1 + V3",
+            "V1 + V2 + V3",
+            "V1",
+            "V2 + V3",
+            "V2",
+            "V3"
+          ]
+        },
+        {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      ],
+      "default": "V1 + V2"
+    },
+    "useFeatures": {
+      "description": "为项目的脚本启用的特性. 目前只有 \"continuation\", 启用后脚本顶层可以使用 continuation.await 等待 Promise. 打包应用也读取此项 (AutoJs6 6.8.1 起). 默认值为 [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "continuation"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    }
+  },
+  "patternProperties": {
+    "^projectName$": {
+      "description": "name 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/name"
+        }
+      ]
+    },
+    "^version$": {
+      "description": "versionName 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/versionName"
+        }
+      ]
+    },
+    "^package$": {
+      "description": "packageName 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/packageName"
+        }
+      ]
+    },
+    "^(mainName|mainScript|mainScriptName|mainScriptFile|mainScriptFileName|mainFile|mainFileName)$": {
+      "description": "main 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/main"
+        }
+      ]
+    },
+    "^projectType$": {
+      "description": "type 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/type"
+        }
+      ]
+    },
+    "^(asset|assetList)$": {
+      "description": "assets 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/assets"
+        }
+      ]
+    },
+    "^(ignoredDirs|ignore|excludedDirs)$": {
+      "description": "excludeDirs 的别名 (ignoredDirs 来自 AutoJs4 与 AutoX), 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/excludeDirs"
+        }
+      ]
+    },
+    "^launch$": {
+      "description": "launchConfig 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/launchConfig"
+        }
+      ]
+    },
+    "^buildInfo$": {
+      "description": "build 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/build"
+        }
+      ]
+    },
+    "^iconPath$": {
+      "description": "icon 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/icon"
+        }
+      ]
+    },
+    "^(abi|abiList)$": {
+      "description": "abis 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/abis"
+        }
+      ]
+    },
+    "^(lib|libList)$": {
+      "description": "libs 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/libs"
+        }
+      ]
+    },
+    "^(permission|permissionList)$": {
+      "description": "permissions 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/permissions"
+        }
+      ]
+    },
+    "^(signatureSchemes|signature)$": {
+      "description": "signatureScheme 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/signatureScheme"
+        }
+      ]
+    },
+    "^(useFeature|useFeatureList|features|feature|featureList)$": {
+      "description": "useFeatures 的别名, 读取方式相同.",
+      "allOf": [
+        {
+          "$ref": "#/properties/useFeatures"
+        }
+      ]
+    }
+  },
+  "additionalProperties": true,
+  "anyOf": [
+    {
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "required": [
+        "projectName"
+      ]
+    }
+  ],
+  "definitions": {
+    "agentParameter": {
+      "description": "单个参数. 只允许 type, description, enum, default, minimum, maximum, minLength 与 maxLength.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "参数类型.",
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean"
+          ]
+        },
+        "description": {
+          "description": "参数说明.",
+          "type": "string"
+        },
+        "enum": {
+          "description": "可选值: 不能为空且不能有重复值, 每项须符合 type.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "default": {
+          "description": "默认值, 必须符合其他约束."
+        },
+        "minimum": {
+          "description": "最小值, 只用于数值.",
+          "type": "number"
+        },
+        "maximum": {
+          "description": "最大值, 只用于数值.",
+          "type": "number"
+        },
+        "minLength": {
+          "description": "最小长度, 只用于字符串.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "description": "最大长度, 只用于字符串.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "minimum"
+                ]
+              },
+              {
+                "required": [
+                  "maximum"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "number",
+                  "integer"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "minLength"
+                ]
+              },
+              {
+                "required": [
+                  "maxLength"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

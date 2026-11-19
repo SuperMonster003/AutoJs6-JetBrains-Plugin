@@ -30,21 +30,27 @@ object ActionInvoker {
         data object Rejected : Result
     }
 
-    /** Must be called on the EDT. */
-    fun invoke(actionId: String, project: Project?, files: List<VirtualFile>, place: String): Result {
+    /** Must be called on the EDT. [extra] adds data of the action's own, such as [ExtrasActionIds.NEW_PROJECT_TARGET_DIR]. */
+    fun invoke(actionId: String, project: Project?, files: List<VirtualFile>, place: String, extra: (DataSink) -> Unit = {}): Result {
         val action = ActionManager.getInstance().getAction(actionId) ?: return Result.Missing
-        val callback: ActionCallback = ActionManager.getInstance().tryToExecute(action, null, ContextComponent(project, files), place, true)
+        val component = ContextComponent(project, files, extra)
+        val callback: ActionCallback = ActionManager.getInstance().tryToExecute(action, null, component, place, true)
         return if (callback.isRejected) Result.Rejected else Result.Done
     }
 
-    /** Provides the project and the files of an invocation. */
-    private class ContextComponent(private val project: Project?, private val files: List<VirtualFile>) : JComponent(), UiDataProvider {
+    /** Provides the project, the files and the extra data of an invocation. */
+    private class ContextComponent(
+        private val project: Project?,
+        private val files: List<VirtualFile>,
+        private val extra: (DataSink) -> Unit,
+    ) : JComponent(), UiDataProvider {
         override fun uiDataSnapshot(sink: DataSink) {
             sink[CommonDataKeys.PROJECT] = project
             if (files.isNotEmpty()) {
                 sink[CommonDataKeys.VIRTUAL_FILE] = files.first()
                 sink[CommonDataKeys.VIRTUAL_FILE_ARRAY] = files.toTypedArray()
             }
+            extra(sink)
         }
     }
 }

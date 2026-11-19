@@ -3,6 +3,12 @@ import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.Base64
 
 // IntelliJ Platform plugin (T1, T2): bundles the protocol module, hard-depends on the platform only (T3).
 plugins {
@@ -45,6 +51,8 @@ dependencies {
 
     intellijPlatform {
         create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
+        // P6.4: compile against the optional JavaScript dependency (autojs6-javascript.xml).
+        bundledPlugin("JavaScript")
         testFramework(TestFrameworkType.Platform)
     }
 }
@@ -134,5 +142,156 @@ tasks {
     test {
         systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
         systemProperty("autojs6.pluginVersion", project.version.toString())
+        // The *WithoutJavaScriptTest classes run in testWithoutJavaScript (below).
+        filter { excludeTestsMatching("*WithoutJavaScriptTest") }
+    }
+
+    check {
+        dependsOn("testWithoutJavaScript")
+    }
+}
+
+// T3, P6.4: the test IDE of `test` loads all bundled plugins of IntelliJ IDEA Ultimate, JavaScript included.
+// `testWithoutJavaScript` runs the *WithoutJavaScriptTest classes in the same IDE with the JavaScript plugin disabled,
+// like IDEs without JavaScript support (IntelliJ IDEA Community, Android Studio).
+intellijPlatformTesting {
+    testIde {
+        register("testWithoutJavaScript") {
+            plugins {
+                disablePlugin("JavaScript")
+            }
+            testFramework(TestFrameworkType.Platform)
+            task {
+                systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
+                systemProperty("autojs6.pluginVersion", project.version.toString())
+                filter { includeTestsMatching("*WithoutJavaScriptTest") }
+            }
+        }
+    }
+}
+
+// P6.4 (D17, Q89): the declaration files bundled with the plugin. The version and integrity in gradle.properties pin
+// the npm release; the tarball is downloaded once into the Gradle user home, checked, and packed as a resource that
+// the plugin unpacks into the IDE system directory on first use.
+@CacheableTask
+abstract class DownloadDeclarations : DefaultTask() {
+    @get:Input
+    abstract val packageVersion: Property<String>
+
+    @get:Input
+    abstract val integrity: Property<String>
+
+    @get:Internal
+    abstract val cacheDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun download() {
+        val version = packageVersion.get()
+        val expected = integrity.get()
+        val cached = cacheDir.get().asFile.resolve("autojs6-dts-$version.tgz")
+        if (!cached.isFile || integrityOf(cached) != expected) {
+            cached.parentFile.mkdirs()
+            val part = cached.resolveSibling("${cached.name}.part")
+            val url = "https://registry.npmjs.org/@sm003/autojs6-dts/-/autojs6-dts-$version.tgz"
+            logger.lifecycle("Downloading $url")
+            val connection = URI(url).toURL().openConnection() as HttpURLConnection
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 120_000
+            try {
+                connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+            } finally {
+                connection.disconnect()
+            }
+            val actual = integrityOf(part)
+            if (actual != expected) {
+                part.delete()
+                throw GradleException("@sm003/autojs6-dts $version: integrity $actual, expected $expected (autojs6DtsIntegrity in gradle.properties)")
+            }
+            Files.move(part.toPath(), cached.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val dir = out.resolve("declarations").apply { mkdirs() }
+        cached.copyTo(dir.resolve("autojs6-dts.tgz"), overwrite = true)
+        dir.resolve("autojs6-dts.properties").writeText(
+            buildString {
+                appendLine("version=$version")
+                appendLine("integrity=$expected")
+            },
+        )
+    }
+
+    private fun integrityOf(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-512")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return "sha512-" + Base64.getEncoder().encodeToString(digest.digest())
+    }
+}
+
+// Moves autojs6DtsVersion / autojs6DtsIntegrity in gradle.properties to the newest npm release (Q89):
+// ./gradlew :plugin:updateDeclarations
+abstract class UpdateDeclarations : DefaultTask() {
+    @get:Internal
+    abstract val propertiesFile: RegularFileProperty
+
+    @TaskAction
+    fun update() {
+        val connection = URI("https://registry.npmjs.org/@sm003/autojs6-dts/latest").toURL().openConnection() as HttpURLConnection
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 60_000
+        connection.setRequestProperty("Accept", "application/json")
+        val text = try {
+            connection.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
+        } finally {
+            connection.disconnect()
+        }
+        @Suppress("UNCHECKED_CAST")
+        val root = groovy.json.JsonSlurper().parseText(text) as Map<String, Any?>
+        val version = root["version"] as? String ?: throw GradleException("No version in $text")
+        @Suppress("UNCHECKED_CAST")
+        val integrity = (root["dist"] as? Map<String, Any?>)?.get("integrity") as? String ?: throw GradleException("No dist.integrity in $text")
+        if (!Regex("""\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?""").matches(version)) throw GradleException("Unexpected version $version")
+        if (!integrity.startsWith("sha512-")) throw GradleException("Unexpected integrity $integrity")
+        val file = propertiesFile.get().asFile
+        val lines = file.readLines().map { line ->
+            when {
+                line.startsWith("autojs6DtsVersion ") || line.startsWith("autojs6DtsVersion=") -> "autojs6DtsVersion = $version"
+                line.startsWith("autojs6DtsIntegrity ") || line.startsWith("autojs6DtsIntegrity=") -> "autojs6DtsIntegrity = $integrity"
+                else -> line
+            }
+        }
+        file.writeText(buildString { lines.forEach { appendLine(it) } })
+        logger.lifecycle("@sm003/autojs6-dts $version ($integrity) -> ${file.name}")
+    }
+}
+
+val downloadDeclarations = tasks.register<DownloadDeclarations>("downloadDeclarations") {
+    group = "autojs6"
+    description = "Downloads the pinned @sm003/autojs6-dts release that the plugin bundles (P6.4)."
+    packageVersion = providers.gradleProperty("autojs6DtsVersion")
+    integrity = providers.gradleProperty("autojs6DtsIntegrity")
+    cacheDir = File(gradle.gradleUserHomeDir, "caches/autojs6-dts")
+    outputDir = layout.buildDirectory.dir("generated/declarations")
+}
+
+tasks.register<UpdateDeclarations>("updateDeclarations") {
+    group = "autojs6"
+    description = "Moves the bundled @sm003/autojs6-dts release in gradle.properties to the newest one on npm (Q89)."
+    propertiesFile = rootProject.layout.projectDirectory.file("gradle.properties")
+}
+
+sourceSets {
+    main {
+        resources.srcDir(downloadDeclarations.flatMap { it.outputDir })
     }
 }

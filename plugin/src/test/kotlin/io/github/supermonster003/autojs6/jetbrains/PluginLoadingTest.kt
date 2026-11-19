@@ -57,8 +57,8 @@ class PluginLoadingTest : BasePlatformTestCase() {
     }
 
     fun testBundleAndIconsResolve() {
-        assertEquals("AutoJs6", AutoJs6Bundle.message("common.plugin.name"))
-        assertTrue(AutoJs6Bundle.message("common.host.required", ProtocolDefaults.MIN_HOST_VERSION).contains("6.8.0"))
+        assertEquals("AutoJs6", AutoJs6Bundle.message("toolwindow.stripe.AutoJs6"))
+        assertTrue(AutoJs6Bundle.message("connection.handshake.host.too.old", ProtocolDefaults.MIN_HOST_VERSION, "6.7.0", 4900).contains("6.8.0"))
         for (icon in listOf(AutoJs6Icons.AutoJs6, AutoJs6Icons.Device, AutoJs6Icons.DeviceDisconnected)) {
             assertEquals(16, icon.iconWidth)
         }

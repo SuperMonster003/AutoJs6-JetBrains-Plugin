@@ -29,12 +29,14 @@ import java.net.ServerSocket
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * P6.1 in the test IDE: the bridge listens and answers like the extension, a port in use is reported, the commands
  * route to registered actions (the project actions to the ids agreed with P4), paths are checked before an action runs,
- * and [ActionInvoker] passes the project and the file to the action.
+ * [ActionInvoker] passes the project and the file to the action, and `newProject` with an existing folder creates the
+ * project there without asking (like the extension).
  */
 class HttpBridgeTest : BasePlatformTestCase() {
 
@@ -43,6 +45,7 @@ class HttpBridgeTest : BasePlatformTestCase() {
     private val failures: MutableList<Throwable> = CopyOnWriteArrayList()
     private val notifications: MutableList<Notification> = CopyOnWriteArrayList()
     private val registered = ArrayList<String>()
+    private val replaced = ArrayList<Pair<String, AnAction>>()
     private lateinit var savedBrowser: (String) -> Unit
 
     override fun setUp() {
@@ -63,6 +66,7 @@ class HttpBridgeTest : BasePlatformTestCase() {
         try {
             ViewDocumentAction.browser = savedBrowser
             registered.forEach { ActionManager.getInstance().unregisterAction(it) }
+            replaced.forEach { (id, original) -> ActionManager.getInstance().replaceAction(id, original) }
         } catch (e: Throwable) {
             addSuppressedException(e)
         } finally {
@@ -205,6 +209,35 @@ class HttpBridgeTest : BasePlatformTestCase() {
         assertEquals(ActionInvoker.Result.Missing, ActionInvoker.invoke("AutoJs6.Test.NoSuchAction", project, emptyList(), AutoJs6HttpBridge.PLACE))
     }
 
+    fun testNewProjectWithAnExistingFolderCreatesTheProjectThereWithoutAsking() {
+        HeadlessDataManager.fallbackToProductionDataManager(testRootDisposable)
+        val action = CaptureAction()
+        replace(ExtrasActionIds.NEW_PROJECT, action)
+        dispatchForReal()
+        val address = listen()
+        val dir = Files.createTempDirectory("jb-p6-http")
+        val script = Files.write(dir.resolve("main.js"), "toast(1)".toByteArray())
+        try {
+            get(address, "/exec?cmd=newProject&path=" + URLEncoder.encode(dir.toString(), Charsets.UTF_8))
+            waitUntil("newProject with a folder", LONG_WAIT) { action.calls.size == 1 }
+            assertEquals(dir.toRealPath(), action.calls[0].targetDir?.toRealPath())
+            assertEquals(dir.fileName.toString(), action.calls[0].file?.name)
+
+            // A file or a missing folder: the folder chooser asks (it starts at the file), as in the extension.
+            get(address, "/exec?cmd=newProject&path=" + URLEncoder.encode(script.toString(), Charsets.UTF_8))
+            waitUntil("newProject with a file", LONG_WAIT) { action.calls.size == 2 }
+            assertNull(action.calls[1].targetDir)
+            assertEquals("main.js", action.calls[1].file?.name)
+
+            get(address, "/exec?cmd=newProject&path=" + URLEncoder.encode(dir.resolve("missing").toString(), Charsets.UTF_8))
+            waitUntil("newProject with a missing folder", LONG_WAIT) { action.calls.size == 3 }
+            assertEquals(Call(action.calls[2].project, null, AutoJs6HttpBridge.PLACE), action.calls[2])
+        } finally {
+            Files.deleteIfExists(script)
+            Files.deleteIfExists(dir)
+        }
+    }
+
     fun testProjectForPrefersTheProjectOfTheFile() {
         val file = myFixture.tempDirFixture.createFile("b.js", "")
         assertEquals(project, AutoJs6HttpBridge.projectFor(file))
@@ -216,7 +249,14 @@ class HttpBridgeTest : BasePlatformTestCase() {
         registered += id
     }
 
-    private data class Call(val project: Project?, val file: VirtualFile?, val place: String)
+    private fun replace(id: String, action: AnAction) {
+        val manager = ActionManager.getInstance()
+        val original = manager.getAction(id) ?: throw AssertionError("$id is not registered")
+        manager.replaceAction(id, action)
+        replaced += id to original
+    }
+
+    private data class Call(val project: Project?, val file: VirtualFile?, val place: String, val targetDir: Path? = null)
 
     private companion object {
         /** Upper bound only: the first tests of a run share the EDT with the IDE's own start-up work. */
@@ -235,7 +275,7 @@ class HttpBridgeTest : BasePlatformTestCase() {
         }
 
         override fun actionPerformed(e: AnActionEvent) {
-            calls += Call(e.project, e.getData(CommonDataKeys.VIRTUAL_FILE), e.place)
+            calls += Call(e.project, e.getData(CommonDataKeys.VIRTUAL_FILE), e.place, e.getData(ExtrasActionIds.NEW_PROJECT_TARGET_DIR))
         }
     }
 }

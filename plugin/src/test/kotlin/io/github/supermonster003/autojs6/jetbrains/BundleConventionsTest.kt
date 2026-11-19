@@ -55,7 +55,7 @@ class BundleConventionsTest {
         val loader = javaClass.classLoader
         val zh = ResourceBundle.getBundle("messages.AutoJs6Bundle", Locale.SIMPLIFIED_CHINESE, loader)
         val en = ResourceBundle.getBundle("messages.AutoJs6Bundle", Locale.ROOT, loader)
-        assertTrue(zh.getString("common.host.required").startsWith("需要"))
-        assertTrue(en.getString("common.host.required").startsWith("Requires"))
+        assertTrue(zh.getString("connection.handshake.host.too.old").contains("版本过低"))
+        assertTrue(en.getString("connection.handshake.host.too.old").contains("too old"))
     }
 }

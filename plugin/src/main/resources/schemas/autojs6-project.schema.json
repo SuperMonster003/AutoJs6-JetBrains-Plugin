@@ -1,0 +1,997 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://docs.autojs6.com/schemas/project.json",
+  "title": "AutoJs6 project configuration (project.json)",
+  "description": "project.json in the root of an AutoJs6 project. At the top level and in launchConfig and build, key names ignore case and characters other than letters and digits, and many keys have aliases; a null value counts as not set. Unknown keys are kept.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "description": "Project name, also the app name of the packaged app (the APK is named <name>_v<versionName>.apk). Required for running and packaging.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "versionName": {
+      "description": "Version name written into the packaged app, for example \"1.0.0\". Required for packaging.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "1.0.0"
+      ]
+    },
+    "versionCode": {
+      "description": "Version code written into the packaged app; packaging needs a 32-bit integer greater than 0. Default: 1.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 2147483647,
+      "default": 1
+    },
+    "packageName": {
+      "description": "Package name of the packaged app, for example \"org.example.demo\": at least two parts separated by \".\", each starting with a letter and containing only letters, digits and underscores. Required for packaging.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*([.][A-Za-z][A-Za-z0-9_]*)+$",
+      "examples": [
+        "org.example.demo"
+      ]
+    },
+    "main": {
+      "description": "Path of the main script, relative to the project directory. A .py main script requires type \"python\". Default: \"main.js\".",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": "main.js",
+      "examples": [
+        "main.js",
+        "src/main.js",
+        "main.mjs",
+        "main.py"
+      ]
+    },
+    "type": {
+      "description": "Project type; omit it for a normal AutoJs6 (Rhino) project. \"node\": Node.js project; \"python\": Python project (cannot be packaged); \"bun\": packaging bundles the Bun runtime; \"quickjs\": rejected by packaging. Case-insensitive.",
+      "anyOf": [
+        {
+          "enum": [
+            "node",
+            "python",
+            "bun",
+            "quickjs"
+          ]
+        },
+        {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      ]
+    },
+    "assets": {
+      "description": "Not read by any feature, only kept when saving. Packaging includes the whole project directory except excludeDirs. Default: [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "excludeDirs": {
+      "description": "Directories excluded from packaging, relative to the project directory; the trailing \"/\" is optional. Saving on the build page always adds \"build\". Default: [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "examples": [
+        [
+          "build",
+          "tests"
+        ]
+      ]
+    },
+    "launchConfig": {
+      "description": "Launch configuration of the packaged app. Only packaged apps read it; running the project in AutoJs6 does not.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "logsVisible": {
+          "description": "Whether the packaged app opens the log page at launch and runs the main script in it. false shows no UI at all (not even the splash screen) and runs the main script directly. Default: true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "splashVisible": {
+          "description": "Whether the splash screen is shown at launch. Never shown when logsVisible is false. Default: true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "launcherVisible": {
+          "description": "Whether the app icon is shown in the launcher. When false, the icon is hidden after the first launch. Default: true.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "logShortcutVisible": {
+          "description": "Whether long-pressing the launcher icon shows a \"Log\" shortcut (Android 7.1 and above). Default: false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "settingsShortcutVisible": {
+          "description": "Whether long-pressing the launcher icon shows a \"Settings\" shortcut (Android 7.1 and above). Default: false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "runOnBoot": {
+          "description": "Whether the main script runs automatically (without UI) after boot. Needs android.permission.RECEIVE_BOOT_COMPLETED, which packaging always keeps when this is true (AutoJs6 6.8.1 and above). Default: false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "requiresSharedStorage": {
+          "description": "Whether shared storage access is required before running scripts; without it, the packaged app first shows a dialog that leads to the settings. permissions should contain MANAGE_EXTERNAL_STORAGE or the external storage permissions. Default: false.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "slug": {
+          "description": "Slogan text on the splash screen; an empty string shows none. Default: \"Powered by AutoJs6\".",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "Powered by AutoJs6"
+        }
+      },
+      "patternProperties": {
+        "^(showLogs|displayLogs)$": {
+          "description": "Alias of logsVisible, read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/logsVisible"
+            }
+          ]
+        },
+        "^hideLogs$": {
+          "description": "Reversed alias of logsVisible (AutoJs4, AutoX): true here equals \"logsVisible\": false. AutoJs6 before 6.8.1 flips its value on every save; the canonical key avoids this.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showSplash|displaySplash)$": {
+          "description": "Alias of splashVisible (displaySplash: AutoX), read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/splashVisible"
+            }
+          ]
+        },
+        "^hideSplash$": {
+          "description": "Reversed alias of splashVisible: true here equals \"splashVisible\": false. AutoJs6 before 6.8.1 flips its value on every save; the canonical key avoids this.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showLauncher|displayLauncher)$": {
+          "description": "Alias of launcherVisible, read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/launcherVisible"
+            }
+          ]
+        },
+        "^hideLauncher$": {
+          "description": "Reversed alias of launcherVisible (AutoX): true here equals \"launcherVisible\": false. AutoJs6 before 6.8.1 flips its value on every save; the canonical key avoids this.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "^(showLogShortcut|displayLogShortcut)$": {
+          "description": "Alias of logShortcutVisible, read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/logShortcutVisible"
+            }
+          ]
+        },
+        "^hideLogShortcut$": {
+          "description": "Reversed alias of logShortcutVisible: true here equals \"logShortcutVisible\": false. AutoJs6 before 6.8.1 flips its value on every save; the canonical key avoids this.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "^(showSettingsShortcut|displaySettingsShortcut)$": {
+          "description": "Alias of settingsShortcutVisible, read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/settingsShortcutVisible"
+            }
+          ]
+        },
+        "^hideSettingsShortcut$": {
+          "description": "Reversed alias of settingsShortcutVisible: true here equals \"settingsShortcutVisible\": false. AutoJs6 before 6.8.1 flips its value on every save; the canonical key avoids this.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
+        "^(bootRun|autoRunOnBoot|bootAutoStart|autoStartOnBoot)$": {
+          "description": "Alias of runOnBoot, read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/runOnBoot"
+            }
+          ]
+        },
+        "^(slugText|splashText)$": {
+          "description": "Alias of slug (splashText: AutoX), read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/launchConfig/properties/slug"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "build": {
+      "description": "Build information, written back after each packaging; usually not written by hand. When build.id changes, the packaged app extracts the project files again.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "description": "Build ID in the form <8 hex digits>-<number>, computed from the build time and build number.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "3C1F0A2B-3"
+          ]
+        },
+        "number": {
+          "description": "Build number, increased by 1 on each packaging. Default: 0.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        },
+        "time": {
+          "description": "Build time in Unix milliseconds. Default: 0.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        }
+      },
+      "patternProperties": {
+        "^build_id$": {
+          "description": "Alias of id (AutoJs4, AutoX), read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/id"
+            }
+          ]
+        },
+        "^build_number$": {
+          "description": "Alias of number (AutoJs4, AutoX), read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/number"
+            }
+          ]
+        },
+        "^build_time$": {
+          "description": "Alias of time (AutoJs4, AutoX), read the same way.",
+          "allOf": [
+            {
+              "$ref": "#/properties/build/properties/time"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "icon": {
+      "description": "Path of the icon image, relative to the project directory; packaging uses it as the launcher icon. New projects use \"res/logo.png\".",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "res/logo.png"
+      ]
+    },
+    "abis": {
+      "description": "ABIs included in the packaged app: arm64-v8a, armeabi-v7a, x86_64, x86 and armeabi (short forms such as arm64 or v8a are also accepted). Not set or empty: the build page preselects the ABIs of the device. Packaging needs at least one. Default: [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86_64",
+              "x86",
+              "armeabi"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    },
+    "libs": {
+      "description": "Extension libraries bundled into the packaged app, by name or short form, case-insensitive (for example \"OpenCV\" or \"cv\"). Projects of type \"node\" always bundle Node.js Runtime; \"Runtime DEX Compilation\" adds the runtime DEX compiler. Default: [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "OpenCV",
+              "MLKit OCR",
+              "Paddle OCR",
+              "Rapid OCR",
+              "OpenCC",
+              "Pinyin",
+              "Pinyin4j",
+              "MLKit Barcode",
+              "MediaInfo",
+              "Image Quantization",
+              "Bundled Libraries",
+              "Java Libraries",
+              "Node.js Runtime",
+              "Embedded Node.js",
+              "Runtime DEX Compilation"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    },
+    "locales": {
+      "description": "Interface languages kept by the packaged app (needs APK Builder Template 1.3.0 and above). English is always kept. Not set or empty keeps all languages. Forms such as zh-CN or zh-TW are recognized; unknown values are ignored.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "zh-Hans",
+              "zh-Hant-HK",
+              "zh-Hant-TW",
+              "en",
+              "fr",
+              "es",
+              "ja",
+              "ko",
+              "ru",
+              "ar"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "node": {
+      "description": "Run configuration of a Node.js project (type \"node\"). Keys in this section are case-sensitive. The Node.js runtime plugin also reads other keys here.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "backend": {
+          "description": "Reserved, currently has no effect.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timeoutMs": {
+          "description": "Deadline of the whole execution in milliseconds. Not set, 0 or negative means no limit; a positive value for a TypeScript project counts as at least 30000.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "examples": [
+            120000
+          ]
+        },
+        "executionMode": {
+          "description": "Execution mode: \"one_shot\", \"interactive_long_running\" or \"scheduled\". Forms such as oneshot, long_running, service, schedule or work_manager are also accepted, ignoring case and \"-\". Default: \"one_shot\".",
+          "anyOf": [
+            {
+              "enum": [
+                "one_shot",
+                "interactive_long_running",
+                "scheduled"
+              ]
+            },
+            {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          ],
+          "default": "one_shot"
+        },
+        "entryDirective": {
+          "description": "Entry directive made of the words nodejs, ui and ui-thread, for example \"nodejs ui\"; words may be separated by spaces, \",\", \";\" or \"|\", case-insensitive. Other words are an error. Default: \"nodejs\".",
+          "anyOf": [
+            {
+              "enum": [
+                "nodejs",
+                "nodejs ui",
+                "nodejs ui-thread",
+                "nodejs ui ui-thread"
+              ]
+            },
+            {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[\\s,;|]*(([nN][oO][dD][eE]([jJ][sS])?|[uU][iI]([-_]?[tT][hH][rR][eE][aA][dD])?)([\\s,;|]+([nN][oO][dD][eE]([jJ][sS])?|[uU][iI]([-_]?[tT][hH][rR][eE][aA][dD])?))*)?[\\s,;|]*$"
+            }
+          ],
+          "default": "nodejs"
+        },
+        "permissions": {
+          "description": "Node.js bridge capabilities used by the project, for example \"ui\" or \"files.write\". Once declared (even as an empty array), scripts may use only the listed capabilities; not declared means no check. Packaging adds the Android permissions they need.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "ui",
+              "toast",
+              "files"
+            ]
+          ]
+        },
+        "bridgePermissions": {
+          "description": "The same list as node.permissions under another key.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "bun": {
+      "description": "Run configuration of a Bun project. Keys in this section are case-sensitive.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "timeoutMs": {
+          "description": "Deadline of the whole execution in milliseconds, 1-600000; values out of range are clamped. The execution argument bun.timeoutMillis takes precedence. Default: 60000.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 600000,
+          "default": 60000
+        },
+        "hostCapabilities": {
+          "description": "Host capabilities granted to Bun scripts in the packaged app, for example \"ui.layout\" or \"files.control\". Unknown or duplicate names are errors; execution.control is granted automatically and must not be listed. Not read when running in AutoJs6. Default: [].",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "not": {
+              "const": "execution.control"
+            }
+          },
+          "uniqueItems": true,
+          "default": []
+        }
+      },
+      "additionalProperties": true
+    },
+    "agent": {
+      "description": "Registers the project as a script that 3-Stove Agent can call. Only the 9 keys below are allowed; any other key or a failed check leaves the project unregistered. The key must be lowercase \"agent\", keys inside are case-sensitive, and project.json must be strict JSON.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "description": "Registration ID of lowercase letters and digits joined by single \"-\", for example \"clean-download-installers\". Default: derived from the project directory name.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "description": {
+          "description": "What the script does, used by the Agent to choose scripts. Required, must not be blank.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parameters": {
+          "description": "Parameters as a subset of JSON Schema: the root has type \"object\" and only the keys type, properties, required and additionalProperties (false only). Default: no parameters.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "description": "Must be \"object\".",
+              "const": "object"
+            },
+            "properties": {
+              "description": "Parameters by name; names follow JavaScript identifiers (letters, digits, \"_\" and \"$\", not starting with a digit).",
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/agentParameter"
+              }
+            },
+            "required": {
+              "description": "Names of the required parameters, without duplicates, each defined in properties.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "additionalProperties": {
+              "description": "Only false is allowed.",
+              "const": false
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "result": {
+          "description": "Description of the result, any JSON object, to help the Agent understand what the script returns.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "risk": {
+          "description": "Risk level: \"readonly\", \"normal\" or \"sensitive\". Default: \"normal\".",
+          "enum": [
+            "readonly",
+            "normal",
+            "sensitive"
+          ],
+          "default": "normal"
+        },
+        "confirm": {
+          "description": "Whether the user must confirm before running: \"never\" or \"before-run\". Always \"before-run\" when risk is \"sensitive\". Default: \"never\".",
+          "enum": [
+            "never",
+            "before-run"
+          ],
+          "default": "never"
+        },
+        "timeoutMs": {
+          "description": "Execution timeout in milliseconds, 1-300000. Default: 60000.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300000,
+          "default": 60000
+        },
+        "examples": {
+          "description": "Example goals, each a non-empty string, used for search. Default: [].",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "default": []
+        },
+        "tags": {
+          "description": "Search tags, each a non-empty string. Default: [].",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "permissions": {
+      "description": "Android permissions declared by the packaged app. Writing it replaces the default list of 13 permissions. FOREGROUND_SERVICE and FOREGROUND_SERVICE_SPECIAL_USE are always kept (AutoJs6 6.8.1 and above).",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "android.permission.WAKE_LOCK",
+        "android.permission.INTERNET",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "accessibilityService": {
+      "description": "Whether the packaged app declares the accessibility service (needs APK Builder Template 1.3.0 and above). false: not declared, and features that depend on it throw. Not set, null or true: declared.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "notificationListenerService": {
+      "description": "Whether the packaged app declares the notification listener service (needs APK Builder Template 1.3.0 and above). false: not declared, and listening to notifications throws. Not set, null or true: declared.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "signatureScheme": {
+      "description": "APK signature scheme. V1, V2 and V3 are extracted (case-insensitive), deduplicated, sorted and joined with \" + \", so \"v2,v1\" reads as \"V1 + V2\". \"V2 + V3\" and \"V2\" need Android 7.0 and above, \"V3\" needs Android 9.0 and above. Default: \"V1 + V2\".",
+      "anyOf": [
+        {
+          "enum": [
+            "V1 + V2",
+            "V1 + V3",
+            "V1 + V2 + V3",
+            "V1",
+            "V2 + V3",
+            "V2",
+            "V3"
+          ]
+        },
+        {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      ],
+      "default": "V1 + V2"
+    },
+    "useFeatures": {
+      "description": "Features enabled for the scripts of the project. Currently only \"continuation\", which lets scripts wait for a Promise with continuation.await at the top level. Packaged apps read it too (AutoJs6 6.8.1 and above). Default: [].",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "continuation"
+            ]
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "default": []
+    }
+  },
+  "patternProperties": {
+    "^projectName$": {
+      "description": "Alias of name, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/name"
+        }
+      ]
+    },
+    "^version$": {
+      "description": "Alias of versionName, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/versionName"
+        }
+      ]
+    },
+    "^package$": {
+      "description": "Alias of packageName, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/packageName"
+        }
+      ]
+    },
+    "^(mainName|mainScript|mainScriptName|mainScriptFile|mainScriptFileName|mainFile|mainFileName)$": {
+      "description": "Alias of main, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/main"
+        }
+      ]
+    },
+    "^projectType$": {
+      "description": "Alias of type, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/type"
+        }
+      ]
+    },
+    "^(asset|assetList)$": {
+      "description": "Alias of assets, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/assets"
+        }
+      ]
+    },
+    "^(ignoredDirs|ignore|excludedDirs)$": {
+      "description": "Alias of excludeDirs (ignoredDirs: AutoJs4, AutoX), read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/excludeDirs"
+        }
+      ]
+    },
+    "^launch$": {
+      "description": "Alias of launchConfig, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/launchConfig"
+        }
+      ]
+    },
+    "^buildInfo$": {
+      "description": "Alias of build, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/build"
+        }
+      ]
+    },
+    "^iconPath$": {
+      "description": "Alias of icon, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/icon"
+        }
+      ]
+    },
+    "^(abi|abiList)$": {
+      "description": "Alias of abis, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/abis"
+        }
+      ]
+    },
+    "^(lib|libList)$": {
+      "description": "Alias of libs, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/libs"
+        }
+      ]
+    },
+    "^(permission|permissionList)$": {
+      "description": "Alias of permissions, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/permissions"
+        }
+      ]
+    },
+    "^(signatureSchemes|signature)$": {
+      "description": "Alias of signatureScheme, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/signatureScheme"
+        }
+      ]
+    },
+    "^(useFeature|useFeatureList|features|feature|featureList)$": {
+      "description": "Alias of useFeatures, read the same way.",
+      "allOf": [
+        {
+          "$ref": "#/properties/useFeatures"
+        }
+      ]
+    }
+  },
+  "additionalProperties": true,
+  "anyOf": [
+    {
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "required": [
+        "projectName"
+      ]
+    }
+  ],
+  "definitions": {
+    "agentParameter": {
+      "description": "One parameter. Only type, description, enum, default, minimum, maximum, minLength and maxLength are allowed.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "Parameter type.",
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean"
+          ]
+        },
+        "description": {
+          "description": "Description of the parameter.",
+          "type": "string"
+        },
+        "enum": {
+          "description": "Allowed values: not empty, without duplicates, each matching type.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "default": {
+          "description": "Default value; must satisfy the other constraints."
+        },
+        "minimum": {
+          "description": "Minimum, only for number and integer.",
+          "type": "number"
+        },
+        "maximum": {
+          "description": "Maximum, only for number and integer.",
+          "type": "number"
+        },
+        "minLength": {
+          "description": "Minimum length, only for string.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "description": "Maximum length, only for string.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "minimum"
+                ]
+              },
+              {
+                "required": [
+                  "maximum"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "number",
+                  "integer"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "minLength"
+                ]
+              },
+              {
+                "required": [
+                  "maxLength"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
