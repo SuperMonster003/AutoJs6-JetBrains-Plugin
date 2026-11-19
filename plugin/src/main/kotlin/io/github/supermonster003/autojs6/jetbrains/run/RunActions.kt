@@ -42,7 +42,7 @@ abstract class AutoJs6RunAction : DumbAwareAction() {
         }
         val files = files(e, project)
         e.presentation.isEnabled = files.isNotEmpty()
-        e.presentation.isVisible = files.isNotEmpty() || !e.isFromContextMenu
+        e.presentation.isVisible = files.isNotEmpty() || !isContextMenu(e)
     }
 
     override fun actionPerformed(e: AnActionEvent) {
@@ -80,9 +80,16 @@ abstract class AutoJs6RunAction : DumbAwareAction() {
         fun files(e: AnActionEvent, project: Project): List<VirtualFile> {
             val selected = (e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)?.toList() ?: listOfNotNull(e.getData(CommonDataKeys.VIRTUAL_FILE)))
                 .filter { ScriptSources.isScript(it) }.distinct()
-            if (selected.isNotEmpty() || (e.isFromContextMenu && e.getData(AutoJs6DataKeys.DEVICE) == null)) return selected
+            if (selected.isNotEmpty() || (isContextMenu(e) && e.getData(AutoJs6DataKeys.DEVICE) == null)) return selected
             return listOfNotNull(FileEditorManager.getInstance(project).selectedFiles.firstOrNull { ScriptSources.isScript(it) })
         }
+
+        /**
+         * Right-click menus of files, editors and tool windows, by the action place. `AnActionEvent.isFromContextMenu` is
+         * scheduled for removal in 242 and `ActionPlaces.isPopupPlace` is deprecated in 263, so neither works across the
+         * supported range without a warning of the plugin verifier.
+         */
+        fun isContextMenu(e: AnActionEvent): Boolean = e.place.endsWith("Popup") || e.place.startsWith("popup@")
 
         private fun component(e: AnActionEvent): Component? = e.getData(PlatformCoreDataKeys.CONTEXT_COMPONENT)
     }

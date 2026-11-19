@@ -2,12 +2,13 @@ package io.github.supermonster003.autojs6.jetbrains.run
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileTypes.UnknownFileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -49,9 +50,9 @@ object ScriptSources {
     }
 
     /** The text to send: the editor's, unsaved changes included, or the file's. */
-    fun text(file: VirtualFile): String = ReadAction.compute<String, RuntimeException> {
+    fun text(file: VirtualFile): String = ApplicationManager.getApplication().runReadAction(Computable {
         FileDocumentManager.getInstance().getCachedDocument(file)?.text ?: VfsUtilCore.loadText(file)
-    }
+    })
 
     /**
      * POSIX path of [file] relative to its content root (or the project directory) while the setting "Keep the relative
@@ -59,9 +60,9 @@ object ScriptSources {
      */
     fun relativePath(project: Project, file: VirtualFile): String? {
         if (AutoJs6Settings.instanceOrNull()?.state?.keepRelativePath == false) return null
-        val root = ReadAction.compute<VirtualFile?, RuntimeException> {
+        val root = ApplicationManager.getApplication().runReadAction(Computable<VirtualFile?> {
             if (project.isDisposed) null else ProjectFileIndex.getInstance(project).getContentRootForFile(file)
-        } ?: project.guessProjectDir() ?: return null
+        }) ?: project.guessProjectDir() ?: return null
         return VfsUtilCore.getRelativePath(file, root, '/')?.takeIf { it.isNotEmpty() }
     }
 
