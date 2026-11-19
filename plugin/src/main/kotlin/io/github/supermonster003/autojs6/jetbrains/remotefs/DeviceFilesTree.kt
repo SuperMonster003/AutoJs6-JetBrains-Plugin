@@ -146,6 +146,7 @@ class DeviceFilesTree(val cache: DeviceFileCache, parent: Disposable) : Disposab
 
     private val root = DefaultMutableTreeNode()
     private val expandedOnce = HashSet<String>()
+    @Volatile private var disposed = false
     val model: DefaultTreeModel = DefaultTreeModel(root, true)
     val tree: Tree = Tree(model)
 
@@ -165,7 +166,7 @@ class DeviceFilesTree(val cache: DeviceFileCache, parent: Disposable) : Disposab
         })
         TreeSpeedSearch.installOn(tree, true) { path -> itemOf(path.lastPathComponent)?.let(::textOf) ?: "" }
         cache.addListener({ change ->
-            ApplicationManager.getApplication().invokeLater({ if (!Disposer.isDisposed(this)) update(change) }, ModalityState.any())
+            ApplicationManager.getApplication().invokeLater({ if (!disposed) update(change) }, ModalityState.any())
         }, this)
         update(DeviceFileCache.Change(null, null))
     }
@@ -283,7 +284,9 @@ class DeviceFilesTree(val cache: DeviceFileCache, parent: Disposable) : Disposab
         is FileTreeItem.Message -> item.text
     }
 
-    override fun dispose() = Unit
+    override fun dispose() {
+        disposed = true
+    }
 
     private inner class Renderer : ColoredTreeCellRenderer() {
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {

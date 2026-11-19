@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.jetbrains.remotefs.copies
 
 import com.intellij.codeInsight.daemon.impl.analysis.DefaultHighlightingSettingProvider
 import com.intellij.codeInsight.daemon.impl.analysis.FileHighlightingSetting
+import com.intellij.ide.AppLifecycleListener
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
@@ -146,4 +147,9 @@ class RemoteCopyProjectListener : ProjectCloseListener {
     override fun projectClosing(project: Project) = RemoteFiles.projectClosing(project)
 
     override fun projectClosed(project: Project) = RemoteFiles.projectClosed(project)
+}
+
+/** Tabs closed by exiting the IDE come back on the next start; their copies are kept. */
+class RemoteCopyAppListener : AppLifecycleListener {
+    override fun appWillBeClosed(isRestart: Boolean) = RemoteFiles.appWillBeClosed()
 }

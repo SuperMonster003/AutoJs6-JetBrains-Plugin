@@ -3,13 +3,13 @@ package io.github.supermonster003.autojs6.jetbrains.remotefs.copies
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -320,10 +320,10 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
         notifyEditors(copy)
     }
 
-    private fun isModified(copy: RemoteCopy): Boolean = ReadAction.compute<Boolean, RuntimeException> {
+    private fun isModified(copy: RemoteCopy): Boolean = ApplicationManager.getApplication().runReadAction(Computable {
         val file = LocalFileSystem.getInstance().findFileByNioFile(Path.of(copy.localPath))
         file != null && FileDocumentManager.getInstance().isFileModified(file)
-    }
+    })
 
     private fun isOpen(file: VirtualFile): Boolean =
         ProjectManager.getInstance().openProjects.any { !it.isDisposed && FileEditorManager.getInstance(it).isFileOpen(file) }
@@ -376,6 +376,9 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
         private val ENGINES = CopyOnWriteArrayList<RemoteFiles>()
         private val CLOSING: MutableSet<Project> = ConcurrentHashMap.newKeySet()
 
+        /** Set once the application is exiting; `Application.isExitInProgress` is internal API. */
+        @Volatile private var exiting = false
+
         fun app(): RemoteFiles = DeviceFilesService.getInstance().remoteFiles
 
         /**
@@ -397,8 +400,12 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
             CLOSING.remove(project)
         }
 
+        fun appWillBeClosed() {
+            exiting = true
+        }
+
         private fun isClosing(project: Project): Boolean =
-            project.isDisposed || project in CLOSING || ApplicationManager.getApplication().isExitInProgress
+            project.isDisposed || project in CLOSING || exiting
 
         fun parentOf(path: String): String = path.substringBeforeLast('/', "").ifEmpty { "/" }
 

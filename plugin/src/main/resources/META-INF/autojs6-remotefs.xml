@@ -19,6 +19,7 @@
     <applicationListeners>
         <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopySaveListener" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
         <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyProjectListener" topic="com.intellij.openapi.project.ProjectCloseListener"/>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyAppListener" topic="com.intellij.ide.AppLifecycleListener"/>
     </applicationListeners>
 
     <projectListeners>
