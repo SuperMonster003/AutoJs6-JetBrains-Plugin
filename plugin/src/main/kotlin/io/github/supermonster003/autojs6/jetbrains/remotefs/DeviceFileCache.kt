@@ -12,6 +12,8 @@ import io.github.supermonster003.autojs6.devprotocol.request.RemotePaths
 import io.github.supermonster003.autojs6.devprotocol.request.RemoteRoots
 import io.github.supermonster003.autojs6.devprotocol.unwrapProtocolError
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6DeviceService
+import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopies
+import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteFiles
 import java.text.Collator
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
@@ -279,11 +281,15 @@ class DeviceFileCache(private val service: AutoJs6DeviceService, parent: Disposa
     }
 }
 
-/** The application's cache (shared by every project window). */
+/** The application's cache and local copies of device files (shared by every project window). */
 @Service(Service.Level.APP)
 class DeviceFilesService : Disposable {
 
     val cache: DeviceFileCache = DeviceFileCache(AutoJs6DeviceService.getInstance(), this)
+
+    val copies: RemoteCopies = RemoteCopies(RemoteCopies.defaultRoot())
+
+    val remoteFiles: RemoteFiles = RemoteFiles(cache, copies, this)
 
     override fun dispose() = Unit
 

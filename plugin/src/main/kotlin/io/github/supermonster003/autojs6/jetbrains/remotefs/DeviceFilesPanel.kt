@@ -12,6 +12,7 @@ import com.intellij.openapi.actionSystem.UiDataProvider
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.openapi.util.Disposer
+import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.components.JBLabel
@@ -19,12 +20,15 @@ import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.components.BorderLayoutPanel
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6DataKeys
+import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyOpener
+import java.awt.event.KeyAdapter
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
 
 /**
  * The "Device files" area of the side tool window `AutoJs6` (P5.1, D6), below the devices: every device with its
  * working directory and external storage, listed on demand. Right click shows `AutoJs6.DeviceFilesPopup` (P5.3 - P5.5);
- * a double click or Enter on a file opens it (P5.2); files dropped from the Project view or the system are uploaded to
- * the directory under the pointer (P5.4).
+ * a double click or Enter on a file opens its local copy (P5.2, T117).
  */
 class DeviceFilesPanel(private val project: Project, parent: Disposable) : SimpleToolWindowPanel(true, true), UiDataProvider, Disposable {
 
@@ -46,6 +50,22 @@ class DeviceFilesPanel(private val project: Project, parent: Disposable) : Simpl
         setToolbar(BorderLayoutPanel().addToLeft(title).addToCenter(toolbar.component))
         setContent(ScrollPaneFactory.createScrollPane(files.tree, true))
         (manager.getAction(POPUP_GROUP) as? ActionGroup)?.let { PopupHandler.installPopupMenu(files.tree, it, ActionPlaces.TOOLWINDOW_POPUP) }
+        object : DoubleClickListener() {
+            override fun onDoubleClick(event: MouseEvent): Boolean = openSelected()
+        }.installOn(files.tree)
+        files.tree.addKeyListener(object : KeyAdapter() {
+            override fun keyPressed(event: KeyEvent) {
+                if (event.keyCode == KeyEvent.VK_ENTER && event.modifiersEx == 0 && openSelected()) event.consume()
+            }
+        })
+    }
+
+    /** Opens the selected files (not folders, which expand) as local copies (P5.2, T117). */
+    private fun openSelected(): Boolean {
+        val refs = files.selectedRefs.filter { !it.isDirectory }
+        if (refs.isEmpty()) return false
+        RemoteCopyOpener.open(project, refs)
+        return true
     }
 
     override fun uiDataSnapshot(sink: DataSink) {

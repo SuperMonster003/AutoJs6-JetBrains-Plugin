@@ -5,6 +5,23 @@
   `action.<id>.text` / `group.<id>.text` in AutoJs6Bundle (section remotefs).
 -->
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- Local copies of device files (P5.2, Q30 = A): banner, tab title, writing access, highlighting (T71). -->
+        <editorNotificationProvider implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyBanner"/>
+        <nonProjectFileWritingAccessExtension implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyWritingAccess"/>
+        <editorTabTitleProvider implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyTabTitle"/>
+        <defaultHighlightingSettingProvider order="first" implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyHighlighting"/>
+    </extensions>
+
+    <applicationListeners>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopySaveListener" topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyProjectListener" topic="com.intellij.openapi.project.ProjectCloseListener"/>
+    </applicationListeners>
+
+    <projectListeners>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyEditorListener" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    </projectListeners>
+
     <actions>
         <action id="AutoJs6.RefreshDeviceFiles" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.RefreshDeviceFilesAction"
                 icon="AllIcons.Actions.Refresh"/>
