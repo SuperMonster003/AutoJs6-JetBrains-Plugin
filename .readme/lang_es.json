@@ -43,7 +43,7 @@
   "settings_items": "Idioma de la interfaz, puertos (escucha `6347`, dispositivo `7347`, puente de comandos HTTP `10347`), ruta de adb y descarga de platform-tools, detección en la red local, tiempos de espera de conexión y de latido, reconexión automática, visualización de registros, sincronización al guardar y archivos de declaraciones",
   "h2_differences": "Diferencias con la extensión de VSCode",
   "diff_protocol": "Solo se admite AutoJs6 6.8.0 o posterior; el modo de compatibilidad con AutoJs6 6.7.0 no se ha portado",
-  "diff_device_folders": "La vista de proyecto solo acepta carpetas locales, así que las carpetas del dispositivo se exploran en la ventana de herramientas `AutoJs6`, y \"Descargar carpeta\" copia una carpeta del dispositivo al ordenador",
+  "diff_device_folders": "Las carpetas del dispositivo no se añaden al proyecto: se exploran en el área `Device Files` de la ventana de herramientas `AutoJs6` o bajo el nodo `AutoJs6 Devices` de la vista de proyecto (que se puede ocultar en la configuración), un archivo del dispositivo se abre como una copia local que se vuelve a subir al dispositivo al guardarla, y las carpetas del dispositivo no entran en búsquedas, índices ni control de versiones; `Download and Open as Project...` copia una carpeta del dispositivo al ordenador y la abre como proyecto",
   "diff_shortcuts": "Los atajos F6 solo están disponibles en el mapa de teclas opcional de VSCode del plugin",
   "diff_adb": "adb no se incluye: el plugin usa un adb instalado o descarga platform-tools de Google tras su confirmación",
   "diff_host_display": "AutoJs6 6.8.0 sigue mostrando el plugin como un cliente de VSCode; las versiones más recientes de AutoJs6 muestran el nombre del IDE",

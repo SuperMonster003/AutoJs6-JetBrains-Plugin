@@ -88,23 +88,23 @@ sealed class FileTreeItem {
                         else -> listOf(Message(AutoJs6Bundle.message("remotefs.tree.disconnected"), error = false))
                     }
                 }
-                is Root, is Entry -> {
-                    val deviceId = item.deviceId!!
-                    val path = item.directoryPath ?: return emptyList()
-                    when (val state = cache.state(deviceId, path)) {
-                        is DirState.Loaded -> state.entries.map { Entry(deviceId, it) }
-                        is DirState.Loading -> state.previous?.map { Entry(deviceId, it) } ?: listOf(Loading)
-                        is DirState.Failed -> listOf(Message(RemoteFsErrors.describe(state.error), error = true))
-                        DirState.NotLoaded -> if (cache.connection(deviceId) != null) {
-                            listOf(Loading)
-                        } else {
-                            listOf(Message(AutoJs6Bundle.message("remotefs.tree.disconnected"), error = false))
-                        }
-                    }
-                }
+                is Root, is Entry -> directoryChildren(cache, item.deviceId!!, item.directoryPath ?: return emptyList())
                 else -> emptyList()
             }
         }
+
+        /** Rows of the device directory [path] from what [cache] knows, without asking the device. */
+        fun directoryChildren(cache: DeviceFileCache, deviceId: String, path: String): List<FileTreeItem> =
+            when (val state = cache.state(deviceId, path)) {
+                is DirState.Loaded -> state.entries.map { Entry(deviceId, it) }
+                is DirState.Loading -> state.previous?.map { Entry(deviceId, it) } ?: listOf(Loading)
+                is DirState.Failed -> listOf(Message(RemoteFsErrors.describe(state.error), error = true))
+                DirState.NotLoaded -> if (cache.connection(deviceId) != null) {
+                    listOf(Loading)
+                } else {
+                    listOf(Message(AutoJs6Bundle.message("remotefs.tree.disconnected"), error = false))
+                }
+            }
 
         fun hasChildren(item: FileTreeItem): Boolean = item is Device || item.directoryPath != null
 

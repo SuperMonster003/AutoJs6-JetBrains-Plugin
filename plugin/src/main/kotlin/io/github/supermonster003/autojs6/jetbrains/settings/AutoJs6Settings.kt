@@ -65,6 +65,9 @@ class AutoJs6Settings : SimplePersistentStateComponent<AutoJs6Settings.SettingsS
 
         /** Added by this plugin: `autojs6-companion` executable, or blank to use PATH (P9.1). */
         var companionPath by string("")
+
+        /** Added by this plugin: the "AutoJs6 devices" node of the Project view (D14, P5.7). */
+        var showDevicesInProjectView by property(true)
     }
 
     /* Clamped accessors (VSCode extension `settings.ts`). */
@@ -146,7 +149,7 @@ class AutoJs6Settings : SimplePersistentStateComponent<AutoJs6Settings.SettingsS
         )
 
         /** Settings the extension does not have (appendix D rows with "(无)"). */
-        val PLUGIN_ONLY_KEYS: List<String> = listOf("listenOnStartup", "autoSyncOnSave", "mountDeclarations", "logLevel", "companionPath")
+        val PLUGIN_ONLY_KEYS: List<String> = listOf("listenOnStartup", "autoSyncOnSave", "mountDeclarations", "logLevel", "companionPath", "showDevicesInProjectView")
 
         fun normalizeLanguage(value: String?): String = when (value?.trim()?.lowercase()?.replace('_', '-')) {
             LANGUAGE_EN, "en-us" -> LANGUAGE_EN

@@ -19,3 +19,4 @@
 
 * `Sugerencia` Funciona con IDE basados en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros); los dispositivos necesitan AutoJs6 6.8.0 o posterior
 * `Nuevo` Plugin de AutoJs6 para JetBrains, para conectar dispositivos AutoJs6, ejecutar y detener scripts, ver registros, guardar archivos y sincronizar proyectos en los IDE de JetBrains
+* `Nuevo` Archivos del dispositivo: explorar las carpetas del dispositivo en la ventana de herramientas `AutoJs6` y en la vista de proyecto, abrir y editar archivos del dispositivo (se vuelven a subir al dispositivo al guardar), y crear, renombrar, eliminar, subir (también arrastrando y soltando) y descargar archivos y carpetas

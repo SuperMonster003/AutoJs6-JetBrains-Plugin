@@ -43,7 +43,7 @@
   "settings_items": "界面語言, 端口 (監聽 `6347`, 設備 `7347`, HTTP 命令橋 `10347`), adb 路徑與 platform-tools 下載, 局域網發現, 連接與心跳超時, 自動重連, 日誌顯示, 保存時自動同步, 聲明文件",
   "h2_differences": "與 VSCode 擴展的差異",
   "diff_protocol": "只支持 AutoJs6 6.8.0 及以上版本, 不移植對 AutoJs6 6.7.0 的兼容模式",
-  "diff_device_folders": "項目視圖只接受本地目錄, 因此設備目錄在 `AutoJs6` 工具窗口中瀏覽, \"下載目錄\" 可把設備目錄複製到電腦",
+  "diff_device_folders": "設備目錄不加入項目: 在 `AutoJs6` 工具窗口的 `Device Files` 區或項目視圖的 `AutoJs6 Devices` 節點 (可在設置中隱藏) 中瀏覽, 打開的設備文件是保存後傳回設備的本地副本, 設備目錄不參與搜索, 索引與版本控制; `Download and Open as Project...` 可把設備目錄複製到電腦並作為項目打開",
   "diff_shortcuts": "F6 系列快捷鍵只在插件可選的 VSCode 鍵位方案中提供",
   "diff_adb": "不內置 adb: 插件使用已安裝的 adb, 或在你確認後下載 Google 的 platform-tools",
   "diff_host_display": "AutoJs6 6.8.0 仍把本插件顯示為 VSCode 客戶端, 更新的 AutoJs6 版本會顯示 IDE 名稱",

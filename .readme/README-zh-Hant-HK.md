@@ -107,7 +107,7 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `C
 ******
 
 - 只支持 AutoJs6 6.8.0 及以上版本, 不移植對 AutoJs6 6.7.0 的兼容模式
-- 項目視圖只接受本地目錄, 因此設備目錄在 `AutoJs6` 工具窗口中瀏覽, "下載目錄" 可把設備目錄複製到電腦
+- 設備目錄不加入項目: 在 `AutoJs6` 工具窗口的 `Device Files` 區或項目視圖的 `AutoJs6 Devices` 節點 (可在設置中隱藏) 中瀏覽, 打開的設備文件是保存後傳回設備的本地副本, 設備目錄不參與搜索, 索引與版本控制; `Download and Open as Project...` 可把設備目錄複製到電腦並作為項目打開
 - F6 系列快捷鍵只在插件可選的 VSCode 鍵位方案中提供
 - 不內置 adb: 插件使用已安裝的 adb, 或在你確認後下載 Google 的 platform-tools
 - AutoJs6 6.8.0 仍把本插件顯示為 VSCode 客戶端, 更新的 AutoJs6 版本會顯示 IDE 名稱
@@ -128,6 +128,7 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是以 `C
 
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 設備上需要 AutoJs6 6.8.0 或更高版本
 * `新增` AutoJs6 JetBrains 插件, 用於在 JetBrains IDE 中連接 AutoJs6 設備, 運行與停止腳本, 查看日誌, 保存文件與同步項目
+* `新增` 瀏覽與管理設備文件: 在 `AutoJs6` 工具窗口與項目視圖中瀏覽設備目錄, 打開並編輯設備文件 (保存後傳回設備), 新建, 重新命名, 刪除, 上傳 (可拖放) 與下載文件和文件夾
 
 [完整更新日誌](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hant-HK.md)
 

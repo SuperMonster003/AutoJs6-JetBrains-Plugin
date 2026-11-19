@@ -75,6 +75,7 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
                 row(AutoJs6Bundle.message("settings.http.port")) { intTextField(1..65535).bindIntText(state::httpPort) }
             }
             row { checkBox(AutoJs6Bundle.message("settings.declarations.mount")).bindSelected(state::mountDeclarations) }
+            row { checkBox(AutoJs6Bundle.message("settings.project.view.devices")).bindSelected(state::showDevicesInProjectView) }
             row(AutoJs6Bundle.message("settings.companion.path")) {
                 textField().align(AlignX.FILL).bindText({ state.companionPath.orEmpty() }, { state.companionPath = it.trim() })
             }.rowComment(AutoJs6Bundle.message("settings.companion.path.comment"))

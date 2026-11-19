@@ -289,11 +289,14 @@ class DeviceFileCache(private val service: AutoJs6DeviceService, parent: Disposa
     companion object {
         private val COLLATOR: Collator = Collator.getInstance(Locale.SIMPLIFIED_CHINESE)
 
-        /** Directories first, then by name in Chinese collation (pinyin for Chinese names), like `localeCompare`. */
+        /** Names in Chinese collation (pinyin for Chinese names), like `localeCompare`; equal ones by code point. */
+        fun compareNames(a: String, b: String): Int = COLLATOR.compare(a, b).takeIf { it != 0 } ?: a.compareTo(b)
+
+        /** Directories first, then by name ([compareNames]). */
         val ORDER: Comparator<RemoteEntry> = Comparator { a, b ->
             when {
                 a.isDirectory != b.isDirectory -> if (a.isDirectory) -1 else 1
-                else -> COLLATOR.compare(a.name, b.name).takeIf { it != 0 } ?: a.name.compareTo(b.name)
+                else -> compareNames(a.name, b.name)
             }
         }
     }

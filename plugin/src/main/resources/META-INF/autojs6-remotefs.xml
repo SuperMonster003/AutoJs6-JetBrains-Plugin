@@ -11,6 +11,9 @@
         <nonProjectFileWritingAccessExtension implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyWritingAccess"/>
         <editorTabTitleProvider implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyTabTitle"/>
         <defaultHighlightingSettingProvider order="first" implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyHighlighting"/>
+        <!-- "AutoJs6 devices" node of the Project view (P5.7, D14), its "Select In" target. -->
+        <treeStructureProvider implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DevicesTreeStructureProvider"/>
+        <selectInTarget implementation="io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DeviceProjectViewSelectInTarget"/>
     </extensions>
 
     <applicationListeners>
@@ -20,6 +23,7 @@
 
     <projectListeners>
         <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyEditorListener" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+        <listener class="io.github.supermonster003.autojs6.jetbrains.remotefs.projectview.DeviceProjectViewAutoscroll" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
     </projectListeners>
 
     <actions>
@@ -68,6 +72,14 @@
             <reference ref="AutoJs6.DeviceFiles.Delete"/>
             <separator/>
             <reference ref="AutoJs6.RefreshDeviceFiles"/>
+        </group>
+
+        <!-- The same actions in the Project view context menu, shown only for device rows (P5.8). -->
+        <group id="AutoJs6.ProjectViewDeviceFiles" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.ProjectViewDeviceFilesGroup"
+               popup="false">
+            <reference ref="AutoJs6.DeviceFilesPopup"/>
+            <separator/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
         </group>
     </actions>
 </idea-plugin>

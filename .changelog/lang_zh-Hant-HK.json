@@ -17,6 +17,10 @@
         {
           "category": "feature",
           "text": "AutoJs6 JetBrains 插件, 用於在 JetBrains IDE 中連接 AutoJs6 設備, 運行與停止腳本, 查看日誌, 保存文件與同步項目"
+        },
+        {
+          "category": "feature",
+          "text": "瀏覽與管理設備文件: 在 `AutoJs6` 工具窗口與項目視圖中瀏覽設備目錄, 打開並編輯設備文件 (保存後傳回設備), 新建, 重新命名, 刪除, 上傳 (可拖放) 與下載文件和文件夾"
         }
       ]
     }

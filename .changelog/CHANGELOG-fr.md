@@ -19,3 +19,4 @@
 
 * `Astuce` Fonctionne avec les IDE basés sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.); les appareils doivent disposer d'AutoJs6 6.8.0 ou ultérieur
 * `Fonctionnalité` Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains
+* `Fonctionnalité` Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers

@@ -17,6 +17,10 @@
         {
           "category": "feature",
           "text": "Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains"
+        },
+        {
+          "category": "feature",
+          "text": "Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers"
         }
       ]
     }

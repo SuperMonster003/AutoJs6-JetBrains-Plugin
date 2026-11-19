@@ -19,3 +19,4 @@
 
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上需要 AutoJs6 6.8.0 或更高版本
 * `新增` AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案
+* `新增` 瀏覽與管理裝置檔案: 在 `AutoJs6` 工具視窗與專案檢視中瀏覽裝置目錄, 開啟並編輯裝置檔案 (儲存後傳回裝置), 新增, 重新命名, 刪除, 上傳 (可拖放) 與下載檔案和資料夾

@@ -19,3 +19,4 @@
 
 * `提示` 适用于基于 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 设备上需要 AutoJs6 6.8.0 或更高版本
 * `新增` AutoJs6 JetBrains 插件, 用于在 JetBrains IDE 中连接 AutoJs6 设备, 运行与停止脚本, 查看日志, 保存文件与同步项目
+* `新增` 浏览与管理设备文件: 在 `AutoJs6` 工具窗口与项目视图中浏览设备目录, 打开并编辑设备文件 (保存后传回设备), 新建, 重命名, 删除, 上传 (可拖放) 与下载文件和文件夹

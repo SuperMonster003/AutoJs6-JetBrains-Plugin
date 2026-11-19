@@ -107,7 +107,7 @@ Las teclas F6 son atajos de refactorización en los IDE de JetBrains, por eso lo
 ******
 
 - Solo se admite AutoJs6 6.8.0 o posterior; el modo de compatibilidad con AutoJs6 6.7.0 no se ha portado
-- La vista de proyecto solo acepta carpetas locales, así que las carpetas del dispositivo se exploran en la ventana de herramientas `AutoJs6`, y "Descargar carpeta" copia una carpeta del dispositivo al ordenador
+- Las carpetas del dispositivo no se añaden al proyecto: se exploran en el área `Device Files` de la ventana de herramientas `AutoJs6` o bajo el nodo `AutoJs6 Devices` de la vista de proyecto (que se puede ocultar en la configuración), un archivo del dispositivo se abre como una copia local que se vuelve a subir al dispositivo al guardarla, y las carpetas del dispositivo no entran en búsquedas, índices ni control de versiones; `Download and Open as Project...` copia una carpeta del dispositivo al ordenador y la abre como proyecto
 - Los atajos F6 solo están disponibles en el mapa de teclas opcional de VSCode del plugin
 - adb no se incluye: el plugin usa un adb instalado o descarga platform-tools de Google tras su confirmación
 - AutoJs6 6.8.0 sigue mostrando el plugin como un cliente de VSCode; las versiones más recientes de AutoJs6 muestran el nombre del IDE
@@ -128,6 +128,7 @@ El plugin no recopila telemetría. Solo accede a la red para las conexiones con 
 
 * `Sugerencia` Funciona con IDE basados en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros); los dispositivos necesitan AutoJs6 6.8.0 o posterior
 * `Nuevo` Plugin de AutoJs6 para JetBrains, para conectar dispositivos AutoJs6, ejecutar y detener scripts, ver registros, guardar archivos y sincronizar proyectos en los IDE de JetBrains
+* `Nuevo` Archivos del dispositivo: explorar las carpetas del dispositivo en la ventana de herramientas `AutoJs6` y en la vista de proyecto, abrir y editar archivos del dispositivo (se vuelven a subir al dispositivo al guardar), y crear, renombrar, eliminar, subir (también arrastrando y soltando) y descargar archivos y carpetas
 
 [Registro completo](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-es.md)
 

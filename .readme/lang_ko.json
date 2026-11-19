@@ -43,7 +43,7 @@
   "settings_items": "화면 언어, 포트 (수신 `6347`, 기기 `7347`, HTTP 명령 브리지 `10347`), adb 경로와 platform-tools 다운로드, LAN 검색, 연결 및 하트비트 시간 제한, 자동 재연결, 로그 표시, 저장 시 자동 동기화, 선언 파일",
   "h2_differences": "VSCode 확장 기능과의 차이",
   "diff_protocol": "AutoJs6 6.8.0 이상만 지원하며 AutoJs6 6.7.0용 호환 모드는 이식하지 않습니다",
-  "diff_device_folders": "프로젝트 보기는 로컬 폴더만 받으므로 기기 폴더는 도구 창 `AutoJs6`에서 탐색하고, \"폴더 다운로드\"로 기기 폴더를 컴퓨터에 복사합니다",
+  "diff_device_folders": "기기 폴더는 프로젝트에 추가되지 않습니다. 도구 창 `AutoJs6`의 `Device Files` 영역이나 프로젝트 보기의 `AutoJs6 Devices` 노드 (설정에서 숨길 수 있음)에서 탐색하고, 연 기기 파일은 저장하면 기기로 다시 올라가는 로컬 사본입니다. 기기 폴더는 검색, 인덱싱, 버전 관리 대상이 아니며, `Download and Open as Project...`로 기기 폴더를 컴퓨터에 복사해 프로젝트로 열 수 있습니다",
   "diff_shortcuts": "F6 단축키는 플러그인의 선택적인 VSCode 키맵에서만 사용할 수 있습니다",
   "diff_adb": "adb는 포함하지 않습니다. 설치된 adb를 사용하거나, 확인을 받은 뒤 Google의 platform-tools를 내려받습니다",
   "diff_host_display": "AutoJs6 6.8.0은 이 플러그인을 VSCode 클라이언트로 표시하며, 더 새로운 AutoJs6 버전은 IDE 이름을 표시합니다",

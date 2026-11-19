@@ -107,7 +107,7 @@ JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키�
 ******
 
 - AutoJs6 6.8.0 이상만 지원하며 AutoJs6 6.7.0용 호환 모드는 이식하지 않습니다
-- 프로젝트 보기는 로컬 폴더만 받으므로 기기 폴더는 도구 창 `AutoJs6`에서 탐색하고, "폴더 다운로드"로 기기 폴더를 컴퓨터에 복사합니다
+- 기기 폴더는 프로젝트에 추가되지 않습니다. 도구 창 `AutoJs6`의 `Device Files` 영역이나 프로젝트 보기의 `AutoJs6 Devices` 노드 (설정에서 숨길 수 있음)에서 탐색하고, 연 기기 파일은 저장하면 기기로 다시 올라가는 로컬 사본입니다. 기기 폴더는 검색, 인덱싱, 버전 관리 대상이 아니며, `Download and Open as Project...`로 기기 폴더를 컴퓨터에 복사해 프로젝트로 열 수 있습니다
 - F6 단축키는 플러그인의 선택적인 VSCode 키맵에서만 사용할 수 있습니다
 - adb는 포함하지 않습니다. 설치된 adb를 사용하거나, 확인을 받은 뒤 Google의 platform-tools를 내려받습니다
 - AutoJs6 6.8.0은 이 플러그인을 VSCode 클라이언트로 표시하며, 더 새로운 AutoJs6 버전은 IDE 이름을 표시합니다
@@ -128,6 +128,7 @@ JetBrains IDE에서 F6 키는 리팩터링 단축키이므로 기본 단축키�
 
 * `힌트` IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다
 * `추가` AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다
+* `추가` 기기 파일 탐색과 관리: 도구 창 `AutoJs6`과 프로젝트 보기에서 기기 폴더를 탐색하고, 기기 파일을 열어 편집 (저장하면 기기로 다시 업로드), 파일과 폴더 만들기, 이름 변경, 삭제, 업로드 (드래그 앤 드롭 가능), 다운로드
 
 [전체 변경 기록](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ko.md)
 

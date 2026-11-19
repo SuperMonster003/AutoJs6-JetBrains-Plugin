@@ -107,7 +107,7 @@ The F6 keys are refactoring shortcuts in JetBrains IDEs, so the default shortcut
 ******
 
 - Only AutoJs6 6.8.0 and later are supported; the compatibility mode for AutoJs6 6.7.0 is not ported
-- The project view only accepts local folders, so device folders are browsed in the `AutoJs6` tool window, and "Download Folder" copies a device folder to the computer
+- Device folders are not added to the project: they are browsed in the `Device Files` area of the `AutoJs6` tool window or under the `AutoJs6 Devices` node of the Project view (which can be hidden in the settings), a device file opens as a local copy that is uploaded back to the device when saved, and device folders are not searched, indexed or put under version control; `Download and Open as Project...` copies a device folder to the computer and opens it as a project
 - The F6 shortcuts are only available in the plugin's optional VSCode keymap
 - adb is not bundled: the plugin uses an installed adb, or downloads Google platform-tools after you confirm
 - AutoJs6 6.8.0 still shows the plugin as a VSCode client; newer AutoJs6 versions show the IDE name
@@ -128,6 +128,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 
 * `Hint` Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later
 * `Feature` AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs
+* `Feature` Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders
 
 [Full changelog](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-en.md)
 

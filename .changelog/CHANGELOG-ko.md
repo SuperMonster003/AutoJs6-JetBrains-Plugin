@@ -19,3 +19,4 @@
 
 * `힌트` IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다
 * `추가` AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다
+* `추가` 기기 파일 탐색과 관리: 도구 창 `AutoJs6`과 프로젝트 보기에서 기기 폴더를 탐색하고, 기기 파일을 열어 편집 (저장하면 기기로 다시 업로드), 파일과 폴더 만들기, 이름 변경, 삭제, 업로드 (드래그 앤 드롭 가능), 다운로드

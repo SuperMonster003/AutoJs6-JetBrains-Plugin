@@ -107,7 +107,7 @@ Les touches F6 sont des raccourcis de refactorisation dans les IDE JetBrains, c'
 ******
 
 - Seules les versions AutoJs6 6.8.0 et ultérieures sont prises en charge; le mode de compatibilité pour AutoJs6 6.7.0 n'est pas porté
-- La vue du projet n'accepte que des dossiers locaux: les dossiers de l'appareil se parcourent donc dans la fenêtre d'outils `AutoJs6`, et "Télécharger le dossier" copie un dossier de l'appareil sur l'ordinateur
+- Les dossiers de l'appareil ne sont pas ajoutés au projet: ils se parcourent dans la zone `Device Files` de la fenêtre d'outils `AutoJs6` ou sous le nœud `AutoJs6 Devices` de la vue du projet (masquable dans les paramètres), un fichier de l'appareil s'ouvre comme une copie locale renvoyée sur l'appareil à l'enregistrement, et les dossiers de l'appareil ne sont ni recherchés, ni indexés, ni placés sous contrôle de version; `Download and Open as Project...` copie un dossier de l'appareil sur l'ordinateur et l'ouvre comme projet
 - Les raccourcis F6 ne sont disponibles que dans le keymap VSCode facultatif du plugin
 - adb n'est pas inclus: le plugin utilise un adb installé, ou télécharge platform-tools de Google après votre confirmation
 - AutoJs6 6.8.0 affiche encore le plugin comme un client VSCode; les versions plus récentes d'AutoJs6 affichent le nom de l'IDE
@@ -128,6 +128,7 @@ Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les
 
 * `Astuce` Fonctionne avec les IDE basés sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.); les appareils doivent disposer d'AutoJs6 6.8.0 ou ultérieur
 * `Fonctionnalité` Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains
+* `Fonctionnalité` Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers
 
 [Journal complet](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-fr.md)
 

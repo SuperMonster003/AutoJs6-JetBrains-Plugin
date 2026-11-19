@@ -1,6 +1,8 @@
 package io.github.supermonster003.autojs6.jetbrains.remotefs.actions
 
 import com.intellij.ide.impl.ProjectUtil
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
@@ -54,16 +56,31 @@ object RemoteFsTasks {
         })
     }
 
-    /** Uploads local files and folders [sources] into the device folder [target] (P5.4), reporting the outcome. */
+    /**
+     * Uploads local files and folders [sources] into the device folder [target] (P5.4), reporting the outcome. Open
+     * documents with unsaved changes among them are saved first (called on the EDT).
+     */
     fun upload(project: Project?, deviceId: String, target: String, sources: List<Path>) {
         val roots = sources.filter { it.fileName == null }
         if (roots.isNotEmpty()) {
             ConnectionNotifications.warning(project, AutoJs6Bundle.message("remotefs.upload.root"))
             return
         }
+        saveDocumentsUnder(sources)
         run(project, AutoJs6Bundle.message("remotefs.upload.progress", target), true, { indicator ->
             service.transfers.upload(deviceId, UploadPlan.of(sources, target), indicator)
         }) { outcome -> reportUpload(project, target, outcome) }
+    }
+
+    private fun saveDocumentsUnder(sources: List<Path>) {
+        if (!ApplicationManager.getApplication().isDispatchThread) return
+        val roots = sources.map { it.toAbsolutePath().normalize() }
+        val documents = FileDocumentManager.getInstance()
+        for (document in documents.unsavedDocuments) {
+            val file = documents.getFile(document)?.takeIf { it.isInLocalFileSystem } ?: continue
+            val path = file.toNioPath().toAbsolutePath().normalize()
+            if (roots.any { path.startsWith(it) }) documents.saveDocument(document)
+        }
     }
 
     /** Downloads [refs] into the local folder [target] (P5.5); [then] runs on the EDT after a complete download. */
