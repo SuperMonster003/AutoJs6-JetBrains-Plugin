@@ -212,7 +212,8 @@ class RemoteCopies(val root: Path) {
 
         fun md5(bytes: ByteArray): String = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
 
-        private fun cleanSegment(segment: String): String {
+        /** [segment] as a local name: characters Windows does not allow become `_`, trailing dots and spaces go. */
+        internal fun cleanSegment(segment: String): String {
             val cleaned = segment.replace(Regex("[<>:\"\\\\|?*\\x00-\\x1f]"), "_").trimEnd('.', ' ')
             return cleaned.ifEmpty { "_" }
         }

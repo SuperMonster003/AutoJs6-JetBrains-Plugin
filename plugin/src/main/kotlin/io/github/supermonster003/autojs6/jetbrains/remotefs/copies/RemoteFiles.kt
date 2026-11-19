@@ -7,7 +7,6 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
@@ -22,22 +21,21 @@ import io.github.supermonster003.autojs6.devprotocol.RemoteIsADirectoryException
 import io.github.supermonster003.autojs6.devprotocol.RemoteNotFoundException
 import io.github.supermonster003.autojs6.devprotocol.request.CancellationFlag
 import io.github.supermonster003.autojs6.devprotocol.request.DeviceRequests
+import io.github.supermonster003.autojs6.devprotocol.request.RemotePaths
 import io.github.supermonster003.autojs6.devprotocol.request.RemoteStat
 import io.github.supermonster003.autojs6.devprotocol.request.RequestMethod
-import io.github.supermonster003.autojs6.devprotocol.unwrapProtocolError
 import io.github.supermonster003.autojs6.jetbrains.remotefs.DeviceFileCache
 import io.github.supermonster003.autojs6.jetbrains.remotefs.DeviceFilesService
 import io.github.supermonster003.autojs6.jetbrains.remotefs.RemoteFsErrors
+import io.github.supermonster003.autojs6.jetbrains.remotefs.RemoteFsFutures
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 /** The device file is larger than files opened in the editor ([RemoteFiles.openLimit]); "Download" saves it instead. */
 class TooLargeException(val path: String, val size: Long, val limit: Long) : Exception("$path is $size bytes (limit $limit)")
@@ -212,6 +210,41 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
         }, RELEASE_DELAY_SECONDS, TimeUnit.SECONDS)
     }
 
+    /**
+     * Device files under [oldPath] were renamed or moved to [newPath] (P5.3): their copies follow, so that the tab title
+     * and later uploads use the new path. The local files stay where they are (T120).
+     */
+    fun renamed(deviceId: String, oldPath: String, newPath: String) {
+        val moved = copies.all.filter { it.deviceId == deviceId }.mapNotNull { copy ->
+            RemotePaths.relativize(oldPath, copy.remotePath)?.let { rest -> copy to (if (rest.isEmpty()) newPath else RemotePaths.join(newPath, rest)) }
+        }
+        if (moved.isEmpty()) return
+        for ((copy, path) in moved) copy.remotePath = path
+        copies.save()
+        for ((copy, _) in moved) notifyEditors(copy, retitle = true)
+    }
+
+    /**
+     * Device files under [path] were deleted (P5.3, T120). Synced copies without unsaved edits are closed and removed;
+     * the others keep the user's changes as "deleted on the device" (banner: upload again or discard, T119).
+     */
+    fun deleted(deviceId: String, path: String) {
+        val affected = copies.all.filter { it.deviceId == deviceId && RemotePaths.relativize(path, it.remotePath) != null }
+        if (affected.isEmpty()) return
+        ApplicationManager.getApplication().invokeLater({
+            for (copy in affected) {
+                if (disposed || copies.find(copy.localPath) !== copy) continue
+                val file = LocalFileSystem.getInstance().findFileByNioFile(Path.of(copy.localPath))
+                val edited = file != null && FileDocumentManager.getInstance().isFileModified(file)
+                if (copy.state == RemoteCopy.State.SYNCED && copy !in queued && !edited) {
+                    discard(copy)
+                } else {
+                    update(copy) { state = RemoteCopy.State.CONFLICT; deviceDeleted = true }
+                }
+            }
+        }, ModalityState.nonModal())
+    }
+
     private fun queueUpload(copy: RemoteCopy) {
         if (!queued.add(copy)) return
         uploads.execute {
@@ -308,12 +341,14 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
         LocalFileSystem.getInstance().findFileByNioFile(copies.root)?.let { VfsUtil.markDirtyAndRefresh(true, true, false, it) }
     }
 
-    /** Updates the banners of [copy] in every open project (any thread). */
-    private fun notifyEditors(copy: RemoteCopy) {
+    /** Updates the banners of [copy] in every open project, with [retitle] also the tab titles (any thread). */
+    private fun notifyEditors(copy: RemoteCopy, retitle: Boolean = false) {
         ApplicationManager.getApplication().invokeLater({
             val file = LocalFileSystem.getInstance().findFileByNioFile(Path.of(copy.localPath)) ?: return@invokeLater
             for (project in ProjectManager.getInstance().openProjects) {
-                if (!project.isDisposed) EditorNotifications.getInstance(project).updateNotifications(file)
+                if (project.isDisposed) continue
+                EditorNotifications.getInstance(project).updateNotifications(file)
+                if (retitle) FileEditorManager.getInstance(project).updateFilePresentation(file)
             }
         }, ModalityState.any())
     }
@@ -337,8 +372,6 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
 
         /** A closed copy is kept this long, for reopening it right away. */
         const val RELEASE_DELAY_SECONDS: Long = 10
-
-        private const val POLL_MILLIS = 50L
 
         private val ENGINES = CopyOnWriteArrayList<RemoteFiles>()
         private val CLOSING: MutableSet<Project> = ConcurrentHashMap.newKeySet()
@@ -369,7 +402,8 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
 
         fun parentOf(path: String): String = path.substringBeforeLast('/', "").ifEmpty { "/" }
 
-        private fun writeLocal(path: Path, content: ByteArray) {
+        /** Writes [content] to [path] through a temporary file, so that a reader never sees half a file. */
+        internal fun writeLocal(path: Path, content: ByteArray) {
             Files.createDirectories(path.parent)
             val temp = path.resolveSibling(path.fileName.toString() + ".autojs6-tmp")
             Files.write(temp, content)
@@ -377,19 +411,7 @@ class RemoteFiles(val cache: DeviceFileCache, val copies: RemoteCopies, parent: 
         }
 
         /** Waits for [future], polling [indicator] for a cancel (which also stops a chunked transfer via [cancel]). */
-        private fun <T> await(future: CompletableFuture<T>, indicator: ProgressIndicator?, cancel: CancellationFlag? = null): T {
-            while (true) {
-                try {
-                    return future.get(POLL_MILLIS, TimeUnit.MILLISECONDS)
-                } catch (e: TimeoutException) {
-                    if (indicator?.isCanceled == true) {
-                        cancel?.cancel()
-                        throw ProcessCanceledException()
-                    }
-                } catch (e: ExecutionException) {
-                    throw unwrapProtocolError(e.cause ?: e)
-                }
-            }
-        }
+        private fun <T> await(future: CompletableFuture<T>, indicator: ProgressIndicator?, cancel: CancellationFlag? = null): T =
+            RemoteFsFutures.await(future, indicator, cancel)
     }
 }

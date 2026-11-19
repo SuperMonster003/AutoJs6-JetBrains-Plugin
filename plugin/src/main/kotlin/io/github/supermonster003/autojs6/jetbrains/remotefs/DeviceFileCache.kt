@@ -14,6 +14,9 @@ import io.github.supermonster003.autojs6.devprotocol.unwrapProtocolError
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6DeviceService
 import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopies
 import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteFiles
+import io.github.supermonster003.autojs6.jetbrains.remotefs.ops.RemoteFileOps
+import io.github.supermonster003.autojs6.jetbrains.remotefs.ops.RemoteTransfers
+import java.nio.file.Path
 import java.text.Collator
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
@@ -212,6 +215,21 @@ class DeviceFileCache(private val service: AutoJs6DeviceService, parent: Disposa
         }
     }
 
+    /**
+     * Forgets the listings of [path] and everything below it without asking again (it was deleted or renamed, P5.3);
+     * the parent directory is invalidated by the caller.
+     */
+    fun drop(deviceId: String, path: String) {
+        val prefix = path.trimEnd('/') + "/"
+        states.keys.removeIf { it.deviceId == deviceId && (it.path == path || it.path.startsWith(prefix)) }
+    }
+
+    /** Lists again those of [paths] that had been listed (directories an upload wrote into, P5.4). */
+    fun reloadListed(deviceId: String, paths: Collection<String>) {
+        if (connection(deviceId) == null) return
+        for (path in paths.distinct()) if (states[Key(deviceId, path)] != null) load(deviceId, path, force = true)
+    }
+
     /** Reloads the roots and every loaded directory of [deviceId] (all devices when `null`). */
     fun refresh(deviceId: String? = null) {
         val targets = if (deviceId != null) listOfNotNull(known[deviceId]) else devices
@@ -283,13 +301,19 @@ class DeviceFileCache(private val service: AutoJs6DeviceService, parent: Disposa
 
 /** The application's cache and local copies of device files (shared by every project window). */
 @Service(Service.Level.APP)
-class DeviceFilesService : Disposable {
+class DeviceFilesService(devices: AutoJs6DeviceService, copiesRoot: Path) : Disposable {
 
-    val cache: DeviceFileCache = DeviceFileCache(AutoJs6DeviceService.getInstance(), this)
+    constructor() : this(AutoJs6DeviceService.getInstance(), RemoteCopies.defaultRoot())
 
-    val copies: RemoteCopies = RemoteCopies(RemoteCopies.defaultRoot())
+    val cache: DeviceFileCache = DeviceFileCache(devices, this)
+
+    val copies: RemoteCopies = RemoteCopies(copiesRoot)
 
     val remoteFiles: RemoteFiles = RemoteFiles(cache, copies, this)
+
+    val ops: RemoteFileOps = RemoteFileOps(cache, remoteFiles)
+
+    val transfers: RemoteTransfers = RemoteTransfers(cache)
 
     override fun dispose() = Unit
 

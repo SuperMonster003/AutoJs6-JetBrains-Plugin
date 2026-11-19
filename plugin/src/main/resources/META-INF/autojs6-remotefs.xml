@@ -31,8 +31,42 @@
             <reference ref="AutoJs6.RefreshDeviceFiles"/>
         </group>
 
+        <!-- File operations, upload and download (P5.3 - P5.5, T122). -->
+        <action id="AutoJs6.DeviceFiles.NewFile" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.NewDeviceFileAction"
+                icon="AllIcons.Actions.AddFile"/>
+        <action id="AutoJs6.DeviceFiles.NewFolder" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.NewDeviceFolderAction"
+                icon="AllIcons.Actions.NewFolder"/>
+        <action id="AutoJs6.DeviceFiles.Run" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.RunDeviceFileAction"
+                icon="AllIcons.Actions.Execute"/>
+        <action id="AutoJs6.DeviceFiles.UploadCurrentFile" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.UploadCurrentFileAction"
+                icon="AllIcons.Actions.Upload"/>
+        <action id="AutoJs6.DeviceFiles.UploadFiles" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.UploadFilesAction"/>
+        <action id="AutoJs6.DeviceFiles.UploadFolders" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.UploadFoldersAction"/>
+        <action id="AutoJs6.DeviceFiles.Download" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.DownloadDeviceFilesAction"
+                icon="AllIcons.Actions.Download"/>
+        <action id="AutoJs6.DeviceFiles.DownloadAsProject" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.DownloadAsProjectAction"/>
+        <action id="AutoJs6.DeviceFiles.CopyPath" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.CopyDevicePathAction"/>
+        <action id="AutoJs6.DeviceFiles.Rename" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.RenameDeviceFileAction"/>
+        <action id="AutoJs6.DeviceFiles.Delete" class="io.github.supermonster003.autojs6.jetbrains.remotefs.actions.DeleteDeviceFileAction"/>
+
         <!-- Context menu of the "Device files" area; the Project view device nodes use the same actions (P5.8). -->
         <group id="AutoJs6.DeviceFilesPopup" popup="false">
+            <reference ref="AutoJs6.DeviceFiles.NewFile"/>
+            <reference ref="AutoJs6.DeviceFiles.NewFolder"/>
+            <separator/>
+            <reference ref="AutoJs6.DeviceFiles.Run"/>
+            <separator/>
+            <reference ref="AutoJs6.DeviceFiles.UploadCurrentFile"/>
+            <reference ref="AutoJs6.DeviceFiles.UploadFiles"/>
+            <reference ref="AutoJs6.DeviceFiles.UploadFolders"/>
+            <separator/>
+            <reference ref="AutoJs6.DeviceFiles.Download"/>
+            <reference ref="AutoJs6.DeviceFiles.DownloadAsProject"/>
+            <separator/>
+            <reference ref="AutoJs6.DeviceFiles.CopyPath"/>
+            <reference ref="AutoJs6.DeviceFiles.Rename"/>
+            <reference ref="AutoJs6.DeviceFiles.Delete"/>
+            <separator/>
             <reference ref="AutoJs6.RefreshDeviceFiles"/>
         </group>
     </actions>

@@ -2,10 +2,12 @@ package io.github.supermonster003.autojs6.jetbrains.remotefs
 
 import com.intellij.ide.CommonActionsManager
 import com.intellij.ide.DefaultTreeExpander
+import com.intellij.ide.dnd.DnDManager
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
+import com.intellij.openapi.actionSystem.CommonShortcuts
 import com.intellij.openapi.actionSystem.DataSink
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.UiDataProvider
@@ -20,6 +22,8 @@ import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.components.BorderLayoutPanel
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6DataKeys
+import io.github.supermonster003.autojs6.jetbrains.remotefs.actions.DeleteDeviceFileAction
+import io.github.supermonster003.autojs6.jetbrains.remotefs.actions.RenameDeviceFileAction
 import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopyOpener
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
@@ -27,8 +31,9 @@ import java.awt.event.MouseEvent
 
 /**
  * The "Device files" area of the side tool window `AutoJs6` (P5.1, D6), below the devices: every device with its
- * working directory and external storage, listed on demand. Right click shows `AutoJs6.DeviceFilesPopup` (P5.3 - P5.5);
- * a double click or Enter on a file opens its local copy (P5.2, T117).
+ * working directory and external storage, listed on demand. Right click shows `AutoJs6.DeviceFilesPopup` (P5.3 - P5.5),
+ * Delete and Rename keys work in the tree, local files dropped onto a folder are uploaded (P5.4); a double click or
+ * Enter on a file opens its local copy (P5.2, T117).
  */
 class DeviceFilesPanel(private val project: Project, parent: Disposable) : SimpleToolWindowPanel(true, true), UiDataProvider, Disposable {
 
@@ -53,6 +58,10 @@ class DeviceFilesPanel(private val project: Project, parent: Disposable) : Simpl
         object : DoubleClickListener() {
             override fun onDoubleClick(event: MouseEvent): Boolean = openSelected()
         }.installOn(files.tree)
+        // Keys of the tree only (the keymap keeps Delete and Rename for the IDE's own actions).
+        DeleteDeviceFileAction().registerCustomShortcutSet(CommonShortcuts.getDelete(), files.tree, this)
+        RenameDeviceFileAction().registerCustomShortcutSet(CommonShortcuts.getRename(), files.tree, this)
+        DnDManager.getInstance().registerTarget(DeviceFilesDropTarget(project, files.tree, cache) { DeviceFilesTree.itemOf(it.lastPathComponent)?.ref }, files.tree, this)
         files.tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(event: KeyEvent) {
                 if (event.keyCode == KeyEvent.VK_ENTER && event.modifiersEx == 0 && openSelected()) event.consume()
