@@ -60,6 +60,15 @@ class AutoJs6AutoSync(private val project: Project) : Disposable {
     /** Flushes, whether or not they sent anything (tests). */
     internal val flushes = AtomicInteger()
 
+    /** Flushes running now (tests). */
+    private val running = AtomicInteger()
+
+    /**
+     * No saved file is waiting and no flush is running (tests): a save adds its file before it schedules the flush, and
+     * only a running flush takes the files. The status text may still be on its way to the EDT.
+     */
+    internal fun idle(): Boolean = running.get() == 0 && synchronized(lock) { pending.isEmpty() }
+
     /** [file] was saved: sent after [delayMillis] without another save. */
     fun saved(file: VirtualFile) {
         if (!AutoJs6Settings.getInstance().state.autoSyncOnSave || project.isDisposed) return
@@ -92,6 +101,15 @@ class AutoJs6AutoSync(private val project: Project) : Disposable {
     })
 
     private fun flush() {
+        running.incrementAndGet()
+        try {
+            flushFiles()
+        } finally {
+            running.decrementAndGet()
+        }
+    }
+
+    private fun flushFiles() {
         flushes.incrementAndGet()
         val files = synchronized(lock) { pending.toList().also { pending.clear() } }
         if (files.isEmpty() || project.isDisposed || !AutoJs6Settings.getInstance().state.autoSyncOnSave) return

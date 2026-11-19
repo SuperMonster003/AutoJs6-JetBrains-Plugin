@@ -9,6 +9,8 @@
         <!-- New Project dialogs: WebStorm, PyCharm and other IDEs list directoryProjectGenerator, IntelliJ IDEA the wizard generators. -->
         <directoryProjectGenerator implementation="io.github.supermonster003.autojs6.jetbrains.project.AutoJs6ProjectGenerator"/>
         <newProjectWizard.generator implementation="io.github.supermonster003.autojs6.jetbrains.project.AutoJs6NewProjectWizard"/>
+        <!-- After a new project opened: main.js in the editor, the notification about declaration files. -->
+        <postStartupActivity implementation="io.github.supermonster003.autojs6.jetbrains.project.NewProjectStartupActivity"/>
     </extensions>
 
     <!-- Save-time sync (P4.6): files written by document saves; off unless the setting is on. -->

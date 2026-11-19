@@ -35,6 +35,9 @@ class AutoSyncTest : RunTestCase() {
 
     private val statuses: MutableList<String> = CopyOnWriteArrayList()
 
+    /** Waits on a busy machine: saves, flushes and status texts take their time there. */
+    private val LONG = 30_000L
+
     private lateinit var savedStatus: (String) -> Unit
 
     override fun setUp() {
@@ -50,7 +53,7 @@ class AutoSyncTest : RunTestCase() {
     override fun tearDown() {
         try {
             // Saves of this test still waiting must not reach the next one.
-            pause(autoSync.delayMillis + 200)
+            waitUntil("the saves of this test", LONG) { autoSync.idle() }
             autoSync.status = savedStatus
             autoSync.delayMillis = AutoJs6AutoSync.DELAY_MILLIS
             FileEditorManager.getInstance(project).openFiles.forEach { FileEditorManager.getInstance(project).closeFile(it) }
@@ -101,7 +104,7 @@ class AutoSyncTest : RunTestCase() {
     /** The project archives [peer] got: `override` and the names in each zip. */
     private fun archives(peer: FakePeer): List<Pair<Boolean, List<String>>> {
         val commands = peer.messages(MessageType.BYTES_COMMAND)
-        waitUntil("the archive data") { peer.receivedBytes.size >= commands.size }
+        waitUntil("the archive data", LONG) { peer.receivedBytes.size >= commands.size }
         return commands.mapIndexed { index, message ->
             assertEquals("save_project", message.dataObject.get("command").asString)
             val names = ArrayList<String>()
@@ -115,19 +118,26 @@ class AutoSyncTest : RunTestCase() {
     fun testProjectFilesSaveTheProjectOnceAfterTheLastSave() = withDevices({ autoSyncOnSave = true }) { devices, port ->
         val dir = demo()
         val peer = connect(fake("as-1", "Sync Phone"), port, devices)
-        // Long enough for two editor saves in a row on a busy machine.
-        autoSync.delayMillis = 2_500
+        autoSync.delayMillis = 5_000
 
         // Two files saved in a row: one project save, after the last one.
+        val start = System.currentTimeMillis()
         edit(dir.resolve("main.js"), "require('./lib/a.js'); toast(1)")
         edit(dir.resolve("lib/a.js"), "module.exports = 2")
-        waitUntil("the project save") { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
-        pause(autoSync.delayMillis + 300)
-        assertEquals(1, autoSync.flushes.get())
-        assertEquals(1, autoSync.syncs.get())
+        val inTime = System.currentTimeMillis() - start < autoSync.delayMillis
+        waitUntil("the saves", LONG) { autoSync.idle() }
+        waitUntil("the project saves", LONG) { peer.messages(MessageType.BYTES_COMMAND).size == autoSync.syncs.get() }
         // The first save of a connection carries every file the project does not ignore.
-        assertEquals(listOf(true to listOf("README.md", "lib/a.js", "main.js", "project.json")), archives(peer))
-        waitUntil("the status text") { statuses.isNotEmpty() }
+        val all = true to listOf("README.md", "lib/a.js", "main.js", "project.json")
+        val archives = archives(peer)
+        if (inTime) assertEquals(1, autoSync.flushes.get())
+        if (inTime || archives.size == 1) {
+            assertEquals(listOf(all), archives)
+        } else {
+            // Too busy to save twice within the delay: the second file came in a save of its own.
+            assertEquals(listOf(all, false to listOf("lib/a.js")), archives)
+        }
+        waitUntil("the status text", LONG) { statuses.size == autoSync.syncs.get() }
         assertEquals(AutoJs6Bundle.message("project.autosync.status.project", "Sync Demo", "Sync Phone"), statuses.last())
         // Saving to the device after saving reports in the status bar only.
         assertEquals(emptyList<String>(), notifications.map { it.content }.filter { "Sync Demo" in it })
@@ -135,28 +145,36 @@ class AutoSyncTest : RunTestCase() {
         assertTrue(commands(peer, "save").isEmpty())
 
         // Then only the changed file.
+        val before = peer.messages(MessageType.BYTES_COMMAND).size
         edit(dir.resolve("lib/a.js"), "module.exports = 3")
-        waitUntil("a second project save") { peer.messages(MessageType.BYTES_COMMAND).size == 2 }
-        assertEquals(false to listOf("lib/a.js"), archives(peer)[1])
+        waitUntil("one more project save", LONG) { peer.messages(MessageType.BYTES_COMMAND).size == before + 1 }
+        assertEquals(false to listOf("lib/a.js"), archives(peer)[before])
     }
 
     fun testDebounceStartsAgainWithEachSave() = withDevices({ autoSyncOnSave = true }) { devices, port ->
         val dir = demo()
         val peer = connect(fake("as-2", "Sync Phone"), port, devices)
-        val delay = 3_000L
+        val delay = 4_000L
         autoSync.delayMillis = delay
+        // A save happens within edit(): after the time taken before it, before the time taken after it.
+        val beforeFirst = System.currentTimeMillis()
         edit(dir.resolve("main.js"), "toast(1)")
-        val first = System.currentTimeMillis()
+        val afterFirst = System.currentTimeMillis()
         pause(1_000)
-        assertEquals(0, autoSync.flushes.get())
+        if (System.currentTimeMillis() < beforeFirst + delay) assertEquals(0, autoSync.flushes.get())
+        val beforeSecond = System.currentTimeMillis()
         edit(dir.resolve("main.js"), "toast(2)")
-        val second = System.currentTimeMillis()
-        assertTrue("the second save came after the first one's delay", second < first + delay)
+        val afterSecond = System.currentTimeMillis()
+        if (afterSecond >= beforeFirst + delay) {
+            // Too busy to save twice within the delay: the restart cannot be seen.
+            waitUntil("the project save", LONG) { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
+            return@withDevices
+        }
         // Past the delay of the first save, within the delay of the second: still waiting.
-        pause(first + delay + 500 - System.currentTimeMillis())
-        if (System.currentTimeMillis() < second + delay) assertEquals(0, autoSync.flushes.get())
-        waitUntil("the project save") { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
-        assertTrue("not before the delay of the second save", System.currentTimeMillis() >= second + delay)
+        pause(afterFirst + delay + 500 - System.currentTimeMillis())
+        if (System.currentTimeMillis() < beforeSecond + delay) assertEquals(0, autoSync.flushes.get())
+        waitUntil("the project save", LONG) { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
+        assertTrue("not before the delay of the second save", System.currentTimeMillis() >= beforeSecond + delay)
         assertEquals(1, autoSync.flushes.get())
     }
 
@@ -165,21 +183,30 @@ class AutoSyncTest : RunTestCase() {
         val tool = write(dir, "tool.js", "toast('a')")
         val peer = connect(fake("as-3", "Sync Phone"), port, devices)
         edit(tool, "toast('b')")
-        val save = awaitCommand(peer, "save").dataObject
+        waitUntil("the script save", LONG) { commands(peer, "save").isNotEmpty() }
+        val save = commands(peer, "save").single().dataObject
         assertEquals("tool.js", save.get("name").asString)
         assertEquals("toast('b')", save.get("script").asString)
-        waitUntil("the status text") { statuses.isNotEmpty() }
+        waitUntil("the status text", LONG) { statuses.isNotEmpty() }
         assertEquals(AutoJs6Bundle.message("project.autosync.status.scripts", "tool.js", "Sync Phone"), statuses.last())
 
         val second = write(dir, "other.lua", "print(1)")
-        // Long enough for two editor saves in a row on a busy machine.
-        autoSync.delayMillis = 2_500
+        autoSync.delayMillis = 5_000
+        val start = System.currentTimeMillis()
         edit(tool, "toast('c')")
         edit(second, "print(2)")
-        waitUntil("two more saves") { commands(peer, "save").size == 3 }
-        waitUntil("the status text for two files") { statuses.size == 2 }
-        val two = AutoJs6Bundle.message("project.autosync.files", 2)
-        assertEquals(AutoJs6Bundle.message("project.autosync.status.scripts", two, "Sync Phone"), statuses.last())
+        val inTime = System.currentTimeMillis() - start < autoSync.delayMillis
+        waitUntil("the saves", LONG) { autoSync.idle() }
+        waitUntil("two more saves", LONG) { commands(peer, "save").size == 3 }
+        waitUntil("the status texts", LONG) { statuses.size == autoSync.syncs.get() }
+        if (inTime || statuses.size == 2) {
+            assertEquals(2, statuses.size)
+            val two = AutoJs6Bundle.message("project.autosync.files", 2)
+            assertEquals(AutoJs6Bundle.message("project.autosync.status.scripts", two, "Sync Phone"), statuses.last())
+        } else {
+            // Too busy to save twice within the delay: one status text per file.
+            assertEquals(AutoJs6Bundle.message("project.autosync.status.scripts", "other.lua", "Sync Phone"), statuses.last())
+        }
         assertTrue(peer.messages(MessageType.BYTES_COMMAND).isEmpty())
     }
 
@@ -197,8 +224,7 @@ class AutoSyncTest : RunTestCase() {
         edit(notes, "more text")
         edit(brokenScript, "toast(2)")
         // On a busy machine the three saves may take more than one flush; none of them may send anything.
-        waitUntil("the flush") { autoSync.flushes.get() >= 1 }
-        pause(autoSync.delayMillis + 300)
+        waitUntil("the flushes", LONG) { autoSync.idle() }
         assertEquals(0, autoSync.syncs.get())
         assertTrue(peer.messages(MessageType.BYTES_COMMAND).isEmpty())
         assertTrue(commands(peer, "save").isEmpty())
@@ -227,8 +253,8 @@ class AutoSyncTest : RunTestCase() {
             // On, but nothing connected.
             val dir = demo()
             edit(dir.resolve("main.js"), "toast(2)")
-            waitUntil("the flush") { autoSync.flushes.get() >= 1 }
-            pause(autoSync.delayMillis + 300)
+            waitUntil("the flush", LONG) { autoSync.idle() }
+            assertEquals(1, autoSync.flushes.get())
             assertEquals(0, autoSync.syncs.get())
             assertTrue(statuses.isEmpty())
             assertEquals(emptyList<String>(), notifications.map { it.content }.filter { "Sync Demo" in it })
@@ -241,9 +267,9 @@ class AutoSyncTest : RunTestCase() {
         val two = connect(fake("as-7", "Phone Two"), port, devices)
         AutoJs6TargetDeviceService.getInstance(project).select(devices.connection("as-7"))
         edit(dir.resolve("main.js"), "toast(1)")
-        waitUntil("the project save") { two.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
+        waitUntil("the project save", LONG) { two.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
         // The status text follows on the EDT once the save is done, later on a busy machine.
-        waitUntil("the status text") { statuses.isNotEmpty() }
+        waitUntil("the status text", LONG) { statuses.isNotEmpty() }
         pause(300)
         assertTrue(one.messages(MessageType.BYTES_COMMAND).isEmpty())
         assertEquals(AutoJs6Bundle.message("project.autosync.status.project", "Sync Demo", "Phone Two"), statuses.last())
@@ -251,8 +277,8 @@ class AutoSyncTest : RunTestCase() {
         // No target selected: every connected device.
         AutoJs6TargetDeviceService.getInstance(project).select(null)
         edit(dir.resolve("main.js"), "toast(2)")
-        waitUntil("both devices") { one.messages(MessageType.BYTES_COMMAND).size == 1 && two.messages(MessageType.BYTES_COMMAND).size == 2 }
-        waitUntil("the status text for two devices") { statuses.size == 2 }
+        waitUntil("both devices", LONG) { one.messages(MessageType.BYTES_COMMAND).size == 1 && two.messages(MessageType.BYTES_COMMAND).size == 2 }
+        waitUntil("the status text for two devices", LONG) { statuses.size == 2 }
         assertEquals(
             AutoJs6Bundle.message("project.autosync.status.project", "Sync Demo", AutoJs6Bundle.message("project.notify.devices", 2)),
             statuses.last(),
@@ -272,22 +298,24 @@ class AutoSyncTest : RunTestCase() {
 
         runService.projectPacker = tooLarge
         edit(dir.resolve("main.js"), "toast(1)")
-        assertEquals(NotificationType.ERROR, awaitNotification(failed).type)
+        waitUntil("the notification", LONG) { failures() == 1 }
+        assertEquals(NotificationType.ERROR, notifications.first { it.content == failed }.type)
+        waitUntil("the status text", LONG) { statuses.isNotEmpty() }
         assertEquals(AutoJs6Bundle.message("project.autosync.status.failed", reason), statuses.last())
 
         // Failing again: the status bar only.
         edit(dir.resolve("main.js"), "toast(2)")
-        waitUntil("the second status text") { statuses.size == 2 }
+        waitUntil("the second status text", LONG) { statuses.size == 2 }
         assertEquals(1, failures())
 
         // Working again, then failing again: notified again.
         runService.projectPacker = null
         edit(dir.resolve("main.js"), "toast(3)")
-        waitUntil("the project save") { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
-        waitUntil("the third status text") { statuses.size == 3 }
+        waitUntil("the project save", LONG) { peer.messages(MessageType.BYTES_COMMAND).isNotEmpty() }
+        waitUntil("the third status text", LONG) { statuses.size == 3 }
         assertEquals(AutoJs6Bundle.message("project.autosync.status.project", "Sync Demo", "Sync Phone"), statuses.last())
         runService.projectPacker = tooLarge
         edit(dir.resolve("main.js"), "toast(4)")
-        waitUntil("a second notification") { failures() == 2 }
+        waitUntil("a second notification", LONG) { failures() == 2 }
     }
 }

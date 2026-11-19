@@ -7,7 +7,10 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
+import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.startup.StartupManager
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.Key
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -16,6 +19,7 @@ import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifications
 import java.io.IOException
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Creating an AutoJs6 project (P4.2): the action "New AutoJs6 Project...", the generators of the IDE's own New
@@ -43,9 +47,36 @@ object NewProjects {
         if (opened != null) whenOpened(opened) { welcome(opened, dir) }
     }
 
-    /** Runs the action once [Project] is open (startup activities done); replaced in tests, whose project never gets there. */
+    /** Runs the action on the EDT once [Project] is open (startup activities done); replaced in tests, whose project never gets there. */
     @Volatile
-    var whenOpened: (Project, () -> Unit) -> Unit = { project, action -> StartupManager.getInstance(project).runAfterOpened(action) }
+    var whenOpened: (Project, () -> Unit) -> Unit = { project, action -> afterStartup(project, action) }
+
+    /** Actions waiting for the startup activities of their project ([NewProjectStartupActivity]). */
+    private val waiting = ConcurrentHashMap<Project, () -> Unit>()
+
+    /** Set by [NewProjectStartupActivity] once it ran for the project. */
+    private val STARTED = Key.create<Boolean>("AutoJs6.NewProject.Started")
+
+    /**
+     * Public API only (`StartupManager.runAfterOpened` is internal, `runWhenProjectIsInitialized` deprecated): the action
+     * waits for the startup activity of this plugin, or runs now when that has run already. Whichever of the two comes
+     * second takes the action, so it runs once.
+     */
+    private fun afterStartup(project: Project, action: () -> Unit) {
+        waiting[project] = action
+        Disposer.register(project) { waiting.remove(project) }
+        if (project.getUserData(STARTED) == true || StartupManager.getInstance(project).postStartupActivityPassed()) runWaiting(project)
+    }
+
+    internal fun started(project: Project) {
+        project.putUserData(STARTED, true)
+        runWaiting(project)
+    }
+
+    private fun runWaiting(project: Project) {
+        val action = waiting.remove(project) ?: return
+        ApplicationManager.getApplication().invokeLater({ action() }, project.disposed)
+    }
 
     /**
      * Copies the template into [dir] after asking about a folder that has files already, then opens it: in [project]
@@ -95,4 +126,9 @@ object NewProjects {
                 .notify(project)
         }, project.disposed)
     }
+}
+
+/** Runs what a new project left for after its opening: the editor with `main.js` and the notification ([NewProjects]). */
+class NewProjectStartupActivity : ProjectActivity {
+    override suspend fun execute(project: Project) = NewProjects.started(project)
 }

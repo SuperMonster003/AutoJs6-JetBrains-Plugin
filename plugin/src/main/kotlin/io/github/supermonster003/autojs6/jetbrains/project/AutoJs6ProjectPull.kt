@@ -14,7 +14,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.ThrowableComputable
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.ui.SimpleListCellRenderer
 import io.github.supermonster003.autojs6.devprotocol.TransferCancelledException
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.request.CancellationFlag
@@ -26,6 +25,7 @@ import io.github.supermonster003.autojs6.devprotocol.sync.RemoteChange
 import io.github.supermonster003.autojs6.devprotocol.sync.RemoteProjectMissingException
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifications
+import io.github.supermonster003.autojs6.jetbrains.connection.ui.TextListRenderer
 import io.github.supermonster003.autojs6.jetbrains.remotefs.RemoteFsErrors
 import io.github.supermonster003.autojs6.jetbrains.remotefs.RemoteFsFutures
 import java.nio.file.Path
@@ -46,7 +46,7 @@ class AutoJs6ProjectPull(private val project: Project) {
     var pickDevice: (List<DeviceConnection>, String, (DeviceConnection) -> Unit) -> Unit = { connections, title, chosen ->
         JBPopupFactory.getInstance().createPopupChooserBuilder(connections)
             .setTitle(title)
-            .setRenderer(SimpleListCellRenderer.create("") { it.deviceName })
+            .setRenderer(TextListRenderer<DeviceConnection>({ it.deviceName }))
             .setItemChosenCallback(chosen)
             .createPopup()
             .showCenteredInCurrentWindow(project)
