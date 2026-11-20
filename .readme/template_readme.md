@@ -123,6 +123,8 @@
 - {{ diff_adb }}
 - {{ diff_host_display }}
 - {{ diff_companion }}
+- {{ diff_debugging }}
+- {{ diff_additions }}
 
 ******
 

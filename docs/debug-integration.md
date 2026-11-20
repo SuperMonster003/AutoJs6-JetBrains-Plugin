@@ -1,0 +1,58 @@
+# 调试接入说明 (给 3-Probe P9)
+
+本文件是 ROADMAP P8.6 (T31) 的交付: 3-Probe Debugger 路线图的 P9 (JetBrains 插件 1.1.0) 在本插件 1.0.0 之上接入断点调试时要用到的接口. 1.0.0 本身不含调试, 只依赖已公开的宿主 6.8.0; 下面列出的类在 1.0.0 已经存在并有测试覆盖, P9 只在其上新增, 不需要改动已有行为. 以 1.0.0 (master) 的源码为准, 类名都在 `protocol` 模块 (包 `io.github.supermonster003.autojs6.devprotocol`) 或 `plugin` 模块 (包 `io.github.supermonster003.autojs6.jetbrains`) 下.
+
+## 1. 放在哪里
+
+| 内容 | 位置 | 说明 |
+|---|---|---|
+| 调试相关的扩展 | 新的可选依赖配置 `plugin/src/main/resources/META-INF/autojs6-lsp4ij.xml` | 在 `plugin.xml` 加 `<depends optional="true" config-file="autojs6-lsp4ij.xml">com.redhat.devtools.lsp4ij</depends>` (T3 预留); 已有的两个可选依赖 `autojs6-javascript.xml` (JavaScript) 与 `autojs6-json.xml` (JSON 模块) 是写法参照 |
+| 代码 | `plugin` 模块新包 `debug` | 按 T30 分包: 不改 `connection`, `run` 等已有包的文件, 需要的接口见下文 |
+| 界面文案 | `AutoJs6Bundle.properties` 与 `_zh_CN` 新增 `debug.` 前缀的分段 | 两种语言同时写全, `BundleConventionsTest` 检查键, 占位符与 ASCII 标点 |
+| 编译依赖 | `plugin/build.gradle.kts` 的 `intellijPlatform { }` 加 LSP4IJ (`plugin("com.redhat.devtools.lsp4ij", "<最低版本>")`) | 只用于编译与测试, 不打包; Plugin Verifier 装与不装 LSP4IJ 各一种环境 (3-Probe P9.4) |
+| 不依赖 LSP4IJ 的协议部分 | `protocol` 模块 | 只能用 JDK, Kotlin stdlib 与 Gson, 不 import 平台包, 不用协程 (T1, 断言任务 `verifyPlatformIndependence`) |
+
+## 2. 请求通道
+
+- 接口 `connection.RequestChannel` (`DeviceConnection` 实现它): `request(method, params, timeoutMillis)` 发送一条 `request` 帧, 返回 `CompletableFuture<JsonElement?>`, 以响应的 `result` 完成; 设备回 `ok: false` 时以异常完成 (`Errors.kt`). 超时默认取 `ConnectionOptions.requestTimeoutMillis` (30 s, 设置页可改), 可按调用传入. 连接不在 `ATTACHED` 状态时立即以 `NotConnectedException` 失败, 断开时未完成的请求以 `ConnectionClosedException` 失败.
+- 方法名常量在 `request.RequestMethod`: `DEBUG_INFO = "debug.info"`, `DEBUG_START = "debug.start"` 已预留 (protocol.md 11.1), 1.0.0 不调用它们. 已有的类型化封装 `request.DeviceRequests` (sys.info, fs.*, script.run, 分块读写) 可参照; P9 的 `debug.info` / `debug.start` 建议照样写一个小封装 (放在 `protocol` 模块, 例如 `request/DebugRequests.kt`), 不要改 `DeviceRequests` 已有方法的签名.
+- 隧道帧: `message.MessageType.DAP = "dap"` 已预留. 收: `DeviceManagerListener.onMessage(connection, message)` 收到每一条合法的 JSON 消息 (在各自的处理之后, `dap` 帧也在内), 按 `message.type == MessageType.DAP` 过滤即可; 发: `DeviceConnection.send(Message(MessageType.DAP, data = ...))`, 返回 `false` 表示连接已关闭. 连接层不解析 `dap` 帧的内容 (protocol.md 11.2 由 P9 实现).
+- 写顺序: 每条连接只有一个写线程按入队顺序写出, 多个线程同时 `send` 不会交错帧.
+
+## 3. features
+
+- 本端声明的集合是 `message.Features.CLIENT` (heartbeat, request, fs, bye, fs.chunked, pairing, script.lifecycle), 经 `connection.ClientIdentity.features` 写进 hello. 常量 `Features.DAP = "dap"` 已定义, 但 1.0.0 不声明它.
+- 对端的集合: `DeviceConnection.hasFeature(name)` 看设备 hello 里的 features (本端不声明的也可见, `HandshakeTest` 覆盖), `sharedFeatures` 是两端都声明的部分.
+- P9 要声明 `dap` 时: 身份由 `AutoJs6DeviceService.identity()` 构造 (插件版本与 IDE 名称), 建议在这里按 "LSP4IJ 配置已加载" 追加 `Features.DAP`, 不要改 `Features.CLIENT` 本身 (不装 LSP4IJ 的 IDE 不应声明调试能力). 身份在连接建立时读取, 已经连上的设备要重连后才会看到新的集合.
+- 调试入口的可用性判断用对端的 `hasFeature(Features.DAP)` (宿主 6.8.1+ 且能连到 3-Probe 时才声明), 不看宿主版本号.
+
+## 4. 设备与连接事件
+
+| 接口 | 用途 |
+|---|---|
+| `connection.AutoJs6DeviceService` (应用级, `getInstance()`) | `connections` 当前全部连接; `manager` 是 `DeviceManager`; `connect(target)`; `addListener(listener, parentDisposable)` 订阅连接事件 (随 parent 释放) |
+| `DeviceManagerListener` (protocol 模块) | `onAttached`, `onDetached(connection, reason)`, `onReconnecting` / `onReconnected` / `onReconnectFailed`, `onMessage` (含 `dap` 帧), `onScriptEvent` (宿主 6.8.1+ 的脚本生命周期), `onLog`; 回调按顺序在后台的事件线程上执行 (不在读线程上, 也不在 EDT), 碰界面要切到 EDT |
+| `AutoJs6DeviceService.TOPIC` (应用级消息总线, `DevicesListener.devicesChanged()`) | 设备列表, 选择或状态变化时刷新界面用, 不带参数 |
+| `DeviceConnection` 的属性 | `deviceId` (设备 hello 的 id, 缺省时为远端地址; 下拉框与 PasswordSafe 的键都用它), `deviceName`, `type` (`CLIENT_LAN` / `SERVER_LAN` / `SERVER_ADB`), `target` (本端主动连接时的目标, 设备连入时为 `null`), `isAttached` |
+| `connection.AutoJs6DataKeys.DEVICE` | 设备工具窗口与远程文件视图里右键动作取得所点的设备 |
+
+## 5. 设备选择服务 (D15)
+
+- `connection.AutoJs6TargetDeviceService` (项目级, `getInstance(project)`): 工具栏下拉框背后的选择. `selectedDeviceId` 为 `null` 表示 "所有设备"; `selectedConnection()` 是已选且在线的设备; `targets()` 是运行与保存作用的设备 (选了一台且在线时只有它, 否则全部在线设备, 规则在 `TargetSelection.resolve`); `select(connection)` 改选择并通知 `TOPIC`.
+- 选中的设备断开时自动回到 "所有设备" (关闭 IDE 与被同一设备的新连接替换除外, `TargetSelection.shouldReset`).
+- 调试只能对一台设备: 建议 `selectedConnection()` 有值时用它, 否则在线设备只有一台时用那一台, 多台时弹出选择 (可参照 `run.DevicePickerDialog` 与 `run.DevicePicker`), 而不是像运行那样作用于全部设备.
+
+## 6. 运行配置, 脚本判定与其他可复用的部分
+
+- 运行配置类型 `run.AutoJs6ScriptConfigurationType` (id `AutoJs6Script`) 与 `run.AutoJs6ProjectConfigurationType` (id `AutoJs6Project`), 由 `autojs6-run.xml` 注册; 运行会话 `run.AutoJs6RunSession` / `AutoJs6RunProcessHandler` 在对端声明 `script.lifecycle` 时持续到脚本结束 (P3.3). 调试运行配置 (继承 LSP4IJ 的 `DAPRunConfigurationBase`) 另起类型, 不要改这两个类型的 id.
+- 脚本判定: `run.ScriptSources.isRunnableScript(file)` (按引擎扩展名), `scriptId(file)` (与 VSCode 扩展一致的脚本 id), `text(file)` (含未保存的编辑). 文件名到引擎的细分 (排除 `.node.js` 等) 按 VSCode T156 在 P9 里实现.
+- AutoJs6 项目: `project.AutoJs6Projects` (找 `project.json` 所在的项目目录), `project.AutoJs6ProjectService` (保存项目, 增量同步), 启动前同步可直接调用.
+- adb: `connection.AutoJs6AdbService.getInstance().adb` 是解析好的 `adb.Adb` (设置, PATH, SDK, 按需下载的副本, D11). `forward(serial, localPort, remotePort)` / `removeForward(serial, localPort)` 只支持固定端口; P9 的 `tcp:0` 用 `exec("-s", serial, "forward", "tcp:0", "tcp:<端口>")` 读 stdout 的端口号, 会话结束时 `removeForward`.
+- 日志: `log.AutoJs6LogService.getInstance(project).channel(deviceId)` 是该设备的日志通道 (底部 `AutoJs6 Log` 工具窗口的标签), 调试时的设备输出不需要另开面板.
+- 设置: `settings.AutoJs6Settings` (应用级); P9 的配对密钥按 Q122 B 存 PasswordSafe, 不要放进这里.
+
+## 7. 测试
+
+- 平台测试基类 `run.RunTestCase` (假设备与通知收集) 与 `connection.ConnectionTestSupport` (空闲端口, `waitUntil`, 独立的 `AutoJs6DeviceService`) 可复用; 假设备在 `protocol` 的 test fixtures (`testFixtures(project(":protocol"))`).
+- 真机测试照现有 E3 的写法: 环境变量门控 (例如 `AUTOJS6_E3_SERIAL`), 设备脚本只打印每项 PASS / FAIL, 结束时把设备恢复原状 (`run.RunE3Test`, `project.ProjectRealDeviceE3Test`, `e2e.DeviceMatrixE3Test`).
+- 构建一律经构建闸门 (`.claude/rules/build-gate.md`); 不要运行 `runIde`.

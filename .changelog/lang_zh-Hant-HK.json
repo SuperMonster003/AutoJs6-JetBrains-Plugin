@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.0.0": {
-      "released_date": "2026/11/18",
+      "released_date": "2026/11/20",
       "entries": [
         {
           "category": "hint",
@@ -21,6 +21,14 @@
         {
           "category": "feature",
           "text": "AutoJs6 JetBrains 插件, 用於在 JetBrains IDE 中連接 AutoJs6 設備, 運行與停止腳本, 查看日誌, 保存文件與同步項目"
+        },
+        {
+          "category": "feature",
+          "text": "設備連接: 設備經局域網或掃描二維碼連入 IDE, 或 IDE 經局域網 (含自動發現) 或 ADB 連接設備 (adb 可在確認後下載); 未知設備接入前確認, 可管理已信任設備, 斷線後自動重連"
+        },
+        {
+          "category": "feature",
+          "text": "運行與日誌: 從編輯器, 項目視圖, 工具欄或運行配置 (`AutoJs6 Script`, `AutoJs6 Project`) 運行, 重新運行與停止腳本和項目, 在工具欄選擇全部設備或某一台; 每台設備的日誌在 `AutoJs6 Log` 工具窗口裏單獨一個標籤, 可按級別過濾, `文件:行號` 可點擊跳轉"
         },
         {
           "category": "feature",

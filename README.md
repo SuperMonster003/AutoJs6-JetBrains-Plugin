@@ -32,7 +32,7 @@
   </p>
 </div>
 
-> **状态**: 开发中. 1.0.0 尚未发布, 下列功能, 动作与设置是 1.0.0 的计划内容, 发布前可能调整.
+> **状态**: 1.0.0 提供 VSCode 扩展除调试以外的全部功能 (调试计划在以后的版本提供), 不同之处见下文的差异一节.
 
 ******
 
@@ -40,7 +40,7 @@
 
 ******
 
-- 从 JetBrains Marketplace 安装 (1.0.0 发布后): `Settings` > `Plugins` > `Marketplace`, 搜索 "AutoJs6" 并安装
+- 从 JetBrains Marketplace 安装: `Settings` > `Plugins` > `Marketplace`, 搜索 "AutoJs6" 并安装
 - 从磁盘安装: 在 GitHub Releases 下载 `autojs6-jetbrains-plugin-<版本>.zip`, 然后选择 `Settings` > `Plugins` > 齿轮图标 > `Install Plugin from Disk...`
 - 要求: 基于 IntelliJ 平台 2024.2 或更高版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 设备上装有 AutoJs6 6.8.0 或更高版本
 
@@ -132,6 +132,8 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 - 不内置 adb: 插件使用已安装的 adb, 或在你确认后下载 Google 的 platform-tools
 - AutoJs6 6.8.0 仍把本插件显示为 VSCode 客户端, 更新的 AutoJs6 版本会显示 IDE 名称
 - 伴生包命令需要另装命令行 `autojs6-companion` (VSCode 扩展把库打进了扩展), 输出写进 `AutoJs6 Log` 的 `Companion Pack` 标签, 而不是单独的输出面板
+- 1.0.0 不含调试 (断点), 计划在以后的版本提供
+- VSCode 扩展没有的功能: 运行配置与目标设备下拉框, 日志按级别过滤与可点击的 `文件:行号`, 保存时自动同步, 项目视图的 `AutoJs6 Devices` 节点与拖放上传, 不用 npm 即可挂载的声明文件, `project.json` 的补全与校验
 
 ******
 
@@ -145,11 +147,13 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 
 ### v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `提示` 适用于基于 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 设备上需要 AutoJs6 6.8.0 或更高版本
 * `提示` 伴生包命令另需电脑上的 Node.js 22 与命令行 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到设备需要设备上的 AutoJs6 6.8.1 或更高版本
 * `新增` AutoJs6 JetBrains 插件, 用于在 JetBrains IDE 中连接 AutoJs6 设备, 运行与停止脚本, 查看日志, 保存文件与同步项目
+* `新增` 设备连接: 设备经局域网或扫描二维码连入 IDE, 或 IDE 经局域网 (含自动发现) 或 ADB 连接设备 (adb 可在确认后下载); 未知设备接入前确认, 可管理已信任设备, 断线后自动重连
+* `新增` 运行与日志: 从编辑器, 项目视图, 工具栏或运行配置 (`AutoJs6 Script`, `AutoJs6 Project`) 运行, 重新运行与停止脚本和项目, 在工具栏选择全部设备或某一台; 每台设备的日志在 `AutoJs6 Log` 工具窗口里单独一个标签, 可按级别过滤, `文件:行号` 可点击跳转
 * `新增` 浏览与管理设备文件: 在 `AutoJs6` 工具窗口与项目视图中浏览设备目录, 打开并编辑设备文件 (保存后传回设备), 新建, 重命名, 删除, 上传 (可拖放) 与下载文件和文件夹
 * `新增` AutoJs6 项目: 用 AutoJs6 模板新建项目 (也可在 IDE 的新建项目对话框中创建), 运行与重新运行项目, 增量保存项目到设备 (只发送改动的文件, 本地删除的文件在设备上也删除), 重新完整同步 (可勾选删除设备上有而本地没有的文件), 从设备拉取变更并预览差异, 以及可选的保存时自动同步
 * `新增` 与 VSCode 扩展兼容的本地 HTTP 命令桥: 外部工具请求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路径>` 即可运行, 停止或保存脚本与项目, 支持扩展的全部 16 个命令, 可在设置中关闭或更改地址与端口

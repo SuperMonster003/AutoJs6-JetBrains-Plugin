@@ -32,7 +32,7 @@
   </p>
 </div>
 
-> **狀態**: 開發中. 1.0.0 尚未發佈, 下列功能, 動作與設定是 1.0.0 的計畫內容, 發佈前可能調整.
+> **狀態**: 1.0.0 提供 VSCode 擴充功能除偵錯以外的全部功能 (偵錯預計在之後的版本提供), 不同之處見下文的差異一節.
 
 ******
 
@@ -40,7 +40,7 @@
 
 ******
 
-- 從 JetBrains Marketplace 安裝 (1.0.0 發佈後): `Settings` > `Plugins` > `Marketplace`, 搜尋 "AutoJs6" 並安裝
+- 從 JetBrains Marketplace 安裝: `Settings` > `Plugins` > `Marketplace`, 搜尋 "AutoJs6" 並安裝
 - 從磁碟安裝: 在 GitHub Releases 下載 `autojs6-jetbrains-plugin-<版本>.zip`, 然後選擇 `Settings` > `Plugins` > 齒輪圖示 > `Install Plugin from Disk...`
 - 需求: 基於 IntelliJ 平台 2024.2 或更新版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上安裝 AutoJs6 6.8.0 或更新版本
 
@@ -132,6 +132,8 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 - 不內建 adb: 外掛使用已安裝的 adb, 或在你確認後下載 Google 的 platform-tools
 - AutoJs6 6.8.0 仍把本外掛顯示為 VSCode 用戶端, 更新的 AutoJs6 版本會顯示 IDE 名稱
 - 伴生包命令需要另外安裝命令列 `autojs6-companion` (VSCode 擴充功能把程式庫打包進了擴充功能), 輸出寫入 `AutoJs6 Log` 的 `Companion Pack` 分頁, 而不是單獨的輸出面板
+- 1.0.0 不含偵錯 (中斷點), 預計在之後的版本提供
+- VSCode 擴充功能沒有的功能: 執行設定與目標裝置下拉式選單, 日誌依層級篩選與可點選的 `檔案:行號`, 儲存時自動同步, 專案檢視的 `AutoJs6 Devices` 節點與拖放上傳, 不用 npm 即可掛載的宣告檔案, `project.json` 的自動完成與驗證
 
 ******
 
@@ -145,11 +147,13 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 
 ### v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上需要 AutoJs6 6.8.0 或更高版本
 * `提示` 伴生包命令另需電腦上的 Node.js 22 與命令列 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到裝置需要裝置上的 AutoJs6 6.8.1 或更高版本
 * `新增` AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案
+* `新增` 裝置連線: 裝置經區域網或掃描二維碼連入 IDE, 或 IDE 經區域網 (含自動探索) 或 ADB 連線裝置 (adb 可在確認後下載); 未知裝置接入前確認, 可管理已信任裝置, 斷線後自動重新連線
+* `新增` 執行與日誌: 從編輯器, 專案檢視, 工具列或執行設定 (`AutoJs6 Script`, `AutoJs6 Project`) 執行, 重新執行與停止指令碼和專案, 在工具列選擇全部裝置或某一臺; 每臺裝置的日誌在 `AutoJs6 Log` 工具視窗裡單獨一個分頁, 可依層級篩選, `檔案:行號` 可點選跳轉
 * `新增` 瀏覽與管理裝置檔案: 在 `AutoJs6` 工具視窗與專案檢視中瀏覽裝置目錄, 開啟並編輯裝置檔案 (儲存後傳回裝置), 新增, 重新命名, 刪除, 上傳 (可拖放) 與下載檔案和資料夾
 * `新增` AutoJs6 專案: 用 AutoJs6 範本建立專案 (也可在 IDE 的新增專案對話方塊中建立), 執行與重新執行專案, 增量儲存專案到裝置 (只傳送變更的檔案, 本機刪除的檔案在裝置上也刪除), 重新完整同步 (可勾選刪除裝置上有而本機沒有的檔案), 從裝置拉取變更並預覽差異, 以及可選的儲存時自動同步
 * `新增` 與 VSCode 擴充功能相容的本地 HTTP 命令橋: 外部工具請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路徑>` 即可執行, 停止或儲存指令碼與專案, 支援擴充功能的全部 16 個命令, 可在設定中關閉或變更位址與連接埠

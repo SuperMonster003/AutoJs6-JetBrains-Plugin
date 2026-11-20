@@ -31,6 +31,7 @@ import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import org.jetbrains.annotations.TestOnly
 
 /**
  * The AutoJs6 connections of the IDE process (P2.1, T4): one [ProtocolRuntime] and one [DeviceManager] shared by all
@@ -238,6 +239,15 @@ class AutoJs6DeviceService : Disposable {
         /** `null` when the service was not created yet (no need to start the runtime just to read it). */
         fun instanceIfCreated(): AutoJs6DeviceService? = ApplicationManager.getApplication().getServiceIfCreated(AutoJs6DeviceService::class.java)
 
+        /**
+         * `clientVersion` for the services created while it is set (tests only, T188). In platform tests the plugin
+         * classes are on the test class path, so [AutoJs6Plugin.version] is `unknown`; a host with the client type
+         * check (P7.1) refuses that version in client mode, so device tests set the build's plugin version here.
+         */
+        @Volatile
+        @set:TestOnly
+        var testClientVersion: String? = null
+
         /** The hello identity (T5, T60): plugin version and "<IDE product> <version>". */
         fun identity(): ClientIdentity {
             val ide = try {
@@ -245,7 +255,7 @@ class AutoJs6DeviceService : Disposable {
             } catch (e: Exception) {
                 null
             }
-            return ClientIdentity(clientVersion = AutoJs6Plugin.version, ide = ide)
+            return ClientIdentity(clientVersion = testClientVersion ?: AutoJs6Plugin.version, ide = ide)
         }
     }
 }

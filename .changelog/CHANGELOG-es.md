@@ -15,11 +15,13 @@
 
 # v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `Sugerencia` Funciona con IDE basados en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros); los dispositivos necesitan AutoJs6 6.8.0 o posterior
 * `Sugerencia` Las acciones de paquetes complementarios también necesitan Node.js 22 y la línea de comandos `autojs6-companion` 1.1.0 o posterior en el equipo (`npm install -g autojs6-companion`); desplegar necesita AutoJs6 6.8.1 o posterior en los dispositivos
 * `Nuevo` Plugin de AutoJs6 para JetBrains, para conectar dispositivos AutoJs6, ejecutar y detener scripts, ver registros, guardar archivos y sincronizar proyectos en los IDE de JetBrains
+* `Nuevo` Conexiones con dispositivos: el dispositivo se conecta al IDE por la red local o escaneando un código QR, o el IDE se conecta al dispositivo por la red local (con detección) o por ADB (adb se puede descargar tras confirmarlo); los dispositivos desconocidos se confirman antes de conectarse, los dispositivos de confianza se pueden administrar y las conexiones perdidas se restablecen automáticamente
+* `Nuevo` Ejecución y registros: ejecutar, volver a ejecutar y detener scripts y proyectos desde el editor, la vista de proyecto, la barra de herramientas o las configuraciones de ejecución (`AutoJs6 Script`, `AutoJs6 Project`), elegir todos los dispositivos o uno solo en la barra de herramientas, y leer los registros de cada dispositivo en su propia pestaña de la ventana de herramientas `AutoJs6 Log`, filtrados por nivel y con enlaces `archivo:línea` en los que se puede hacer clic
 * `Nuevo` Archivos del dispositivo: explorar las carpetas del dispositivo en la ventana de herramientas `AutoJs6` y en la vista de proyecto, abrir y editar archivos del dispositivo (se vuelven a subir al dispositivo al guardar), y crear, renombrar, eliminar, subir (también arrastrando y soltando) y descargar archivos y carpetas
 * `Nuevo` Proyectos de AutoJs6: crear proyectos a partir de la plantilla de AutoJs6 (también desde el cuadro de diálogo de nuevo proyecto del IDE), ejecutar y volver a ejecutar proyectos, guardarlos en el dispositivo de forma incremental (solo se envían los archivos cambiados, y los archivos eliminados en local también se eliminan en el dispositivo), resincronizar por completo (con la opción de eliminar los archivos que solo existen en el dispositivo), obtener cambios del dispositivo con vista previa de diferencias y, opcionalmente, sincronizar al guardar
 * `Nuevo` Un puente de comandos HTTP local compatible con la extensión de VSCode: una herramienta externa ejecuta, detiene o guarda scripts y proyectos con una petición a `http://127.0.0.1:10347/exec?cmd=<comando>&path=<ruta>`; se admiten los 16 comandos de la extensión, y el puente se puede desactivar o cambiar de dirección y puerto en los ajustes

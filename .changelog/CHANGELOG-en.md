@@ -15,11 +15,13 @@
 
 # v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `Hint` Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later
 * `Hint` The companion pack actions also need Node.js 22 and the command line `autojs6-companion` 1.1.0 or later on the computer (`npm install -g autojs6-companion`); deploying needs AutoJs6 6.8.1 or later on the devices
 * `Feature` AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs
+* `Feature` Device connections: the device connects to the IDE over the LAN or by scanning a QR code, or the IDE connects to the device over the LAN (with discovery) or over ADB (adb can be downloaded after you confirm); unknown devices are confirmed before they connect, trusted devices can be managed, and lost connections are reconnected automatically
+* `Feature` Running and logs: run, rerun and stop scripts and projects from the editor, the Project view, the toolbar or run configurations (`AutoJs6 Script`, `AutoJs6 Project`), choose all devices or one device in the toolbar, and read the logs of each device in its own tab of the `AutoJs6 Log` tool window, filtered by level and with clickable `file:line` links
 * `Feature` Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders
 * `Feature` AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full (optionally deleting files that exist only on the device), pull changes from the device with diff previews, and optionally sync on save
 * `Feature` A local HTTP command bridge compatible with the VSCode extension: external tools run, stop or save scripts and projects by requesting `http://127.0.0.1:10347/exec?cmd=<command>&path=<path>`, all 16 commands of the extension are supported, and the bridge can be turned off or moved to another address and port in the settings

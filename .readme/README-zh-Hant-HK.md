@@ -32,7 +32,7 @@
   </p>
 </div>
 
-> **狀態**: 開發中. 1.0.0 尚未發佈, 下列功能, 動作與設置是 1.0.0 的計劃內容, 發佈前可能調整.
+> **狀態**: 1.0.0 提供 VSCode 擴展除調試以外的全部功能 (調試計劃在以後的版本提供), 不同之處見下文的差異一節.
 
 ******
 
@@ -40,7 +40,7 @@
 
 ******
 
-- 從 JetBrains Marketplace 安裝 (1.0.0 發佈後): `Settings` > `Plugins` > `Marketplace`, 搜索 "AutoJs6" 並安裝
+- 從 JetBrains Marketplace 安裝: `Settings` > `Plugins` > `Marketplace`, 搜索 "AutoJs6" 並安裝
 - 從磁碟安裝: 在 GitHub Releases 下載 `autojs6-jetbrains-plugin-<版本>.zip`, 然後選擇 `Settings` > `Plugins` > 齒輪圖標 > `Install Plugin from Disk...`
 - 要求: 基於 IntelliJ 平台 2024.2 或更高版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 設備上裝有 AutoJs6 6.8.0 或更高版本
 
@@ -132,6 +132,8 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是兩段
 - 不內置 adb: 插件使用已安裝的 adb, 或在你確認後下載 Google 的 platform-tools
 - AutoJs6 6.8.0 仍把本插件顯示為 VSCode 客戶端, 更新的 AutoJs6 版本會顯示 IDE 名稱
 - 伴生包命令需要另裝命令行 `autojs6-companion` (VSCode 擴展把庫打進了擴展), 輸出寫進 `AutoJs6 Log` 的 `Companion Pack` 標籤, 而不是單獨的輸出面板
+- 1.0.0 不含調試 (斷點), 計劃在以後的版本提供
+- VSCode 擴展沒有的功能: 運行配置與目標設備下拉框, 日誌按級別過濾與可點擊的 `文件:行號`, 保存時自動同步, 項目視圖的 `AutoJs6 Devices` 節點與拖放上傳, 不用 npm 即可掛載的聲明文件, `project.json` 的補全與校驗
 
 ******
 
@@ -145,11 +147,13 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是兩段
 
 ### v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 設備上需要 AutoJs6 6.8.0 或更高版本
 * `提示` 伴生包命令另需電腦上的 Node.js 22 與命令行 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到設備需要設備上的 AutoJs6 6.8.1 或更高版本
 * `新增` AutoJs6 JetBrains 插件, 用於在 JetBrains IDE 中連接 AutoJs6 設備, 運行與停止腳本, 查看日誌, 保存文件與同步項目
+* `新增` 設備連接: 設備經局域網或掃描二維碼連入 IDE, 或 IDE 經局域網 (含自動發現) 或 ADB 連接設備 (adb 可在確認後下載); 未知設備接入前確認, 可管理已信任設備, 斷線後自動重連
+* `新增` 運行與日誌: 從編輯器, 項目視圖, 工具欄或運行配置 (`AutoJs6 Script`, `AutoJs6 Project`) 運行, 重新運行與停止腳本和項目, 在工具欄選擇全部設備或某一台; 每台設備的日誌在 `AutoJs6 Log` 工具窗口裏單獨一個標籤, 可按級別過濾, `文件:行號` 可點擊跳轉
 * `新增` 瀏覽與管理設備文件: 在 `AutoJs6` 工具窗口與項目視圖中瀏覽設備目錄, 打開並編輯設備文件 (保存後傳回設備), 新建, 重新命名, 刪除, 上傳 (可拖放) 與下載文件和文件夾
 * `新增` AutoJs6 項目: 用 AutoJs6 模板新建項目 (也可在 IDE 的新建項目對話框中創建), 運行與重新運行項目, 增量保存項目到設備 (只發送改動的文件, 本地刪除的文件在設備上也刪除), 重新完整同步 (可勾選刪除設備上有而本地沒有的文件), 從設備拉取變更並預覽差異, 以及可選的保存時自動同步
 * `新增` 與 VSCode 擴展兼容的本地 HTTP 命令橋: 外部工具請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路徑>` 即可運行, 停止或保存腳本與項目, 支持擴展的全部 16 個命令, 可在設置中關閉或更改地址與端口

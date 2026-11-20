@@ -12,16 +12,35 @@
     <description><![CDATA[
 <p>Develop <a href="https://github.com/SuperMonster003/AutoJs6">AutoJs6</a> scripts in IntelliJ-based IDEs:
 connect Android devices running AutoJs6, run and stop scripts, view device logs, save files, sync projects
-and manage device files. Works with IntelliJ IDEA, WebStorm, PyCharm, Android Studio and other IDEs
-based on the IntelliJ Platform 2024.2 or later. Requires AutoJs6 6.8.0 or later on the device.</p>
-<p>Version 1.0.0 is under development. See the
-<a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin">project page</a> for its progress.</p>
+and manage device files.</p>
+<ul>
+<li>Four ways to connect: the device connects over the LAN or by scanning a QR code, or the IDE connects to the
+device over the LAN (with discovery) or over ADB; unknown devices are confirmed first, trusted devices can be managed</li>
+<li>Run, rerun and stop scripts and projects, with the run configurations <code>AutoJs6 Script</code> and
+<code>AutoJs6 Project</code> and a target device selector in the toolbar</li>
+<li>Device logs in the <code>AutoJs6 Log</code> tool window, one tab per device, filtered by level, with clickable
+<code>file:line</code> links</li>
+<li>Projects from the AutoJs6 template, incremental saving, full resync, pulling changes from the device with diff
+previews, and optional sync on save</li>
+<li>Browse, open, edit, upload (also by drag and drop), download, rename and delete device files</li>
+<li>A local HTTP command bridge compatible with the VSCode extension, AutoJs6 declaration files attached as a
+JavaScript library, and completion and validation for <code>project.json</code></li>
+<li>Companion packs (<code>.aj6pack</code>): inspect, deploy over ADB to one or more devices, and make packs
+(needs Node.js 22 and the command line <code>autojs6-companion</code>; deploying needs AutoJs6 6.8.1 or later)</li>
+</ul>
+<p>Works with IntelliJ IDEA, WebStorm, PyCharm, Android Studio and other IDEs based on the IntelliJ Platform 2024.2
+or later. Requires AutoJs6 6.8.0 or later on the device. To start, click <b>Connect device...</b> in the main
+toolbar or use <b>Tools | AutoJs6</b>. See the
+<a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin">project page</a> for usage and shortcuts.</p>
 <p>Privacy: the plugin collects no telemetry. It uses the network only to connect to your devices, to find devices
 on the local network (mDNS) and for downloads you confirm (adb, updates of the declaration files).
+The companion pack command line accesses the official plugin index when you inspect, deploy or make a pack.
 The local HTTP command bridge accepts requests from this computer only by default.</p>
-<p>在基于 IntelliJ 平台的 IDE 中开发 AutoJs6 脚本: 连接设备, 运行与停止脚本, 查看日志, 保存文件, 同步项目与管理设备文件.</p>
+<p>在基于 IntelliJ 平台的 IDE 中开发 AutoJs6 脚本: 连接设备 (局域网, 二维码, ADB), 运行与停止脚本, 查看日志,
+保存文件, 同步项目, 管理设备文件, 以及检查, 部署与制作伴生包. 需要 IntelliJ 平台 2024.2 或更高版本的 IDE,
+设备上需要 AutoJs6 6.8.0 或更高版本.</p>
 <p>隐私: 插件不收集遥测数据, 只在设备连接, 局域网发现 (mDNS) 与你确认的下载 (adb, 声明文件更新) 时访问网络;
-本地 HTTP 命令桥默认只接受本机的请求.</p>
+伴生包命令行在检查, 部署与制作时访问官方插件索引; 本地 HTTP 命令桥默认只接受本机的请求.</p>
 ]]></description>
 
     <!-- The only hard dependency (D3, T3): every IntelliJ-based IDE has it. -->

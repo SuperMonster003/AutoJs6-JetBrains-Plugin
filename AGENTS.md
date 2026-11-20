@@ -13,7 +13,7 @@
 | `plugin/src/main/resources/messages/` | `AutoJs6Bundle.properties` (英文) 与 `AutoJs6Bundle_zh_CN.properties` (简体中文) |
 | `plugin/src/main/resources/icons/`, `expui/autojs6/`, `AutoJs6IconMappings.json` | 经典界面图标, 新界面工具窗口图标与映射 (P0.7) |
 | `.changelog/`, `.readme/`, `.python/` | changelog 与 README 的十种语言源文件, 模板, 生成脚本与其测试 (T27) |
-| `.github/workflows/` | `build.yml` (构建, 测试, Plugin Verifier), `markdown.yml` (生成文件一致性) |
+| `.github/workflows/` | `build.yml` (构建, 测试, Plugin Verifier), `markdown.yml` (生成文件一致性), `release.yml` (tag 发布与手动演练, `docs/releasing.md`) |
 
 ## 2. 构建与测试
 
@@ -25,7 +25,8 @@
 ./gradlew :plugin:verifyPluginProjectConfiguration
 ./gradlew :plugin:verifyPlugin                    # Plugin Verifier 日常档: 2024.2 (编译目标) + 最新正式版
 ./gradlew :plugin:verifyPlugin -PverifyMatrix=full  # 发布前全矩阵: 242 起每个大版本的最新正式版 (P8.1)
-./gradlew :plugin:printProductsReleases           # 列出全矩阵包含的 IDE, 不下载
+./gradlew :plugin:verifyPlugin -PverifyMatrix=full -PverifySince=262 -PverifyUntil=263.*  # 只跑全矩阵的一段 (T187)
+./gradlew :plugin:printProductsReleases           # 列出全矩阵包含的 IDE, 不下载 (同样接受 -PverifySince / -PverifyUntil)
 python .python/generate_markdown.py               # 由 JSON 与模板重新生成 README 与 CHANGELOG
 python .python/generate_markdown.py --check       # 只读校验 (CI 同样执行)
 python -m unittest discover -s .python/tests
@@ -36,7 +37,7 @@ python -m unittest discover -s .python/tests
 - `kotlin.stdlib.default.dependency = false`: 插件不打包 Kotlin stdlib, 也不得自带 kotlinx.coroutines.
 - `protocol` 的构建脚本带断言任务 `verifyPlatformIndependence` (挂在 `check` 上): 不得应用 IntelliJ 平台 Gradle 插件, compileClasspath 只能有 kotlin-stdlib, annotations, gson, runtimeClasspath 必须为空, 源码不得 import `com.intellij` 等平台包.
 - 平台测试 (`BasePlatformTestCase`, JUnit 4) 在测试 IDE 里加载插件, 用来确认描述符与全部 `xi:include` 能加载. 不要运行 `runIde` (会在维护者桌面弹出 IDE 窗口); 从磁盘安装并目检属 E4, 由维护者操作.
-- 首次构建要下载 IntelliJ IDEA 2024.2.6 (约 1.4 GB, 解压后约 3.8 GB), `verifyPlugin` 还要下载被校验的 IDE. 它们在 Gradle 缓存里, 不算会话的临时文件, 不要删除.
+- 首次构建要下载 IntelliJ IDEA 2024.2.6 (约 1.4 GB, 解压后约 3.8 GB), `verifyPlugin` 还要下载被校验的 IDE. 它们在 Gradle 缓存里, 不算会话的临时文件, 不要删除. Plugin Verifier 自己的缓存在 `plugin/build/pluginVerifier` (T187; 默认的 `~/.pluginVerifier` 在全矩阵时会涨到约 15 GB), `-PpluginVerifierHome=<目录>` 可以改位置.
 - Gradle 守护进程: 会话结束前按 PID 结束自己启动的守护进程 (先确认它只服务过本会话的构建), 不用 `gradlew --stop`. 构建时可加 `-Pkotlin.compiler.execution.strategy=in-process`, 避免另起 Kotlin 守护进程.
 
 ## 3. 文案, 标点与多语言

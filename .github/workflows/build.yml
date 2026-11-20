@@ -1,7 +1,8 @@
 # Build, unit and platform tests, plugin project checks and IntelliJ Plugin Verifier (T26, P0.2).
 # - build: ubuntu and windows, ./gradlew build + buildPlugin + verifyPluginProjectConfiguration.
 # - verify: ubuntu, Plugin Verifier. The daily tier checks the lowest supported release (2024.2) and the
-#   newest release; run the workflow manually with verify_matrix = full for every major version (P8.1).
+#   newest release; run the workflow manually with verify_matrix = full for every major version (P8.1), in the groups
+#   of release.yml (T187).
 name: Build
 
 on:
@@ -69,12 +70,18 @@ jobs:
             plugin/build/reports/tests
 
   verify:
-    name: Plugin Verifier (${{ inputs.verify_matrix || 'daily' }})
+    name: Plugin Verifier (${{ matrix.group.name }})
     needs: [ build ]
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      # daily: one runner. full: the groups of release.yml, at most two major versions per runner, because every IDE
+      # takes 5 - 6 GB there plus Plugin Verifier's cache (T187).
+      matrix:
+        group: ${{ fromJSON(inputs.verify_matrix == 'full' && '[{"name":"full, 2024.2 - 2024.3","args":"-PverifyMatrix=full -PverifySince=242 -PverifyUntil=243.*"},{"name":"full, 2025.1 - 2025.2","args":"-PverifyMatrix=full -PverifySince=251 -PverifyUntil=252.*"},{"name":"full, 2025.3 - 2026.1","args":"-PverifyMatrix=full -PverifySince=253 -PverifyUntil=261.*"},{"name":"full, 2026.2 and later","args":"-PverifyMatrix=full -PverifySince=262"}]' || '[{"name":"daily","args":"-PverifyMatrix=daily"}]') }}
     steps:
-      # Each verified IDE is about 1-2 GB; free the runner's preinstalled tool caches first.
+      # Free the runner's preinstalled tool caches first.
       - name: Maximize build space
         uses: jlumbroso/free-disk-space@v2.0.0
         with:
@@ -96,11 +103,11 @@ jobs:
           cache-read-only: true
 
       - name: Run IntelliJ Plugin Verifier
-        run: ./gradlew :plugin:verifyPlugin -PverifyMatrix=${{ inputs.verify_matrix || 'daily' }}
+        run: ./gradlew :plugin:verifyPlugin ${{ matrix.group.args }}
 
       - name: Upload Plugin Verifier reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: plugin-verifier-reports
+          name: plugin-verifier-reports-${{ strategy.job-index }}
           path: plugin/build/reports/pluginVerifier

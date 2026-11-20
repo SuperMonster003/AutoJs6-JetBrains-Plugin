@@ -1,0 +1,198 @@
+# Release (P8.5, D12, T32; docs/releasing.md).
+# - Tag v<pluginVersion>: full Plugin Verifier matrix (in groups of major versions), build and tests, signPlugin, publishPlugin (unless the repository
+#   variable MARKETPLACE_PUBLISH is 'false'), then a GitHub Release with the signed zip and its SHA256SUMS.
+# - Manual run (workflow_dispatch): the same checks and the signed zip as a workflow artifact, without publishing and
+#   without a GitHub Release. The first Marketplace upload is done by hand with this zip (docs/releasing.md).
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Version and documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Read the version and match it with the tag
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^pluginVersion *= *//p' gradle.properties | tr -d '\r')"
+          test -n "$version"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            test "$GITHUB_REF_NAME" = "v$version" || { echo "Tag $GITHUB_REF_NAME does not match pluginVersion $version"; exit 1; }
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check generated documentation
+        run: |
+          python .python/generate_markdown.py --check
+          python -m unittest discover -s .python/tests
+
+  verify:
+    name: Plugin Verifier (${{ matrix.group.name }})
+    needs: [ check ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # Every verified IDE takes 5 - 6 GB on the runner (download and extraction) plus Plugin Verifier's cache, so the
+      # full matrix runs in groups of at most two major versions, one runner each (T187). The last group is open-ended:
+      # split it when it reaches three versions (docs/releasing.md section 1).
+      matrix:
+        group:
+          - { name: '2024.2 - 2024.3', args: '-PverifySince=242 -PverifyUntil=243.*' }
+          - { name: '2025.1 - 2025.2', args: '-PverifySince=251 -PverifyUntil=252.*' }
+          - { name: '2025.3 - 2026.1', args: '-PverifySince=253 -PverifyUntil=261.*' }
+          - { name: '2026.2 and later', args: '-PverifySince=262' }
+    steps:
+      # Free the runner's preinstalled tool caches first.
+      - name: Maximize build space
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          preinstalled-runtimes: false
+          large-packages: false
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Run IntelliJ Plugin Verifier on the newest release of each major version in the group
+        run: ./gradlew :plugin:printProductsReleases :plugin:verifyPlugin -PverifyMatrix=full ${{ matrix.group.args }}
+
+      - name: Upload Plugin Verifier reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-verifier-reports-${{ strategy.job-index }}
+          path: plugin/build/reports/pluginVerifier
+
+  release:
+    name: Sign, publish and release
+    needs: [ check, verify ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Build, test and sign the plugin
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$CERTIFICATE_CHAIN" || { echo "Secret CERTIFICATE_CHAIN is missing (docs/releasing.md)"; exit 1; }
+          test -n "$PRIVATE_KEY" || { echo "Secret PRIVATE_KEY is missing (docs/releasing.md)"; exit 1; }
+          ./gradlew build :plugin:verifyPluginProjectConfiguration :plugin:signPlugin :plugin:verifyPluginSignature
+          signed="plugin/build/distributions/autojs6-jetbrains-plugin-$VERSION-signed.zip"
+          test -f "$signed"
+          (cd plugin/build/distributions && sha256sum -- "$(basename "$signed")" > SHA256SUMS)
+
+      - name: Upload the signed plugin
+        uses: actions/upload-artifact@v7
+        with:
+          name: autojs6-jetbrains-plugin-${{ needs.check.outputs.version }}-signed
+          path: |
+            plugin/build/distributions/*-signed.zip
+            plugin/build/distributions/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Publish to JetBrains Marketplace
+        if: ${{ github.ref_type == 'tag' && vars.MARKETPLACE_PUBLISH != 'false' }}
+        env:
+          CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$PUBLISH_TOKEN" || { echo "Secret PUBLISH_TOKEN is missing (docs/releasing.md)"; exit 1; }
+          ./gradlew :plugin:publishPlugin
+
+      - name: Write the release notes from the English changelog
+        if: ${{ github.ref_type == 'tag' }}
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION" > "$RUNNER_TEMP/release-notes.md" <<'PY'
+          import json, sys
+          version = sys.argv[1]
+          root = json.load(open(".changelog/lang_en.json", encoding="utf-8"))
+          release = root["$data"]["v" + version]
+          print(f"Released on {release['released_date']}.")
+          print()
+          for entry in release["entries"]:
+              if "heading" in entry:
+                  print()
+                  print(f"### {entry['heading']}")
+                  print()
+              else:
+                  print(f"- **{root['labels'][entry['category']]}** {entry['text']}")
+          print()
+          print("Install from JetBrains Marketplace (search for AutoJs6 in Settings > Plugins), or download the signed zip below and use Settings > Plugins > Install Plugin from Disk.")
+          PY
+
+      - name: Create the GitHub Release
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            "plugin/build/distributions/autojs6-jetbrains-plugin-$VERSION-signed.zip" \
+            plugin/build/distributions/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --verify-tag

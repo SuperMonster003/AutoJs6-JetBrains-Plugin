@@ -95,6 +95,13 @@ val changeNotesHtml: Provider<String> = providers
 
 val verifyMatrix = providers.gradleProperty("verifyMatrix").getOrElse("daily")
 val sinceBuildProperty = providers.gradleProperty("pluginSinceBuild")
+// Optional narrowing of the full matrix to a range of major versions (P8.1, T187), e.g. -PverifySince=262 -PverifyUntil=263.*:
+// release.yml verifies the majors in groups, one runner each, because every IDE takes 5 - 6 GB there.
+val verifySince = providers.gradleProperty("verifySince")
+val verifyUntil = providers.gradleProperty("verifyUntil")
+// Plugin Verifier's own cache (extracted plugins, temporary files) defaults to ~/.pluginVerifier, about 15 GB for the 8 IDEs
+// of the full matrix; it lives in the build directory instead, or in -PpluginVerifierHome=<dir> (T187).
+val pluginVerifierHome = providers.gradleProperty("pluginVerifierHome")
 
 intellijPlatform {
     // Sandbox and distribution name: autojs6-jetbrains-plugin-<version>.zip (ROADMAP section 4).
@@ -108,6 +115,16 @@ intellijPlatform {
             untilBuild = provider { null }
         }
     }
+    // P8.5 (D12): release.yml signs and publishes with these environment variables (docs/releasing.md); nothing is
+    // read from files, so local builds without them are unaffected (only signPlugin / publishPlugin need them).
+    signing {
+        certificateChain = providers.environmentVariable("CERTIFICATE_CHAIN")
+        privateKey = providers.environmentVariable("PRIVATE_KEY")
+        password = providers.environmentVariable("PRIVATE_KEY_PASSWORD")
+    }
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
+    }
     pluginVerification {
         ides {
             when (verifyMatrix) {
@@ -115,7 +132,8 @@ intellijPlatform {
                 "full" -> select {
                     types = listOf(IntelliJPlatformType.IntellijIdeaUltimate, IntelliJPlatformType.IntellijIdea)
                     channels = listOf(ProductRelease.Channel.RELEASE)
-                    sinceBuild = sinceBuildProperty
+                    sinceBuild = verifySince.orElse(sinceBuildProperty)
+                    untilBuild = verifyUntil
                 }
                 // Daily (P0.2): the lowest supported release (the compile target) and the newest release.
                 "daily" -> {
@@ -136,7 +154,15 @@ tasks {
         // Lists the "full" matrix without downloading anything: ./gradlew :plugin:printProductsReleases
         types = listOf(IntelliJPlatformType.IntellijIdeaUltimate, IntelliJPlatformType.IntellijIdea)
         channels = listOf(ProductRelease.Channel.RELEASE)
-        sinceBuild = sinceBuildProperty
+        sinceBuild = verifySince.orElse(sinceBuildProperty)
+        untilBuild = verifyUntil
+    }
+
+    verifyPlugin {
+        systemProperty(
+            "plugin.verifier.home.dir",
+            pluginVerifierHome.orNull ?: layout.buildDirectory.dir("pluginVerifier").get().asFile.absolutePath,
+        )
     }
 
     test {

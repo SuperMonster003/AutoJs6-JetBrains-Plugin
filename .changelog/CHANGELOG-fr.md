@@ -15,11 +15,13 @@
 
 # v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `Astuce` Fonctionne avec les IDE basés sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.); les appareils doivent disposer d'AutoJs6 6.8.0 ou ultérieur
 * `Astuce` Les actions des packs compagnons nécessitent aussi Node.js 22 et la ligne de commande `autojs6-companion` 1.1.0 ou ultérieure sur l'ordinateur (`npm install -g autojs6-companion`); le déploiement nécessite AutoJs6 6.8.1 ou ultérieur sur les appareils
 * `Fonctionnalité` Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains
+* `Fonctionnalité` Connexions aux appareils: l'appareil se connecte à l'IDE par le réseau local ou en scannant un code QR, ou l'IDE se connecte à l'appareil par le réseau local (avec découverte) ou par ADB (adb peut être téléchargé après confirmation); les appareils inconnus sont confirmés avant la connexion, les appareils de confiance peuvent être gérés et les connexions perdues sont rétablies automatiquement
+* `Fonctionnalité` Exécution et journaux: exécuter, relancer et arrêter des scripts et des projets depuis l'éditeur, la vue du projet, la barre d'outils ou les configurations d'exécution (`AutoJs6 Script`, `AutoJs6 Project`), choisir tous les appareils ou un seul dans la barre d'outils, et lire les journaux de chaque appareil dans son propre onglet de la fenêtre d'outils `AutoJs6 Log`, filtrés par niveau et avec des liens `fichier:ligne` cliquables
 * `Fonctionnalité` Fichiers de l'appareil: parcourir les dossiers de l'appareil dans la fenêtre d'outils `AutoJs6` et dans la vue du projet, ouvrir et modifier les fichiers de l'appareil (renvoyés sur l'appareil à l'enregistrement), créer, renommer, supprimer, téléverser (aussi par glisser-déposer) et télécharger fichiers et dossiers
 * `Fonctionnalité` Projets AutoJs6: créer des projets à partir du modèle AutoJs6 (aussi depuis la boîte de dialogue de nouveau projet de l'IDE), exécuter et réexécuter les projets, les enregistrer sur l'appareil de façon incrémentale (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil), resynchroniser complètement (avec suppression au choix des fichiers présents uniquement sur l'appareil), récupérer les modifications de l'appareil avec aperçu des différences, et synchroniser à l'enregistrement si on le souhaite
 * `Fonctionnalité` Un pont de commandes HTTP local compatible avec l'extension VSCode: un outil externe exécute, arrête ou enregistre des scripts et des projets en appelant `http://127.0.0.1:10347/exec?cmd=<commande>&path=<chemin>`, les 16 commandes de l'extension sont prises en charge, et le pont peut être désactivé ou déplacé vers une autre adresse et un autre port dans les paramètres

@@ -32,7 +32,7 @@
   </p>
 </div>
 
-> **상태**: 개발 중. 1.0.0 버전은 아직 출시되지 않았습니다. 아래의 기능, 동작, 설정은 1.0.0의 계획된 내용이며 출시 전에 바뀔 수 있습니다.
+> **상태**: 1.0.0 버전은 디버깅을 제외한 VSCode 확장 기능의 모든 기능을 제공합니다 (디버깅은 이후 버전에서 제공 예정). 다른 점은 아래의 VSCode 확장 기능과의 차이를 참고하세요.
 
 ******
 
@@ -40,7 +40,7 @@
 
 ******
 
-- JetBrains Marketplace에서 (1.0.0 공개 후): `Settings` > `Plugins` > `Marketplace`에서 "AutoJs6"을 검색하여 설치
+- JetBrains Marketplace에서: `Settings` > `Plugins` > `Marketplace`에서 "AutoJs6"을 검색하여 설치
 - 디스크에서: GitHub Releases에서 `autojs6-jetbrains-plugin-<버전>.zip`을 내려받은 뒤 `Settings` > `Plugins` > 톱니바퀴 아이콘 > `Install Plugin from Disk...`를 선택
 - 요구 사항: IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등), 기기의 AutoJs6 6.8.0 이상
 
@@ -132,6 +132,8 @@ VSCode 키맵을 쓰려면 `Settings` > `Keymap`에서 `AutoJs6 (VSCode)` (macOS
 - adb는 포함하지 않습니다. 설치된 adb를 사용하거나, 확인을 받은 뒤 Google의 platform-tools를 내려받습니다
 - AutoJs6 6.8.0은 이 플러그인을 VSCode 클라이언트로 표시하며, 더 새로운 AutoJs6 버전은 IDE 이름을 표시합니다
 - 컴패니언 팩 작업에는 따로 설치한 명령줄 `autojs6-companion`이 필요하며 (VSCode 확장 기능은 라이브러리를 포함), 출력은 별도의 출력 패널이 아니라 `AutoJs6 Log`의 `Companion Pack` 탭에 기록됩니다
+- 디버깅 (중단점)은 1.0.0에 포함되지 않으며 이후 버전에서 제공할 예정입니다
+- VSCode 확장 기능에 없는 기능: 실행 구성과 대상 기기 선택, 수준별 로그 필터와 클릭할 수 있는 `파일:줄` 링크, 저장 시 자동 동기화, 프로젝트 보기의 `AutoJs6 Devices` 노드와 끌어서 놓기 업로드, npm 없이 연결되는 선언 파일, `project.json` 자동 완성과 검증
 
 ******
 
@@ -145,11 +147,13 @@ VSCode 키맵을 쓰려면 `Settings` > `Keymap`에서 `AutoJs6 (VSCode)` (macOS
 
 ### v1.0.0
 
-###### 2026/11/18
+###### 2026/11/20
 
 * `힌트` IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다
 * `힌트` 컴패니언 팩 작업에는 컴퓨터에 Node.js 22와 명령줄 `autojs6-companion` 1.1.0 이상도 필요하며 (`npm install -g autojs6-companion`), 배포하려면 기기에 AutoJs6 6.8.1 이상이 필요합니다
 * `추가` AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다
+* `추가` 기기 연결: 기기가 LAN 또는 QR 코드 스캔으로 IDE에 연결하거나, IDE가 LAN (자동 검색 포함) 또는 ADB로 기기에 연결합니다 (adb는 확인 후 다운로드 가능). 알 수 없는 기기는 연결 전에 확인하고, 신뢰하는 기기를 관리할 수 있으며, 끊어진 연결은 자동으로 다시 연결합니다
+* `추가` 실행과 로그: 편집기, 프로젝트 보기, 도구 모음 또는 실행 구성 (`AutoJs6 Script`, `AutoJs6 Project`)에서 스크립트와 프로젝트를 실행, 다시 실행, 중지하고, 도구 모음에서 모든 기기 또는 한 대를 고를 수 있습니다. 기기마다 로그가 도구 창 `AutoJs6 Log`의 별도 탭에 표시되며, 수준별로 필터링하고 `파일:줄` 링크를 클릭할 수 있습니다
 * `추가` 기기 파일 탐색과 관리: 도구 창 `AutoJs6`과 프로젝트 보기에서 기기 폴더를 탐색하고, 기기 파일을 열어 편집 (저장하면 기기로 다시 업로드), 파일과 폴더 만들기, 이름 변경, 삭제, 업로드 (드래그 앤 드롭 가능), 다운로드
 * `추가` AutoJs6 프로젝트: AutoJs6 템플릿으로 프로젝트 만들기 (IDE의 새 프로젝트 대화 상자에서도 가능), 프로젝트 실행과 다시 실행, 기기에 프로젝트 증분 저장 (변경된 파일만 전송하고, 로컬에서 삭제한 파일은 기기에서도 삭제), 전체 재동기화 (기기에만 있는 파일을 골라 삭제 가능), 차이 미리 보기와 함께 기기에서 변경 사항 가져오기, 선택적인 저장 시 자동 동기화
 * `추가` VSCode 확장 기능과 호환되는 로컬 HTTP 명령 브리지: 외부 도구가 `http://127.0.0.1:10347/exec?cmd=<명령>&path=<경로>`로 요청하면 스크립트와 프로젝트를 실행, 중지, 저장할 수 있습니다. 확장 기능의 명령 16개를 모두 지원하며, 설정에서 끄거나 주소와 포트를 바꿀 수 있습니다

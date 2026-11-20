@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.0.0": {
-      "released_date": "2026/11/18",
+      "released_date": "2026/11/20",
       "entries": [
         {
           "category": "hint",
@@ -21,6 +21,14 @@
         {
           "category": "feature",
           "text": "AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs"
+        },
+        {
+          "category": "feature",
+          "text": "Device connections: the device connects to the IDE over the LAN or by scanning a QR code, or the IDE connects to the device over the LAN (with discovery) or over ADB (adb can be downloaded after you confirm); unknown devices are confirmed before they connect, trusted devices can be managed, and lost connections are reconnected automatically"
+        },
+        {
+          "category": "feature",
+          "text": "Running and logs: run, rerun and stop scripts and projects from the editor, the Project view, the toolbar or run configurations (`AutoJs6 Script`, `AutoJs6 Project`), choose all devices or one device in the toolbar, and read the logs of each device in its own tab of the `AutoJs6 Log` tool window, filtered by level and with clickable `file:line` links"
         },
         {
           "category": "feature",

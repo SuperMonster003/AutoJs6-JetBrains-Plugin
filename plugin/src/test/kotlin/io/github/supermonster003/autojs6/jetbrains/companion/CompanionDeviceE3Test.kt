@@ -27,6 +27,12 @@ import java.util.concurrent.TimeUnit
  * settings and a password slot) and `AUTOJS6_TEST_COMPANION_PASSWORD_FILE` (its password, first line); optional:
  * `AUTOJS6_TEST_COMPANION_HOST_APK` (passed as `--host-apk`), `AUTOJS6_TEST_COMPANION_REPORT` (the PASS / FAIL lines are written there).
  * Nothing is tapped on the device, and the password is never printed.
+ *
+ * [testMakeInspectAndOldHost] (P8.2, the command line 1.1.0): a pack made through the Tools menu flow and inspected right
+ * after, then deployed to an AutoJs6 without the unattended entry (6.8.0), which must stop with the upgrade hint and
+ * change nothing; optionally the same pack with a newer AutoJs6 as `--host-apk`. Runs only when
+ * `AUTOJS6_TEST_COMPANION_OLD_HOST_SERIAL` names that device; also needs `AUTOJS6_COMPANION_CLI`; optional:
+ * `AUTOJS6_TEST_COMPANION_UPGRADE_APK`. Both tests append their lines to `AUTOJS6_TEST_COMPANION_REPORT`.
  */
 class CompanionDeviceE3Test : BasePlatformTestCase() {
 
@@ -70,8 +76,94 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             check("debug-log-has-no-password", debugLog.capturedAStart && debugLog.records.none { it.contains(password) },
                 "${debugLog.records.size} records, ${debugLog.records.count { "NO_COLOR" in it }} process starts")
         } finally {
-            System.getenv("AUTOJS6_TEST_COMPANION_REPORT")?.takeIf { it.isNotBlank() }?.let { File(it).writeText(results.joinToString("\n", postfix = "\n")) }
+            report("deploy with sealed settings")
         }
+        assertNoFailures()
+    }
+
+    fun testMakeInspectAndOldHost() {
+        val serial = System.getenv("AUTOJS6_TEST_COMPANION_OLD_HOST_SERIAL")?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val upgrade = System.getenv("AUTOJS6_TEST_COMPANION_UPGRADE_APK")?.takeIf { it.isNotBlank() }
+        val work = Files.createTempDirectory("aj6-e3-make")
+        try {
+            makeAndOldHost(serial, upgrade, work)
+        } finally {
+            work.toFile().deleteRecursively()
+            report("make, inspect and the old host")
+        }
+        assertNoFailures()
+    }
+
+    private fun makeAndOldHost(serial: String, upgrade: String?, work: Path) {
+        val launcher = CompanionLocator.locate(required("AUTOJS6_COMPANION_CLI"), System.getenv("AUTOJS6_COMPANION_NODE").orEmpty())
+        val version = CompanionRunner.version(launcher)
+        check("command-line", version >= CompanionVersion.MINIMUM, "$version, plugin list ${CompanionCapabilities.pluginCatalog(version) != null}")
+        val device = Device(serial)
+        val ui = E3Ui(serial, "")
+        service.ui = ui
+        service.background = false
+        service.resolver = { CompanionCli.Resolved(launcher, version) }
+        val abi = device.shell("getprop ro.product.cpu.abi").trim()
+        val provider = device.shell("dumpsys package providers").contains(ENTRY_AUTHORITY)
+        info("before", "${device.installed(HOST)}, ${device.installed(PINYIN)}, abi $abi, unattended entry $provider")
+
+        // Make (P9.5 with the command line 1.1.0: the plugin typed by name), then the automatic inspect.
+        val files = Files.createDirectories(work.resolve("files"))
+        Files.writeString(files.resolve(FILE_NAME), "AutoJs6 JetBrains plugin E3\n")
+        val target = work.resolve("e3-make.aj6pack")
+        ui.make = BuildChoices(
+            plugins = listOf("pinyin4j"),
+            abis = listOf(abi),
+            permissions = PermissionChoice.Ids(listOf("post_notifications", "display_over_other_apps")),
+            filesDir = files.toString(),
+            name = "e3-make",
+        )
+        ui.output = target
+        val made = result(service.make())
+        val build = made.build
+        val inspect = made.inspect
+        check("make", made.status == CompanionService.Status.DONE && made.exitCode == 0 && build != null && Files.isRegularFile(target) &&
+            build.plugins.any { it.packageName == PINYIN && it.embedded } && build.permissions == 2 && build.files == 1 && !build.hostEmbedded,
+            "exit ${made.exitCode}, ${build?.bytes} bytes, plugins ${build?.plugins?.map { "${it.packageName.substringAfterLast('.')} ${it.versionCode} embedded ${it.embedded}" }}, " +
+                "permissions ${build?.permissions}, files ${build?.files}, host embedded ${build?.hostEmbedded}, notes ${build?.notes?.size}")
+        check("make-then-inspect", inspect != null && inspect.structurePassed && inspect.problems.isEmpty() && inspect.permissions == 2 && inspect.files == 1,
+            "structure ${inspect?.structurePassed}, problems ${inspect?.problems?.map { it.code }}, warnings ${inspect?.warnings?.map { it.code }}, index error ${inspect?.indexError != null}")
+        if (build == null || !Files.isRegularFile(target)) return
+
+        // The AutoJs6 on the device has no unattended entry (6.8.0): the dry run tells it, the deploy stops before any change.
+        val before = device.installed(HOST) + ", " + device.installed(PINYIN)
+        for (dryRun in listOf(true, false)) {
+            val name = if (dryRun) "old-host-dry-run" else "old-host-deploy"
+            ui.choices = DeployChoices(target.toString(), listOf(serial), dryRun = dryRun)
+            val deployed = result(service.deploy(target))
+            val one = deployed.deploy?.devices?.singleOrNull()
+            val hint = one?.error?.hint.orEmpty()
+            check(name, !provider && deployed.exitCode == 30 && one?.status == "failed" && one.error?.step == "host" && hint.contains("6.8.1") && hint.contains("--host-apk") && ui.asked == 0,
+                "exit ${deployed.exitCode}, device ${one?.status}, step ${one?.error?.step}, message \"${one?.error?.message?.replace(serial, "<serial>")}\", hint \"$hint\"")
+            check("$name-changes-nothing", device.installed(HOST) + ", " + device.installed(PINYIN) == before && device.find(FILE_NAME).isEmpty(), before)
+        }
+        val notice = notifications.lastOrNull()
+        info("old-host-notification", "${notice?.type}: ${notice?.content?.replace(serial, "<serial>")?.take(200)}")
+
+        // With a newer AutoJs6 as --host-apk: AutoJs6 upgraded, then the plugin, the permissions and the files.
+        if (upgrade == null) return
+        ui.choices = DeployChoices(target.toString(), listOf(serial), hostApk = upgrade)
+        val upgraded = result(service.deploy(target))
+        val one = upgraded.deploy?.devices?.singleOrNull()
+        check("upgrade-deploy", upgraded.exitCode == 0 && one?.status == "done" && one.host?.outcome == "INSTALLED" && one.plugins.any { it.outcome == "INSTALLED" },
+            "exit ${upgraded.exitCode}, device ${one?.status}, host ${one?.host?.outcome}, plugins ${one?.plugins?.joinToString { "${it.name.substringAfterLast('.')} ${it.outcome}" }}, " +
+                "grants ${one?.grants?.joinToString { "${it.name} ${it.outcome}" }}, error ${one?.error?.step}")
+        val arrived = device.find(FILE_NAME)
+        check("upgrade-installed", device.installed(HOST) != before.substringBefore(", ") && device.installed(PINYIN).contains("versionCode:") && arrived.isNotEmpty(),
+            "${device.installed(HOST)}, ${device.installed(PINYIN)}, file ${arrived.firstOrNull()?.removePrefix("/storage/emulated/0/") ?: "not found"}")
+        arrived.forEach { device.shell("rm -f '$it'") }
+    }
+
+    private fun report(title: String) {
+        System.getenv("AUTOJS6_TEST_COMPANION_REPORT")?.takeIf { it.isNotBlank() }?.let { File(it).appendText("## $title\n" + results.joinToString("\n", postfix = "\n")) }
+    }
+
+    private fun assertNoFailures() {
         val failed = results.filter { it.startsWith("FAIL") }
         assertTrue("E3 failures:\n" + failed.joinToString("\n"), failed.isEmpty())
     }
@@ -179,6 +271,8 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
 
     private class E3Ui(private val serial: String, private val password: String) : CompanionService.Ui {
         var choices: DeployChoices? = null
+        var make: BuildChoices? = null
+        var output: Path? = null
         var asked = 0
         var devicesSeen: List<AdbDevice> = emptyList()
 
@@ -197,9 +291,9 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             return password.toCharArray()
         }
 
-        override fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices? = null
+        override fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices? = make
 
-        override fun chooseOutput(choices: BuildChoices): Path? = null
+        override fun chooseOutput(choices: BuildChoices): Path? = output
     }
 
     private class Device(val serial: String) {
@@ -212,10 +306,16 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
         /** `package:<name> versionCode:<n>`, or `<name> not installed`. */
         fun installed(name: String): String =
             shell("pm list packages --show-versioncode $name").lines().map { it.trim() }.firstOrNull { it.startsWith("package:$name ") } ?: "$name not installed"
+
+        /** Files named [name] in the shared storage (where the files of a pack go). */
+        fun find(name: String): List<String> =
+            shell("find /storage/emulated/0/ -maxdepth 5 -type f -name '$name' 2>/dev/null").lines().map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     private companion object {
         const val HOST = "org.autojs.autojs6"
         const val PINYIN = "io.github.supermonster003.autojs6.plugin.pinyin4j"
+        const val ENTRY_AUTHORITY = "org.autojs.autojs6.companion"
+        const val FILE_NAME = "aj6-jb-e3-make.txt"
     }
 }

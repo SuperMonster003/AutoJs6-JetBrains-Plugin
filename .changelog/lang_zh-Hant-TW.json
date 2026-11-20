@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.0.0": {
-      "released_date": "2026/11/18",
+      "released_date": "2026/11/20",
       "entries": [
         {
           "category": "hint",
@@ -21,6 +21,14 @@
         {
           "category": "feature",
           "text": "AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案"
+        },
+        {
+          "category": "feature",
+          "text": "裝置連線: 裝置經區域網或掃描二維碼連入 IDE, 或 IDE 經區域網 (含自動探索) 或 ADB 連線裝置 (adb 可在確認後下載); 未知裝置接入前確認, 可管理已信任裝置, 斷線後自動重新連線"
+        },
+        {
+          "category": "feature",
+          "text": "執行與日誌: 從編輯器, 專案檢視, 工具列或執行設定 (`AutoJs6 Script`, `AutoJs6 Project`) 執行, 重新執行與停止指令碼和專案, 在工具列選擇全部裝置或某一臺; 每臺裝置的日誌在 `AutoJs6 Log` 工具視窗裡單獨一個分頁, 可依層級篩選, `檔案:行號` 可點選跳轉"
         },
         {
           "category": "feature",

@@ -30,8 +30,9 @@ if (mode === 'state') {
     out('server-stop listening=' + svc.isServerSocketConnected());
 } else if (mode === 'client') {
     if (arg2 !== '') {
-        // What scanning the QR code does: the next connection to that host carries the one-time token.
-        org.autojs.autojs.pluginclient.DevPluginService.Companion.setPendingQrToken(new kotlin.Pair('127.0.0.1', arg2));
+        // What scanning the QR code does: the next connection to that host (arg is host:port) carries the one-time token.
+        let qrHost = arg.lastIndexOf(':') > 0 ? arg.substring(0, arg.lastIndexOf(':')) : arg;
+        org.autojs.autojs.pluginclient.DevPluginService.Companion.setPendingQrToken(new kotlin.Pair(qrHost, arg2));
     }
     svc.connectToRemoteServer(context, arg, false).subscribe(function () {}, function (e) { out('error ' + e); });
     out('client started');

@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.0.0": {
-      "released_date": "2026/11/18",
+      "released_date": "2026/11/20",
       "entries": [
         {
           "category": "hint",
@@ -21,6 +21,14 @@
         {
           "category": "feature",
           "text": "Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains"
+        },
+        {
+          "category": "feature",
+          "text": "Connexions aux appareils: l'appareil se connecte à l'IDE par le réseau local ou en scannant un code QR, ou l'IDE se connecte à l'appareil par le réseau local (avec découverte) ou par ADB (adb peut être téléchargé après confirmation); les appareils inconnus sont confirmés avant la connexion, les appareils de confiance peuvent être gérés et les connexions perdues sont rétablies automatiquement"
+        },
+        {
+          "category": "feature",
+          "text": "Exécution et journaux: exécuter, relancer et arrêter des scripts et des projets depuis l'éditeur, la vue du projet, la barre d'outils ou les configurations d'exécution (`AutoJs6 Script`, `AutoJs6 Project`), choisir tous les appareils ou un seul dans la barre d'outils, et lire les journaux de chaque appareil dans son propre onglet de la fenêtre d'outils `AutoJs6 Log`, filtrés par niveau et avec des liens `fichier:ligne` cliquables"
         },
         {
           "category": "feature",
