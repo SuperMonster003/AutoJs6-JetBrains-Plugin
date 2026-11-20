@@ -6,10 +6,10 @@
 
 ## 0. 当前结论
 
-- 状态: 批次 1, 2, 3 已完成. P2 完成 (9 / 9, 2026-11-19, `42830dd` / `8129ea8`, jb-p2-connection): 应用级设备服务与监听, 设置页 (附录 D 全部 27 项), 四种连接方式与恢复, ADB 探测与下载, 局域网发现, 二维码, 配对与已信任设备, 设备列表与状态栏, 目标设备下拉框; G8441 (BH900ASK9E, Android 9, 宿主 6.8.1 debug 6641) 上 E3 28 / 28 + 下载 3 / 3, 外观等 E4. P3 完成 (6 / 6, 2026-11-19, `fc56a77` / `3ec8d7a` / `ff85e1a` / `f148189` / `32cd009` / `72638f3` / `b3176e8`, jb-p3-run): `script` 事件解析与 `script.lifecycle` 声明, 七个运行 / 停止 / 保存动作, 运行配置 `AutoJs6 Script` / `AutoJs6 Project` 与行号槽图标, 运行会话与 Run 工具窗口状态标签, `AutoJs6 Log` 工具窗口 (每台设备一个标签, 级别过滤, `文件:行号` 链接), 没有设备时的引导; E3 在 XQ-AT72 上两轮全部通过 (宿主 6641: 26 / 26, 含 P7.4 的 6642: 28 / 28, 报告 `notes/jetbrains/jb-p3-run-e3-report.md`), 外观等 E4. P5 完成 (8 / 8, 2026-11-19, `52b4759` / `dd5ebcf` / `1af3eed` / `b6d14a9` / `31790d4`, jb-p5-remotefs): 设备文件区 (两个根, 懒加载, 拼音排序, 断开置灰), 设备文件的本地副本与保存后回传 (冲突, 尚未上传与重试), 文件操作与错误提示, 上传, 下载与 "下载并打开为项目", 分块传输与取消, 项目视图的 "AutoJs6 设备" 节点与其中的动作和拖放; G8441 上 E3 60 / 60, 外观等 E4. P4 完成 (6 / 6, 2026-11-19, `ae0aff4` / `b2cab55` / `5e62a73` / `9b052fc`, jb-p4-project): 项目模型与六个项目动作, 用模板新建项目 (Tools 菜单与 IDEA / WebStorm 的新建项目对话框), 增量运行 / 保存与重新运行, 完整同步, 从设备拉取变更 (对话框与差异预览), 保存时自动同步, 发送前先保存该项目的编辑器; XQ-AT72 上 E3 36 / 36, 对话框外观等 E4. P6 完成 (7 / 7, 2026-11-20, `784bd6e` / `990d655` / `091318d` / `ce00fe4` / `788767b` / `b5a0621` / `ad54ea1`, jb-p6-extras): 与 VSCode 扩展兼容的 HTTP 命令桥 (16 个命令), 按系统区分第一键的两段式快捷键与两份 VSCode 键位方案, 声明文件自动挂载 (内置 npm 包, 设置页, 检查并下载更新), `project.json` Schema (两种语言), 查看在线文档 / 新建脚本文件 / 选择设备等动作与编辑器浮动工具栏, 覆盖全部包的国际化检查; G8441 上 E3 16 / 16, 键位方案切换, Linux 快捷键接管, 声明文件补全, 语言切换与 Android Studio 冒烟等 E4 (清单见 E3 报告末尾). P9 完成 5 / 7 (2026-11-20, `56452b5`, jb-p9-companion): 命令行 `autojs6-companion` 的定位, 版本核对与子进程封装, `.aj6pack` 文件类型与右键 / Tools 菜单, 检查, 部署到设备 (多设备, 演练, 选项, 加密设置的口令只经子进程环境变量), README 与 changelog; P9.5 (制作) 与 P9.6 (进度, 取消与设备测试) 已完成命令行 1.1.0 的退化路径 (手动输入插件名, 不确定进度, 取消只停止等待), 插件列表与按设备进度条等命令行 1.2.0 (companion 主题); 自建 AVD 上伴生包 E3 43 / 43 通过. 同卡实施 Q81 = B (`548c901`): 重新完整同步先列出设备上多出的文件, 勾选后删除; XQ-AT72 上 E3 22 / 22. P0 完成 (7 / 7): P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标; P0.4 - P0.6 三个 spike 已完成 (2026-11-19, jb-p0-spikes, 不提交产品代码, 笔记 `notes/jetbrains/spike-*.md`), Q30 - Q32 已决 (2026-11-19 02:05: Q30 = A 本地副本 + 保存后后台回传, Q31 = A 宿主 `script.lifecycle` 事件 + Run 工具窗口状态标签, Q32 = 做 项目视图设备节点). P7.1 - P7.3 已完成 (2026-11-18, 宿主 `1b693bb17` / `ebdd75d20`, VSCode 扩展 `1037732`, 均未推送): 宿主按客户端类型校验与显示, 文案通用化, protocol.md 3.2 "客户端身份"; P7.4 已完成 (2026-11-19, 宿主 `288e6a8bf` / `77da502ec`, VSCode 扩展 `c56b54a`, 均未推送): 宿主 `script.lifecycle` 事件与 `script.list`, protocol.md 第 12 节; P7 由此完成 (4 / 4). P1 (协议核心) 已完成 (2026-11-19, `7767377` / `6809844`, jb-p1-protocol): `protocol` 模块的帧与消息, 假设备端, 握手, 心跳与 bye, 两个方向的连接, 自动重连, 命令, 请求, 分块传输, 同步与拉取算法, 97 项单测. 其余条目未开始.
+- 状态: 批次 1, 2, 3 已完成. P2 完成 (9 / 9, 2026-11-19, `42830dd` / `8129ea8`, jb-p2-connection): 应用级设备服务与监听, 设置页 (附录 D 全部 27 项), 四种连接方式与恢复, ADB 探测与下载, 局域网发现, 二维码, 配对与已信任设备, 设备列表与状态栏, 目标设备下拉框; G8441 (BH900ASK9E, Android 9, 宿主 6.8.1 debug 6641) 上 E3 28 / 28 + 下载 3 / 3, 外观等 E4. P3 完成 (6 / 6, 2026-11-19, `fc56a77` / `3ec8d7a` / `ff85e1a` / `f148189` / `32cd009` / `72638f3` / `b3176e8`, jb-p3-run): `script` 事件解析与 `script.lifecycle` 声明, 七个运行 / 停止 / 保存动作, 运行配置 `AutoJs6 Script` / `AutoJs6 Project` 与行号槽图标, 运行会话与 Run 工具窗口状态标签, `AutoJs6 Log` 工具窗口 (每台设备一个标签, 级别过滤, `文件:行号` 链接), 没有设备时的引导; E3 在 XQ-AT72 上两轮全部通过 (宿主 6641: 26 / 26, 含 P7.4 的 6642: 28 / 28, 报告 `notes/jetbrains/jb-p3-run-e3-report.md`), 外观等 E4. P5 完成 (8 / 8, 2026-11-19, `52b4759` / `dd5ebcf` / `1af3eed` / `b6d14a9` / `31790d4`, jb-p5-remotefs): 设备文件区 (两个根, 懒加载, 拼音排序, 断开置灰), 设备文件的本地副本与保存后回传 (冲突, 尚未上传与重试), 文件操作与错误提示, 上传, 下载与 "下载并打开为项目", 分块传输与取消, 项目视图的 "AutoJs6 设备" 节点与其中的动作和拖放; G8441 上 E3 60 / 60, 外观等 E4. P4 完成 (6 / 6, 2026-11-19, `ae0aff4` / `b2cab55` / `5e62a73` / `9b052fc`, jb-p4-project): 项目模型与六个项目动作, 用模板新建项目 (Tools 菜单与 IDEA / WebStorm 的新建项目对话框), 增量运行 / 保存与重新运行, 完整同步, 从设备拉取变更 (对话框与差异预览), 保存时自动同步, 发送前先保存该项目的编辑器; XQ-AT72 上 E3 36 / 36, 对话框外观等 E4. P6 完成 (7 / 7, 2026-11-20, `784bd6e` / `990d655` / `091318d` / `ce00fe4` / `788767b` / `b5a0621` / `ad54ea1`, jb-p6-extras): 与 VSCode 扩展兼容的 HTTP 命令桥 (16 个命令), 按系统区分第一键的两段式快捷键与两份 VSCode 键位方案, 声明文件自动挂载 (内置 npm 包, 设置页, 检查并下载更新), `project.json` Schema (两种语言), 查看在线文档 / 新建脚本文件 / 选择设备等动作与编辑器浮动工具栏, 覆盖全部包的国际化检查; G8441 上 E3 16 / 16, 键位方案切换, Linux 快捷键接管, 声明文件补全, 语言切换与 Android Studio 冒烟等 E4 (清单见 E3 报告末尾). P9 完成 5 / 7 (2026-11-20, `56452b5`, jb-p9-companion): 命令行 `autojs6-companion` 的定位, 版本核对与子进程封装, `.aj6pack` 文件类型与右键 / Tools 菜单, 检查, 部署到设备 (多设备, 演练, 选项, 加密设置的口令只经子进程环境变量), README 与 changelog; P9.5 (制作) 与 P9.6 (进度, 取消与设备测试) 已完成命令行 1.1.0 的退化路径 (手动输入插件名, 不确定进度, 取消只停止等待), 插件列表与按设备进度条等命令行 1.2.0 (companion 主题); 自建 AVD 上伴生包 E3 43 / 43 通过. 同卡实施 Q81 = B (`548c901`): 重新完整同步先列出设备上多出的文件, 勾选后删除; XQ-AT72 上 E3 22 / 22. P0 完成 (7 / 7): P0.1 - P0.3, P0.7 已完成 (2026-11-19, `9c1796b`): Gradle 多模块骨架, CI 工作流, changelog 与 README 生成器 (十种语言), 图标; P0.4 - P0.6 三个 spike 已完成 (2026-11-19, jb-p0-spikes, 不提交产品代码, 笔记 `notes/jetbrains/spike-*.md`), Q30 - Q32 已决 (2026-11-19 02:05: Q30 = A 本地副本 + 保存后后台回传, Q31 = A 宿主 `script.lifecycle` 事件 + Run 工具窗口状态标签, Q32 = 做 项目视图设备节点). P7.1 - P7.3 已完成 (2026-11-18, 宿主 `1b693bb17` / `ebdd75d20`, VSCode 扩展 `1037732`, 均未推送): 宿主按客户端类型校验与显示, 文案通用化, protocol.md 3.2 "客户端身份"; P7.4 已完成 (2026-11-19, 宿主 `288e6a8bf` / `77da502ec`, VSCode 扩展 `c56b54a`, 均未推送): 宿主 `script.lifecycle` 事件与 `script.list`, protocol.md 第 12 节; P7 由此完成 (4 / 4). P1 (协议核心) 已完成 (2026-11-19, `7767377` / `6809844`, jb-p1-protocol): `protocol` 模块的帧与消息, 假设备端, 握手, 心跳与 bye, 两个方向的连接, 自动重连, 命令, 请求, 分块传输, 同步与拉取算法, 97 项单测. P8 已做完现在能做的部分, 6 条都未勾选 (2026-11-20, `ba92008`, jb-p8-release): Plugin Verifier 242 至 263 8 个大版本全部 Compatible (`docs/api-usage.md`, `docs/evidence/verify-2026-11-20.md`; 缓存移出用户目录, 全矩阵分组, T187), 设备矩阵两轮 (6.8.0 临时 AVD, 含 P7 的 XQ-DQ72 + XQ-AT72) 与伴生包一轮通过 (`docs/evidence/device-matrix-2026-11-20.md`, T188), README 差异清单与描述, `release.yml` 与 `docs/releasing.md`, 版本号与 changelog, `docs/debug-integration.md`; 剩五款 IDE 冒烟与从磁盘安装 (E4), 命令行 1.2.0 的三处, Marketplace 截图, 证书与发布操作 (维护者).
 - 调度: 看板 `D:/idea-projects/.claude/boards/jetbrains.md`, 调研笔记 `D:/idea-projects/.claude/boards/notes/jetbrains/` (brief.md 是选择题逐题结果, research-01 是 VSCode 扩展功能清单, research-02 是 JetBrains 平台现状). 调度由维护者在新会话 (桌面端已保存环境 dispatch) 输入 `/dispatch jetbrains` 启用.
 - 第一批建议: [P0.1 + P0.2 + P0.3 + P0.7] (仓库骨架, 本仓库唯一写者) 与 [P7.1 + P7.2 + P7.3] (宿主配套) 两张卡片并行, 见第 6.2 节.
-- 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起, 已用 T40 - T48), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答; Q33 已决, Q34 已决 = A, Q35 已决 = B (非推荐项)). 派生决策已用到 T55 (P7 卡片 T50 - T55), 待决 Q40 - Q45 段未用. spike 卡片新增 T70 - T72; Q50 - Q55 段未用. Q30 - Q32 已决 (2026-11-19). 批次 3 分段: jb-p2-connection 用 Q60 - Q65 / T85 - T99, jb-p7-lifecycle 用 Q56 - Q59 / T80 - T84. P2 卡片新增 T85 - T93 与待决 Q60, Q61 (Q62 - Q65 未用). 派生决策 T80 - T84 (P7.4 卡片), 待决 Q56 - Q59 段未用. 批次 4 分段: jb-p3-run 用 Q66 - Q72 / T100 - T114, jb-p5-remotefs 用 Q73 - Q79 / T115 - T129. P3 卡片新增 T100 - T114 与待决 Q66 (Q67 - Q72 未用); Q60, Q61 已决 (2026-11-19 13:26, 都是 A). 批次 5: jb-p4-project 用 Q81 - Q87 / T130 - T144, 新增 T130 - T139 与待决 Q81, Q82 (Q83 - Q87, T140 - T144 未用); Q66, Q80 已决 (2026-11-19 20:29, 都是 A). jb-p6-extras 用 Q88 - Q94 / T145 - T159, 新增 T145 - T154 与 Q88, Q89 (Q90 - Q94, T155 - T159 未用). Q81 (B, 非推荐项), Q82 (A), Q88 (B, 非推荐项), Q89 (A) 已决 (2026-11-20); Q88 = B 已实施 (T154), Q81 = B 已实施 (`548c901`, jb-p9-companion). 批次 6: jb-p9-companion 用 Q95 - Q104 / T160 - T179, 新增 T160 - T177 与待决 Q95 (Q95 已决 = A, 2026-11-20; Q96 - Q104, T178 - T179 未用).
+- 编号: 固定决策 D1 - D18, 派生决策 T1 - T34 (子会话新增从 T40 起, 已用 T40 - T48), 待决事项从 Q30 起 (Q1 - Q16 是立项选择题, 已全部作答; Q33 已决, Q34 已决 = A, Q35 已决 = B (非推荐项)). 派生决策已用到 T55 (P7 卡片 T50 - T55), 待决 Q40 - Q45 段未用. spike 卡片新增 T70 - T72; Q50 - Q55 段未用. Q30 - Q32 已决 (2026-11-19). 批次 3 分段: jb-p2-connection 用 Q60 - Q65 / T85 - T99, jb-p7-lifecycle 用 Q56 - Q59 / T80 - T84. P2 卡片新增 T85 - T93 与待决 Q60, Q61 (Q62 - Q65 未用). 派生决策 T80 - T84 (P7.4 卡片), 待决 Q56 - Q59 段未用. 批次 4 分段: jb-p3-run 用 Q66 - Q72 / T100 - T114, jb-p5-remotefs 用 Q73 - Q79 / T115 - T129. P3 卡片新增 T100 - T114 与待决 Q66 (Q67 - Q72 未用); Q60, Q61 已决 (2026-11-19 13:26, 都是 A). 批次 5: jb-p4-project 用 Q81 - Q87 / T130 - T144, 新增 T130 - T139 与待决 Q81, Q82 (Q83 - Q87, T140 - T144 未用); Q66, Q80 已决 (2026-11-19 20:29, 都是 A). jb-p6-extras 用 Q88 - Q94 / T145 - T159, 新增 T145 - T154 与 Q88, Q89 (Q90 - Q94, T155 - T159 未用). Q81 (B, 非推荐项), Q82 (A), Q88 (B, 非推荐项), Q89 (A) 已决 (2026-11-20); Q88 = B 已实施 (T154), Q81 = B 已实施 (`548c901`, jb-p9-companion). 批次 6: jb-p9-companion 用 Q95 - Q104 / T160 - T179, 新增 T160 - T177 与待决 Q95 (Q95 已决 = A, 2026-11-20; Q96 - Q104, T178 - T179 未用). 批次 7: jb-p8-release 用 Q105 - Q114 / T180 - T199, 新增 T180 - T188 (Q105 - Q114, T189 - T199 未用).
 - 范围 (2026-11-18, Q33): 维护者拍板 VSCode 扩展 1.3.0 的三条伴生包命令进 1.0.0, 新增阶段 P9 (7 条, 在 P8 之前完成), 合计 66 条; 2026-11-19 按 Q32 = 做改写 P5.7 并新增 P5.8, 合计 67 条; 对齐基线改为扩展 1.1.0 的全部非调试功能 + 1.3.0 的伴生包命令.
 - 不依赖 3-Probe: 1.0.0 的全部功能只需要已公开的宿主 6.8.0 (协议 v2); 宿主配套修改 (P7) 只改善显示与校验, 不是前置条件.
 
@@ -185,6 +185,15 @@
 | T175 | 设备文件列不出时 (P4.4, Q81 = B) | 比较失败 (设备断开, 文件夹不可读等) 只警告 "无法列出设备上多出的文件", 重新完整同步照常进行, 这次不删除任何文件 |
 | T176 | 列出后本地新建同名文件 (P4.4, Q81 = B) | 列出之后, 发送之前本地又出现同名文件时, 该文件随归档发送, 不删除 |
 | T177 | 口令不进 `GeneralCommandLine` 的环境 (P9.4, T46 补充) | `GeneralCommandLine.createProcess()` 在启动前把命令与环境写进调试日志 (类别 `#com.intellij.execution.configurations.GeneralCommandLine`; 测试框架在用例失败时把调试日志打进测试输出, 用户打开调试日志时写进 idea.log), 所以口令不放进 `environment`, 只在覆写的 `createProcess(ProcessBuilder)` 里加到进程构建器的环境 (242 与 263 都在写日志之后才调用它), 启动后即移除; 回归单测截取该类别的调试日志, 确认有进程启动的记录且其中没有口令 |
+| T180 | 发布前全矩阵的组成与结论 (P8.1) | `-PverifyMatrix=full` 取 IntelliJ IDEA (Ultimate 与统一发行版) RELEASE 渠道里 since-build 242 起每个大版本的最新正式版, 2026-11-20 是 8 个 (IU-242.26775.15 至 IU-263.7307.200); 日常的 `verifyPlugin` 仍只跑 242 与最新版, `release.yml` 的校验用 `full`. 8 个版本都是 Compatible, 没有内部 API 与计划移除的 API; 实验性 (`ProjectCloseListener`, 只在 242 / 243 / 251) 与弃用 (243 起 1 处, 251 起 2 处, 262 起 3 处, 263 有 4 处) 在 242 没有替代, 不改代码, 登记在 `docs/api-usage.md`; 262 与 263 在全矩阵里两次都没跑完 (Plugin Verifier 的缓存写满 C 盘, 见 T187), 经维护者同意在 `ba92008` 上分段补跑, 都是 Compatible; 报告 `docs/evidence/verify-2026-11-20.md` |
+| T181 | 设备矩阵的测试方式 (P8.2) | 新测试类 `e2e/DeviceMatrixE3Test` (环境变量 `AUTOJS6_E3_SERIAL` 门控, 同 T92): 四种连接方式 (`SERVER_LAN` 含 mDNS 发现同一台设备, `SERVER_ADB`, `CLIENT_LAN`, `CLIENT_QR` 带一次性令牌并确认未知设备) 各跑四个功能组 (运行与日志, 保存, 项目的保存 / 设备上改动 / 拉取, 设备文件的新建 / 1.5 MiB 上传 / 下载 / 重命名 / 删除), 每种方式最后显式断开并确认不重连; 附加项: 心跳丢失后重连 (经 ADB 连接时 SIGSTOP 宿主, 要求判为心跳超时; 真机另做一次连着局域网时关 Wi-Fi, Android 会重置套接字, 只要求检测到断线并重连), 循环脚本的日志经旋转, 夜间模式与应用语言切换不断, 有第二台设备时的目标设备下拉框. 模拟器上的局域网是模拟器网络: 服务端模式用 `adb emu redir`, 客户端模式用 10.0.2.2, 不测发现 (SKIP); 真机连不到 IDE 地址 (入站防火墙) 时客户端模式改走 `adb reverse` (SKIP 行). 设备上不点按, 设备状态 (服务端模式, 发现, 客户端开关, Wi-Fi, 旋转, 夜间模式, 应用语言) 测后还原 |
+| T182 | 6.8.0 一轮的设备 (P8.2) | 没有真机装公开 6.8.0: 维护者选下载 GitHub Release v6.8.0 的 x86_64 包 (36510786 字节) 装进临时 AVD (API 33, 用完即删); 含 P7 的一轮用 XQ-DQ72 装宿主 HEAD 的隔离克隆构建 (维护者选, 非推荐项), 测完装回原包并核对 md5; XQ-AT72 (6641, 早于 P7) 不重装, 作为双设备里的第二台 |
+| T183 | `release.yml` 的上传开关与首次上传 (P8.5, T32) | tag `v<版本>` 触发全流程 (版本核对, 文档检查, 全矩阵, build, 签名与签名校验, 上传, GitHub Release 附签名 zip 与 `SHA256SUMS`, 说明取自英文 changelog); 仓库变量 `MARKETPLACE_PUBLISH` 为 `false` 时跳过上传 (首次手动上传过的 1.0.0 打 tag 时用, 因为 Marketplace 不接受重复版本); 手动运行只做检查与签名并把签名 zip 存为产物, 供首次手动上传; 签名与令牌只从环境变量读, 本地 `build` 不受影响 |
+| T184 | README 的差异清单 (P8.3) | 差异一节在已有的协议, 设备目录, 快捷键, adb, 宿主显示, 伴生包六条之后加两条: "1.0.0 不含调试 (断点)" 与 "VSCode 扩展没有的功能" (运行配置与目标设备下拉框, 日志过滤与 `文件:行号`, 保存时自动同步, 项目视图设备节点与拖放上传, 声明文件, `project.json` 校验); 十种语言 |
+| T185 | 文档站的 JetBrains 插件说明 (P8.4) | 文档站 `af535c7f` (只本地): `companionPack` 新增 "在 JetBrains IDE 中使用" 一节 (三条命令, 前提, 退化路径的限制), `overview` 的 "使用 PC 开发" 与 `projectConfig` 的运行要求提及本插件, `progress` 与 changelog 十种语言各一条 (注明插件 1.0.0 尚未发布). 没有运行 HTML 生成 (`generator/auto-generate.py`): 文档站工作区有其他会话未提交的改动, 生成会一并带进 HTML, 留给文档站下一次统一重新生成的提交 |
+| T186 | changelog 1.0.0 的日期 (P8.6) | `released_date` 先写定稿日 2026/11/20; 实际发布日不同时, 维护者发布前改十种语言的日期并运行 `generate_markdown.py` (`docs/releasing.md` 第 5 节第 0 步), `release.yml` 的 Release 说明与 `plugin.xml` 的 change notes 都取自它 |
+| T187 | Plugin Verifier 的缓存位置与全矩阵分组 (P8.1, P8.5) | Plugin Verifier 默认把缓存放在用户目录 `~/.pluginVerifier`, 全矩阵 (8 个版本并行) 时涨到约 15 GB, 2026-11-20 两次把 C 盘 (工作机与本机) 写到告急而中止. `verifyPlugin` 经系统属性 `plugin.verifier.home.dir` (verifier-cli 1.411 的 `PluginVerifierMain` 核实) 把缓存放在 `plugin/build/pluginVerifier` (随 `clean` 删除), `-PpluginVerifierHome=<目录>` 可改; 全矩阵可用 `-PverifySince` / `-PverifyUntil` 收窄到一段大版本 (`printProductsReleases` 同样). 每个 IDE 在 GitHub runner 上占 5 - 6 GB, 所以 `release.yml` 与 `build.yml` 的 full 档分 4 组矩阵作业 (242 - 243, 251 - 252, 253 - 261, 262 起), 最后一组到三个版本时再拆 |
+| T188 | 设备测试发送的客户端版本 (P8.2) | 平台测试里插件类在测试类路径上, `AutoJs6Plugin.version` 是 `unknown` (`PluginLoadingTest` 记录的已知情况); 含 P7.1 的宿主 (6642) 在客户端模式按客户端类型校验最低版本, 拒绝 `unknown` (收到 hello 后立即断开). `AutoJs6DeviceService.testClientVersion` (`@TestOnly`) 让设备矩阵测试发送构建的插件版本; 真实 IDE 里版本取自插件描述符, 不受影响 |
 
 ## 3. 目标与范围
 
@@ -272,7 +281,7 @@
 | P5 | 远程文件 (含项目视图的设备节点, Q32) | 本仓库 | 8 | 完成 (8 / 8, 2026-11-19) |
 | P6 | 增强与周边: HTTP 命令桥, 快捷键与键位方案, 声明文件, Schema, 杂项, 国际化收尾 | 本仓库 | 7 | 完成 (7 / 7, 2026-11-20) |
 | P7 | 宿主配套: 握手身份字段, 文案通用化, 协议文档, 脚本生命周期事件 | 宿主, VSCode 扩展 | 4 | 完成 (P7.1 - P7.3 2026-11-18, P7.4 2026-11-19) |
-| P8 | 验证, 文档, 发布 1.0.0 | 全部 | 6 | 未开始 |
+| P8 | 验证, 文档, 发布 1.0.0 | 全部 | 6 | 0 / 6 勾选 (2026-11-20 能做的部分已完成; 剩 E4, 命令行 1.2.0 的三处与发布操作) |
 | P9 | 伴生包命令: 检查, 部署到设备, 制作 (Q33, 在 P8 之前完成) | 本仓库 | 7 | 5 / 7 (2026-11-20; P9.5 / P9.6 的命令行 1.1.0 退化路径已完成, 等命令行 1.2.0 后补齐) |
 
 合计 67 条 (立项 59 条, 2026-11-18 按 Q33 新增 P9 的 7 条, 2026-11-19 按 Q32 = 做新增 P5.8). 每条开头的圆括号标注仓库 (插件 = 本仓库); 验收标准写在条目末尾; "设备" 指 `COMMON_AGENTS.md` > 可用测试设备里装有 AutoJs6 6.8.0 或更高版本的机器.
@@ -648,37 +657,43 @@
 
 ## P8 验证, 文档, 发布 1.0.0
 
-状态: 未开始. 设备: 真机两台 (多设备语义), 其中至少一台装已公开的 6.8.0, 一台装含 P7 的开发版.
+状态: 能做的部分已完成 (2026-11-20, jb-p8-release, `ba92008`), 6 条都未勾选, 各条下的进度行写明剩余事项与在等什么. 设备: 6.8.0 一轮用临时 AVD 装公开包 (没有真机装 6.8.0, T182), 含 P7 的一轮用 XQ-DQ72 装宿主 HEAD (测完装回原包), 双设备的第二台是 XQ-AT72.
 
 ### P8.1 兼容性校验
 
 - [ ] (插件) Plugin Verifier 对 242 至当时最新的全部大版本无 compatibility problems; 内部 API 与实验性 API 的用法清单及理由入库 `docs/api-usage.md`; 冒烟清单 (E4): IDEA 最新版, WebStorm 最新版, Android Studio 最新稳定版, PyCharm, 以及 2024.2 的任一 IDE, 各自安装, 连接, 运行, 看日志.
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): `docs/api-usage.md` (实验性 `ProjectCloseListener` 3 处, 弃用 4 种用法, 逐版本表) 与校验报告 `docs/evidence/verify-2026-11-20.md`: 242 至 261 六个版本 Compatible; 262 Compatible (3 处弃用); 263 Compatible (4 处弃用; 262 与 263 在 `ba92008` 上分段补跑). 全矩阵 (8 个版本并行) 两次都在 6 / 8 之后中止: Plugin Verifier 的缓存 `~/.pluginVerifier` 涨到约 15 GB, 先写满工作机的 C 盘, 再让本机 C 盘只剩约 4.8 GB, 被负责构建队列的会话结束; 改为缓存放构建目录, 全矩阵可分段, 工作流分 4 组 (T187), 262 / 263 经维护者同意后分段补跑. 五款 IDE 冒烟清单在看板笔记 `jb-p8-release-e4-checklist.md` 第 2 节. 剩: 五款 IDE 冒烟 (等维护者).
 - 验收: 校验报告入库 `docs/evidence/`; 冒烟清单由维护者逐项确认.
 
 ### P8.2 真机端到端
 
 - [ ] (插件) 矩阵: 连接方式 (设备连入局域网, 二维码, IDE 连设备局域网含发现, ADB) x 功能组 (运行与日志, 保存, 项目同步与拉取, 远程文件); 宿主 6.8.0 与含 P7 的开发版各一轮; 伴生包三个动作 (检查, 演练与部署含加密设置, 制作后检查) 在 6.8.1+ 的开发版上一轮, 并确认 6.8.0 的设备部署失败时提示升级 (P9); 两台设备时下拉框语义; 心跳断线重连, 显式断开不重连, 屏幕旋转与语言切换不断日志 (方法照 VSCode 扩展 roadmap 第 8 节).
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): `e2e/DeviceMatrixE3Test` (T181), 报告 `docs/evidence/device-matrix-2026-11-20.md`. 宿主 6.8.0 一轮 (临时 AVD, 公开包 6640): 54 PASS, 1 SKIP (模拟器没有组播发现). 含 P7 的一轮 (XQ-DQ72 装宿主 HEAD 6642, 双设备加 XQ-AT72 6641): 四种连接方式 x 四个功能组, 真实 mDNS 发现, 心跳超时 (SIGSTOP) 与关 Wi-Fi 后重连, 旋转 / 夜间模式 / 应用语言切换不断日志, 双设备下拉框语义全部通过; run A 的 4 项失败已查明并修正 (测试 IDE 的插件版本是 `unknown` 被含 P7.1 的宿主拒绝, T188; 真机关 Wi-Fi 时 Android 重置套接字; 双设备检查早于监听器), 复跑通过. 本机的局域网入站不通, 真机客户端模式经 `adb reverse` 测. 伴生包一轮 (命令行 1.1.0 的退化路径): 68 PASS, 6.8.0 部署失败时提示升级. 剩: 制作的插件列表与按设备进度两格等命令行 1.2.0; 真实扫码, 手机上的确认, 入站放行时的局域网客户端模式, 设置页切换语言等 E4 (等维护者).
 - 验收: 矩阵全部通过或逐项登记原因; 报告入库 `docs/evidence/`.
 
 ### P8.3 对齐表定稿
 
 - [ ] (插件) 附录 A 每一行 (含 F13 伴生包) 标注实现位置与验证结果; 与 VSCode 扩展的差异清单 (不移植的 v1 兼容, 设备目录进工作区的替代做法, 快捷键, adb 来源, 伴生包需要另装命令行与 Node.js) 写进 README.
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): 附录 A 每一行已标注实现位置与验证结果, F13 注明 P9.5 / P9.6 为命令行 1.1.0 的退化路径; README 差异清单十种语言 (T184). 剩: F13 行的终稿等命令行 1.2.0.
 - 验收: 附录 A 没有未标注的行.
 
 ### P8.4 文档
 
 - [ ] (插件) README 十种语言定稿 (安装, 功能, 使用, 动作与快捷键, 设置, 伴生包, 差异, 隐私与网络说明, 更新日志); `plugin.xml` 的描述 (英文为主, 附中文); Marketplace 页面用的截图 (维护者截取或确认); 文档站 `api/projectConfig.md` 等提到 VSCode 插件的地方补充 JetBrains 插件 (按文档站已有语言集合).
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): README 十种语言定稿 (伴生包一节保持现状), `plugin.xml` 的描述 (英文在前, 附中文), Marketplace 截图清单 (E4 清单第 10 节), 文档站 `af535c7f` (只本地, HTML 未重新生成, T185); `generate_markdown.py --check` 通过. 剩: README 伴生包一节的终稿等命令行 1.2.0; 截图由维护者截取.
 - 验收: 生成脚本的检查模式通过; 描述符合 Marketplace 的格式要求 (首句英文, 无禁用词).
 
 ### P8.5 发布流程 (D12)
 
 - [ ] (插件) `release.yml`: tag 触发, 全矩阵校验, `signPlugin`, `publishPlugin`, GitHub Release 附签名 zip; `docs/releasing.md` 写明签名证书与令牌的准备方法及所需的仓库 secrets; 本地构建的 zip 从磁盘安装验证.
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): `release.yml` (T183; 全矩阵分 4 组, T187) 与 `docs/releasing.md`; 本地 `buildPlugin` 通过 (`ba92008`, 与 `build` 和日常 `verifyPlugin` 一起, `autojs6-jetbrains-plugin-1.0.0.zip` 4786038 字节). 剩: 从磁盘安装验证 (E4 清单第 1 节, 等维护者); 没有证书, `signPlugin` 未跑 (等维护者准备证书).
 - 验收: 本地 `buildPlugin` 与 (有证书时) `signPlugin` 通过; 文档完整.
 
 ### P8.6 发布 1.0.0 与交接 (T31, T32)
 
 - [ ] (插件) changelog 定稿, 版本号 1.0.0; 给 3-Probe P9 的接入说明 `docs/debug-integration.md` (请求通道, features, 设备选择服务, 可选依赖配置文件的位置).
 - [ ] 维护者操作: GitHub 建仓与推送, Marketplace 厂商注册, 首次手动上传并等待审核, 打 tag 发布 GitHub Release.
+- 进度 (2026-11-20, `ba92008`, jb-p8-release): 第一项: 版本号 1.0.0, changelog 十种语言 (`released_date` 先写 2026/11/20, T186), 接入说明 `docs/debug-integration.md`; 剩 P9.5 / P9.6 的 changelog 句子 (等命令行 1.2.0 的补齐卡片). 第二项是维护者操作, 未动.
 - 验收: 接入说明入库; 发布后在 IDE 的插件市场里能搜到 `AutoJs6` (维护者确认).
 
 ## P9 伴生包命令 (Q33)
@@ -729,27 +744,29 @@
 
 ## 附录 A 功能对齐表 (基线: VSCode 扩展 1.1.0 的非调试功能 + 1.3.0 的伴生包命令)
 
-| 编号 | VSCode 扩展的功能 | 本插件的对应 | 条目 |
-|---|---|---|---|
-| F1 | 设备连接: 服务端模式局域网 / 二维码, 客户端模式局域网 / ADB, 历史记录 | 相同的四种方式与历史 | P2.3 - P2.6 |
-| F2 | 握手, 心跳, bye, 自动重连, 启动恢复, 超时 | 相同 (只支持协议 v2, T7) | P1.3 - P1.6, P2.3 |
-| F3 | 配对: 未知设备确认, 二维码令牌, 已信任设备管理 | 相同 | P2.6, P2.7 |
-| F4 | 活动栏视图 (设备), 状态栏指示器, 选择设备, 断开 | 侧边工具窗口, 状态栏部件, 目标设备下拉框 (D15, 新增) | P2.8, P2.9 |
-| F5 | 运行, 指定设备运行, 重新运行, 停止, 停止所有 | 相同的动作 + 运行配置 (D7, 新增) | P3.1 - P3.3 |
-| F6 | 每设备一个输出面板, 显示与清理策略, 调试日志 | 底部工具窗口每设备一个标签 + 着色, 过滤, 跳转 (D9, 新增) | P3.4, P3.5 |
-| F7 | 保存到所有设备 / 指定设备, 保留相对路径 | 相同 (目标随下拉框) | P3.1 |
-| F8 | 新建项目, 运行项目, 保存项目 (增量), 重新完整同步, 拉取变更 | 相同 + 保存时自动同步 (D9, 新增) | P4.1 - P4.6 |
-| F9 | 设备文件: 浏览, 打开编辑保存, 运行, 新建, 重命名, 删除, 上传 (文件 / 多文件 / 文件夹), 下载, 复制路径, 分块与进度 | 相同 + 拖放上传 (新增) | P5.1 - P5.6 |
-| F9 | 浏览设备文件: 把设备目录加为工作区文件夹 | 项目视图的设备节点 (P5.7, P5.8) + 下载目录到本地并打开为项目 | P5.5, P5.7, P5.8 |
-| F10 | HTTP 命令桥 (10347, 16 个 cmd) | 相同的 URL 与 cmd | P6.1 |
-| F11 | 查看在线文档, 新建文件, 标题栏按钮, 右键菜单, 快捷键 (F6 系列与 Ctrl+Alt+6 和弦) | 相同的动作; 默认只有和弦键, F6 系列在可切换的键位方案里 (D7) | P6.2, P6.3, P6.6 |
-| F12 | 界面语言 en / zh-cn 与语言设置, 22 个配置项, README 十语言 | 相同 (附录 D) | P2.2, P6.7, P8.4 |
-| F13 | (扩展 1.3.0) 伴生包: 检查, 部署到设备 (多设备, 演练, 选项, 加密设置的口令), 制作; `.aj6pack` 的右键菜单; 输出面板 "AutoJs6 Companion Pack" | 相同的三个动作与选项, 经子进程运行命令行 `autojs6-companion` (T45, 扩展是进程内用库); 输出在 `AutoJs6 Log` 的 "伴生包" 标签; 部署需要 AutoJs6 6.8.1+ (Q33) | P9.1 - P9.7 (包 `companion`, 配置 `autojs6-companion.xml`; P9.5 / P9.6 目前是命令行 1.1.0 的退化路径) |
-| - | (扩展没有) 声明文件靠项目模板的 npm 脚本 | 声明文件自动挂载 (D9, D17) | P6.4 |
-| - | (扩展没有) | project.json 补全与校验 (D9) | P6.5 |
-| - | Windows 内置 adb 回退 | 不内置, 按需下载 (D11) | P2.4 |
-| - | 对 AutoJs6 6.7.0 的 v1 兼容 | 不移植 (T7) | - |
-| - | `breakpoints` 贡献点与调试 | 属 3-Probe 的 P9 (插件 1.1.0) | - |
+实现位置的包名省略前缀: "协议" 指 `protocol` 模块 (`io.github.supermonster003.autojs6.devprotocol`), 其余是 `plugin` 模块 (`io.github.supermonster003.autojs6.jetbrains`). 验证一栏: 单测与平台测试随 `./gradlew build` 运行; E3 是真机或模拟器上的自动测试 (报告位置见各阶段状态行, P8.2 的矩阵在 `docs/evidence/device-matrix-2026-11-20.md`); E4 是维护者的手工清单 (`notes/jetbrains/jb-p8-release-e4-checklist.md`), 只列界面与需要在手机上操作的部分.
+
+| 编号 | VSCode 扩展的功能 | 本插件的对应 | 条目 | 实现位置 | 验证 |
+|---|---|---|---|---|---|
+| F1 | 设备连接: 服务端模式局域网 / 二维码, 客户端模式局域网 / ADB, 历史记录 | 相同的四种方式与历史 | P2.3 - P2.6 | 协议 `connection/` (`DeviceManager`, `DeviceConnection`), `discovery/`, `pairing/QrConnect`; `connection/` (`AutoJs6DeviceService`, `AutoJs6ConnectionStore`, `LanDiscovery`, `ui/LanConnectDialog`, `ui/QrCodeDialog`, `ui/IdeAddressDialog`) | 单测 `ConnectionDirectionsTest`, `QrConnectTest`, `DeviceServiceTest`, `ConnectionUiModelTest`; E3 P2 `RealDeviceE3Test` 28 / 28 (G8441, 6.8.1 debug 6641); P8.2 矩阵四种方式 x 6.8.0 / 6.8.1 (`DeviceMatrixE3Test`); E4 第 3 节 (真实扫码, 局域网发现对话框, 手机上的确认) |
+| F2 | 握手, 心跳, bye, 自动重连, 启动恢复, 超时 | 相同 (只支持协议 v2, T7) | P1.3 - P1.6, P2.3 | 协议 `frame/`, `message/`, `connection/` (`DeviceConnection` 心跳与 bye, `DeviceManager` 重连); `connection/AutoJs6ConnectionStore` (启动恢复) | 单测 `HandshakeTest`, `HeartbeatAndByeTest`, `ReconnectTest`, `FrameCodecTest`, `MessageCodecTest`; E3 P2; P8.2 矩阵的心跳断线重连与显式断开不重连 |
+| F3 | 配对: 未知设备确认, 二维码令牌, 已信任设备管理 | 相同 | P2.6, P2.7 | 协议 `pairing/`; `connection/AutoJs6PairingService`, `ui/TrustedDevicesDialog` | 单测 `HandshakeTest`, `DeviceServiceTest`, `ConnectionUiModelTest`; E3 P2 (二维码令牌连接); E4 第 3 节 (未知设备确认框, 已信任设备对话框) |
+| F4 | 活动栏视图 (设备), 状态栏指示器, 选择设备, 断开 | 侧边工具窗口, 状态栏部件, 目标设备下拉框 (D15, 新增) | P2.8, P2.9 | `connection/toolwindow/` (`AutoJs6ToolWindowFactory`, `DevicesPanel`, `AutoJs6StatusBarWidget`), `connection/AutoJs6TargetDeviceService`, `connection/actions/` (`TargetDeviceComboAction`, `ConnectionActions`) | 单测 `ConnectionUiModelTest`, `DeviceServiceTest`; E3 P2; P8.2 矩阵两台设备的下拉框语义; E4 第 3 节 (外观, 状态栏, 下拉框) |
+| F5 | 运行, 指定设备运行, 重新运行, 停止, 停止所有 | 相同的动作 + 运行配置 (D7, 新增) | P3.1 - P3.3 | `run/` (`RunActions`, `RunConfigurations`, `RunProducers`, `AutoJs6RunSession`, `AutoJs6RunService`, `DevicePickerDialog`); 协议 `command/`, `message/ScriptEvents` | 单测 `RunActionsTest`, `RunConfigurationTest`, `RunSessionTest`, `CommandsTest`, `ScriptEventTest`; E3 P3 `RunE3Test` 26 / 26 (6641) 与 28 / 28 (6642), XQ-AT72; P8.2 矩阵 "运行与日志"; E4 第 4 节 |
+| F6 | 每设备一个输出面板, 显示与清理策略, 调试日志 | 底部工具窗口每设备一个标签 + 着色, 过滤, 跳转 (D9, 新增) | P3.4, P3.5 | `log/` (`AutoJs6LogService`, `DeviceLogPanel`, `LogLines`) | 单测 `LogLinesTest`, `LogServiceTest`; E3 P3; P8.2 矩阵 "运行与日志", 屏幕旋转与语言切换不断日志; E4 第 4 节 (着色, 过滤, 跳转) |
+| F7 | 保存到所有设备 / 指定设备, 保留相对路径 | 相同 (目标随下拉框) | P3.1 | `run/RunActions` (保存动作), 协议 `command/` | 单测 `RunActionsTest`; E3 P3; P8.2 矩阵 "保存" |
+| F8 | 新建项目, 运行项目, 保存项目 (增量), 重新完整同步, 拉取变更 | 相同 + 保存时自动同步 (D9, 新增) | P4.1 - P4.6 | 协议 `sync/` (`ProjectFiles`, `ProjectSync`, `ProjectPull`); `project/` (`AutoJs6ProjectGenerator`, `NewProjectAction`, `AutoJs6ProjectSync`, `AutoJs6ProjectPull`, `AutoJs6AutoSync`, `PullChangesDialog`, `ResyncExtraFilesDialog`) | 单测 `ProjectSyncTest` / `ProjectPullTest` (两个模块), `AutoJs6ProjectsTest`, `NewProjectTest`, `AutoSyncTest`; E3 P4 `ProjectRealDeviceE3Test` 36 / 36 与 `ResyncExtraFilesE3Test` 22 / 22 (XQ-AT72); P8.2 矩阵 "项目同步与拉取"; E4 第 5 节 |
+| F9 | 设备文件: 浏览, 打开编辑保存, 运行, 新建, 重命名, 删除, 上传 (文件 / 多文件 / 文件夹), 下载, 复制路径, 分块与进度 | 相同 + 拖放上传 (新增) | P5.1 - P5.6 | 协议 `request/DeviceRequests`; `remotefs/` (`DeviceFilesPanel`, `DeviceFilesTree`, `DeviceFilesDropTarget`, `actions/`, `ops/RemoteFileOps`, `RemoteTransfers`, `copies/`) | 单测 `DeviceRequestsTest`, `DeviceFilesTreeTest`, `RemoteFileOpsTest`, `RemoteTransfersTest`, `RemoteCopiesTest`; E3 P5 `RemoteFsRealDeviceE3Test` 60 / 60 (G8441); P8.2 矩阵 "远程文件"; E4 第 6 节 (拖放, 冲突横幅, 进度) |
+| F9 | 浏览设备文件: 把设备目录加为工作区文件夹 | 项目视图的设备节点 (P5.7, P5.8) + 下载目录到本地并打开为项目 | P5.5, P5.7, P5.8 | `remotefs/projectview/` (`DevicesTreeStructureProvider`, `DeviceProjectView` 等), `remotefs/actions/` | 单测 `DeviceProjectViewTest`; E3 P5; E4 第 6 节 (项目视图的设备节点) |
+| F10 | HTTP 命令桥 (10347, 16 个 cmd) | 相同的 URL 与 cmd | P6.1 | `extras/http/` (`AutoJs6HttpBridge`, `HttpCommand`) | 单测 `HttpCommandTest`, `HttpBridgeTest`; E3 P6 `HttpBridgeRealDeviceE3Test` 16 / 16 (第 15, 16 轮) |
+| F11 | 查看在线文档, 新建文件, 标题栏按钮, 右键菜单, 快捷键 (F6 系列与 Ctrl+Alt+6 和弦) | 相同的动作; 默认只有和弦键, F6 系列在可切换的键位方案里 (D7) | P6.2, P6.3, P6.6 | `extras/ExtrasActions`, `extras/XWinShortcutTakeover`, `plugin.xml` 的动作组与键位方案 | 单测 `ExtrasActionsTest`, `ShortcutsTest`, `PluginLoadingTest`; E4 第 7 节 (菜单, 工具栏, 键位方案) |
+| F12 | 界面语言 en / zh-cn 与语言设置, 22 个配置项, README 十语言 | 相同 (附录 D) | P2.2, P6.7, P8.4 | `settings/` (`AutoJs6Settings`, `AutoJs6SettingsConfigurable`), `AutoJs6Bundle.properties` 与 `_zh_CN`, `.readme/` | 单测 `SettingsTest`, `SettingsAppendixTest`, `BundleConventionsTest`, `I18nConventionsTest`; `generate_markdown.py --check`; E4 第 9 节 (英文与中文界面) |
+| F13 | (扩展 1.3.0) 伴生包: 检查, 部署到设备 (多设备, 演练, 选项, 加密设置的口令), 制作; `.aj6pack` 的右键菜单; 输出面板 "AutoJs6 Companion Pack" | 相同的三个动作与选项, 经子进程运行命令行 `autojs6-companion` (T45, 扩展是进程内用库); 输出在 `AutoJs6 Log` 的 "伴生包" 标签; 部署需要 AutoJs6 6.8.1+ (Q33) | P9.1 - P9.7 (包 `companion`, 配置 `autojs6-companion.xml`; P9.5 / P9.6 目前是命令行 1.1.0 的退化路径) | `companion/` (`CompanionCli`, `CompanionService`, `CompanionActions`, `CompanionDialogs`, `CompanionOptions`, `CompanionOutput`, `CompanionReports`, `CompanionPackFileType`), `autojs6-companion.xml` | 单测 `CompanionCoreTest`, `CompanionServiceTest`, `CompanionActionsTest`, `CompanionRealCliTest`; E3 P9.6 `CompanionDeviceE3Test` 43 / 43 (模拟器, 6.8.1 debug 6642, `docs/evidence/companion-e3-2026-11-20.md`); P8.2 伴生包一轮 (6.8.1 与 6.8.0 的升级提示); E4 第 8 节. P9.5 / P9.6 为命令行 1.1.0 的退化路径, 终稿等 1.2.0 (插件列表与按设备进度) |
+| - | (扩展没有) 声明文件靠项目模板的 npm 脚本 | 声明文件自动挂载 (D9, D17) | P6.4 | `extras/dts/` | 单测 `DeclarationsJsTest`, `DeclarationsPackageTest`, `DeclarationsStoreTest`, `DeclarationsWithoutJavaScriptTest`, `ProjectDeclarationsTest`; E4 第 7 节 (补全) |
+| - | (扩展没有) | project.json 补全与校验 (D9) | P6.5 | `extras/schema/ProjectConfigSchema`, `autojs6-json.xml` | 单测 `ProjectConfigSchemaTest`; E4 第 7 节 |
+| - | Windows 内置 adb 回退 | 不内置, 按需下载 (D11) | P2.4 | 协议 `adb/` (`Adb`, `PlatformTools`, `AdbForwardHooks`); `connection/AutoJs6AdbService`, `ui/AdbDownloadDialog` | 单测 `AdbTest`, `DeviceServiceTest`; E3 P2 下载 3 / 3; E4 第 3 节 (下载对话框, Q61 = A) |
+| - | 对 AutoJs6 6.7.0 的 v1 兼容 | 不移植 (T7) | - | 不实现; 握手只认协议 v2 (协议 `connection/`) | 单测 `HandshakeTest` (`devicesBelowTheReleasedHostAreRejected`: 低于已公开宿主的设备被拒) |
+| - | `breakpoints` 贡献点与调试 | 属 3-Probe 的 P9 (插件 1.1.0) | - | 不在 1.0.0; 接入说明 `docs/debug-integration.md` (P8.6) | 不适用 (由 3-Probe P9 验证) |
 
 ## 附录 B 握手身份字段 (已定稿: 以 AutoJs6-VSCode-Extension/protocol.md 3.2 为准)
 
