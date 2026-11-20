@@ -355,8 +355,8 @@ class ProjectRealDeviceE3Test : RunTestCase() {
         assertTrue("E3 failures:\n" + failed.joinToString("\n"), failed.isEmpty())
     }
 
-    /** The device: adb as the plugin runs it, the helper script of `RealDeviceE3Test`, files. */
-    private class E3Device(val serial: String, private val adb: Adb) {
+    /** The device: adb as the plugin runs it, the helper script of `RealDeviceE3Test`, files (also [ResyncExtraFilesE3Test]). */
+    internal class E3Device(val serial: String, private val adb: Adb) {
         private val helperSource = E3Device::class.java.getResource("/e3/aj6-jb-e3-helper.js")!!.readText()
 
         fun adb(vararg args: String): String = adb.exec("-s", serial, *args, timeoutMillis = 60_000).stdout

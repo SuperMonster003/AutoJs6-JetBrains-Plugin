@@ -51,11 +51,17 @@ object ProjectPull {
      * Lists the device project recursively, keyed by relative POSIX path. Entries rejected by [filter] (applied to the
      * corresponding local path, like on the local side) are skipped; rejected directories are not descended.
      */
-    fun listRemoteFiles(requests: DeviceRequests, remoteDir: String, localDir: Path, filter: ProjectFileFilter): CompletableFuture<Map<String, RemoteFileInfo>> {
+    fun listRemoteFiles(
+        requests: DeviceRequests,
+        remoteDir: String,
+        localDir: Path,
+        filter: ProjectFileFilter,
+        hash: Boolean = true,
+    ): CompletableFuture<Map<String, RemoteFileInfo>> {
         // Answers complete on the runtime's workers: a subdirectory's listing may be stored while its parent's
         // callback is still running, so the map must be thread-safe.
         val result = ConcurrentSkipListMap<String, RemoteFileInfo>()
-        return visit(requests, remoteDir, remoteDir, localDir, filter, result).thenApply { result.toSortedMap() }
+        return visit(requests, remoteDir, remoteDir, localDir, filter, hash, result).thenApply { result.toSortedMap() }
     }
 
     private fun visit(
@@ -64,8 +70,9 @@ object ProjectPull {
         dir: String,
         localDir: Path,
         filter: ProjectFileFilter,
+        hash: Boolean,
         result: MutableMap<String, RemoteFileInfo>,
-    ): CompletableFuture<Void?> = requests.list(dir, hash = true).thenCompose { listing ->
+    ): CompletableFuture<Void?> = requests.list(dir, hash = hash).thenCompose { listing ->
         val directories = ArrayList<String>()
         for (entry in listing.entries) {
             val relative = RemotePaths.relativize(remoteDir, entry.path)
@@ -80,7 +87,7 @@ object ProjectPull {
         }
         // Subdirectories one after another, after this directory's files.
         directories.fold(CompletableFuture.completedFuture<Void?>(null)) { chain, path ->
-            chain.thenCompose { visit(requests, remoteDir, path, localDir, filter, result) }
+            chain.thenCompose { visit(requests, remoteDir, path, localDir, filter, hash, result) }
         }
     }
 
@@ -125,6 +132,19 @@ object ProjectPull {
                 computeChanges(remote, local) { requests.readFile(it) }.thenApply { (changes, missing) ->
                     PullPlan(remoteDir, changes, missing, remote.size)
                 }
+            }
+        }
+
+    /**
+     * The files of the device copy that the local project does not have (Q81 = B: "Resync" deletes the ones the user
+     * checks), as [ChangeKind.ADDED], sorted by path. Names are compared exactly (the device is case-sensitive); ignored
+     * files are left out on both sides; no md5 is needed. Fails with [RemoteProjectMissingException] without the folder.
+     */
+    fun deviceOnlyFiles(requests: DeviceRequests, localDir: Path, filter: ProjectFileFilter, deviceName: String): CompletableFuture<List<RemoteChange>> =
+        locateRemoteProject(requests, localDir, deviceName).thenCompose { remoteDir ->
+            listRemoteFiles(requests, remoteDir, localDir, filter, hash = false).thenApply { remote ->
+                val local = listLocalFiles(localDir, filter)
+                remote.filterKeys { it !in local }.map { (relative, info) -> RemoteChange(relative, ChangeKind.ADDED, info.path, info.size, info.mtime) }
             }
         }
 

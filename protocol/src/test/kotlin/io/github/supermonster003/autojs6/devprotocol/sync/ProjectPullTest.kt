@@ -158,6 +158,29 @@ class ProjectPullTest {
     }
 
     @Test
+    fun deviceOnlyFilesListsWhatTheLocalProjectLacksWithoutHashes() {
+        attach()
+        val config = """{"name": "demo", "ignore": ["node_modules"]}"""
+        val dir = local("project.json" to config, "main.js" to "aaa", "lib/util.js" to "old", "local-only.js" to "x")
+        remote(
+            "project.json" to config, "main.js" to "changed", "lib/util.js" to "old", "lib/added.js" to "added",
+            "logs/run.log" to "l", "Main.js" to "case", "node_modules/m.js" to "m",
+        )
+        val extra = ProjectPull.deviceOnlyFiles(requests, dir, ProjectIgnore.of(dir), "Fake Device").await()
+        // Exact names: the device is case-sensitive, so Main.js is a file of its own; modified files are not listed.
+        assertEquals(listOf("Main.js", "lib/added.js", "logs/run.log"), extra.map { it.relativePath })
+        assertTrue(extra.all { it.kind == ChangeKind.ADDED })
+        assertEquals("$WORKING_DIR/demo/logs/run.log", extra.last().remotePath)
+        assertEquals(1L, extra.last().size)
+        val listed = fake.peers[0].requestParams(RequestMethod.FS_LIST)
+        assertTrue(listed.none { it.has("hash") }, "listed without hash")
+        assertFalse(listed.any { it["path"].asString.contains("node_modules") }, "ignored directories are not descended")
+
+        val other = local(name = "other")
+        assertTrue(ProjectPull.deviceOnlyFiles(requests, other, ProjectIgnore.of(other), "Fake Device").failure() is RemoteProjectMissingException)
+    }
+
+    @Test
     fun pullPlanWithoutMd5ComparesSameSizeFilesByContent() {
         attach()
         // An older device: fs.list answers without md5.
