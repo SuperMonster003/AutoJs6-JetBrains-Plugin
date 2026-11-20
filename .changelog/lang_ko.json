@@ -15,6 +15,10 @@
           "text": "IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다"
         },
         {
+          "category": "hint",
+          "text": "컴패니언 팩 작업에는 컴퓨터에 Node.js 22와 명령줄 `autojs6-companion` 1.1.0 이상도 필요하며 (`npm install -g autojs6-companion`), 배포하려면 기기에 AutoJs6 6.8.1 이상이 필요합니다"
+        },
+        {
           "category": "feature",
           "text": "AutoJs6 JetBrains 플러그인, JetBrains IDE에서 AutoJs6 기기에 연결하고 스크립트 실행과 중지, 로그 보기, 파일 저장, 프로젝트 동기화를 할 수 있습니다"
         },
@@ -24,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "AutoJs6 프로젝트: AutoJs6 템플릿으로 프로젝트 만들기 (IDE의 새 프로젝트 대화 상자에서도 가능), 프로젝트 실행과 다시 실행, 기기에 프로젝트 증분 저장 (변경된 파일만 전송하고, 로컬에서 삭제한 파일은 기기에서도 삭제), 전체 재동기화, 차이 미리 보기와 함께 기기에서 변경 사항 가져오기, 선택적인 저장 시 자동 동기화"
+          "text": "AutoJs6 프로젝트: AutoJs6 템플릿으로 프로젝트 만들기 (IDE의 새 프로젝트 대화 상자에서도 가능), 프로젝트 실행과 다시 실행, 기기에 프로젝트 증분 저장 (변경된 파일만 전송하고, 로컬에서 삭제한 파일은 기기에서도 삭제), 전체 재동기화 (기기에만 있는 파일을 골라 삭제 가능), 차이 미리 보기와 함께 기기에서 변경 사항 가져오기, 선택적인 저장 시 자동 동기화"
         },
         {
           "category": "feature",
@@ -41,6 +45,10 @@
         {
           "category": "feature",
           "text": "`project.json` 필드의 자동 완성, 설명, 검증"
+        },
+        {
+          "category": "feature",
+          "text": "컴패니언 팩 (`.aj6pack`): IDE에서 컴패니언 팩 검사, ADB로 한 대 또는 여러 대의 기기에 배포 (모의 실행 가능; 암호화된 설정의 비밀번호는 그 배포에만 쓰이고 저장하지 않음), 플러그인, 설정, 권한, 파일로 컴패니언 팩 만들기; 작업은 `Tools` > `AutoJs6` > `Companion Pack`과 `.aj6pack` 파일의 컨텍스트 메뉴에 있으며, 결과는 `AutoJs6 Log`의 `Companion Pack` 탭에 기록됨"
         },
         {
           "category": "feature",

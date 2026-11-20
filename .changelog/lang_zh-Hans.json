@@ -15,6 +15,10 @@
           "text": "适用于基于 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 设备上需要 AutoJs6 6.8.0 或更高版本"
         },
         {
+          "category": "hint",
+          "text": "伴生包命令另需电脑上的 Node.js 22 与命令行 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到设备需要设备上的 AutoJs6 6.8.1 或更高版本"
+        },
+        {
           "category": "feature",
           "text": "AutoJs6 JetBrains 插件, 用于在 JetBrains IDE 中连接 AutoJs6 设备, 运行与停止脚本, 查看日志, 保存文件与同步项目"
         },
@@ -24,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "AutoJs6 项目: 用 AutoJs6 模板新建项目 (也可在 IDE 的新建项目对话框中创建), 运行与重新运行项目, 增量保存项目到设备 (只发送改动的文件, 本地删除的文件在设备上也删除), 重新完整同步, 从设备拉取变更并预览差异, 以及可选的保存时自动同步"
+          "text": "AutoJs6 项目: 用 AutoJs6 模板新建项目 (也可在 IDE 的新建项目对话框中创建), 运行与重新运行项目, 增量保存项目到设备 (只发送改动的文件, 本地删除的文件在设备上也删除), 重新完整同步 (可勾选删除设备上有而本地没有的文件), 从设备拉取变更并预览差异, 以及可选的保存时自动同步"
         },
         {
           "category": "feature",
@@ -41,6 +45,10 @@
         {
           "category": "feature",
           "text": "`project.json` 的字段补全, 说明与校验"
+        },
+        {
+          "category": "feature",
+          "text": "伴生包 (`.aj6pack`): 在 IDE 中检查伴生包, 经 ADB 部署到一台或多台设备 (可先演练; 加密设置的口令只用于本次部署, 不保存), 或从插件, 设置, 权限与文件制作伴生包; 动作在 `Tools` > `AutoJs6` > `Companion Pack` 与 `.aj6pack` 文件的右键菜单中, 结果写进 `AutoJs6 Log` 的 `Companion Pack` 标签"
         },
         {
           "category": "feature",

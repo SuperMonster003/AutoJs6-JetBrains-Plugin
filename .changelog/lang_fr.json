@@ -15,6 +15,10 @@
           "text": "Fonctionne avec les IDE basés sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.); les appareils doivent disposer d'AutoJs6 6.8.0 ou ultérieur"
         },
         {
+          "category": "hint",
+          "text": "Les actions des packs compagnons nécessitent aussi Node.js 22 et la ligne de commande `autojs6-companion` 1.1.0 ou ultérieure sur l'ordinateur (`npm install -g autojs6-companion`); le déploiement nécessite AutoJs6 6.8.1 ou ultérieur sur les appareils"
+        },
+        {
           "category": "feature",
           "text": "Plugin AutoJs6 pour JetBrains, pour connecter des appareils AutoJs6, exécuter et arrêter des scripts, consulter les journaux, enregistrer des fichiers et synchroniser des projets dans les IDE JetBrains"
         },
@@ -24,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Projets AutoJs6: créer des projets à partir du modèle AutoJs6 (aussi depuis la boîte de dialogue de nouveau projet de l'IDE), exécuter et réexécuter les projets, les enregistrer sur l'appareil de façon incrémentale (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil), resynchroniser complètement, récupérer les modifications de l'appareil avec aperçu des différences, et synchroniser à l'enregistrement si on le souhaite"
+          "text": "Projets AutoJs6: créer des projets à partir du modèle AutoJs6 (aussi depuis la boîte de dialogue de nouveau projet de l'IDE), exécuter et réexécuter les projets, les enregistrer sur l'appareil de façon incrémentale (seuls les fichiers modifiés sont envoyés, et les fichiers supprimés en local sont aussi supprimés sur l'appareil), resynchroniser complètement (avec suppression au choix des fichiers présents uniquement sur l'appareil), récupérer les modifications de l'appareil avec aperçu des différences, et synchroniser à l'enregistrement si on le souhaite"
         },
         {
           "category": "feature",
@@ -41,6 +45,10 @@
         {
           "category": "feature",
           "text": "Complétion, descriptions et validation des champs de `project.json`"
+        },
+        {
+          "category": "feature",
+          "text": "Packs compagnons (`.aj6pack`): vérifier les packs compagnons dans l'IDE, les déployer par ADB sur un ou plusieurs appareils (avec une simulation si on le souhaite; le mot de passe des paramètres scellés ne sert qu'à ce déploiement et n'est jamais enregistré), ou en créer un à partir de plugins, de paramètres, d'autorisations et de fichiers; les actions se trouvent dans `Tools` > `AutoJs6` > `Companion Pack` et dans le menu contextuel des fichiers `.aj6pack`, et les résultats vont dans l'onglet `Companion Pack` de `AutoJs6 Log`"
         },
         {
           "category": "feature",

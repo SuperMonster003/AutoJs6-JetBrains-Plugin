@@ -1,0 +1,33 @@
+<!--
+  Companion pack commands (P9, Q33): the file type .aj6pack (P9.2) and the actions Inspect (P9.3), Deploy to Devices
+  (P9.4) and Make (P9.5), which run the command line autojs6-companion (T45). Its output goes to the tab
+  "Companion Pack" of AutoJs6 Log (T162).
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+-->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="AutoJs6 Companion Pack" implementationClass="io.github.supermonster003.autojs6.jetbrains.companion.CompanionPackFileType"
+                  fieldName="INSTANCE" extensions="aj6pack"/>
+    </extensions>
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.Companion.Inspect" class="io.github.supermonster003.autojs6.jetbrains.companion.CompanionInspectAction"/>
+        <action id="AutoJs6.Companion.Deploy" class="io.github.supermonster003.autojs6.jetbrains.companion.CompanionDeployAction"/>
+        <action id="AutoJs6.Companion.Make" class="io.github.supermonster003.autojs6.jetbrains.companion.CompanionMakeAction"/>
+
+        <!-- Context menus of a .aj6pack (project view, editor tab): Inspect, Deploy to Devices. -->
+        <group id="AutoJs6.CompanionPopup" class="io.github.supermonster003.autojs6.jetbrains.companion.CompanionPopupGroup"
+               popup="true" icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.CompanionPack">
+            <reference ref="AutoJs6.Companion.Inspect"/>
+            <reference ref="AutoJs6.Companion.Deploy"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </group>
+        <!-- Tools > AutoJs6 > Companion Pack: the three actions; Inspect and Deploy choose the pack first. -->
+        <group id="AutoJs6.CompanionTools" popup="true" icon="io.github.supermonster003.autojs6.jetbrains.AutoJs6Icons.CompanionPack">
+            <reference ref="AutoJs6.Companion.Inspect"/>
+            <reference ref="AutoJs6.Companion.Deploy"/>
+            <reference ref="AutoJs6.Companion.Make"/>
+            <add-to-group group-id="AutoJs6.ToolsMenu" anchor="before" relative-to-action="AutoJs6.ExtrasActions"/>
+        </group>
+    </actions>
+</idea-plugin>

@@ -63,8 +63,14 @@ class AutoJs6Settings : SimplePersistentStateComponent<AutoJs6Settings.SettingsS
         /** Added by this plugin: lowest log level shown by default (D9 (d), P3.5): verbose, debug, info, warn, error. */
         var logLevel by string(LOG_LEVELS.first())
 
-        /** Added by this plugin: `autojs6-companion` executable, or blank to use PATH (P9.1). */
+        /**
+         * Added by this plugin: the command line `autojs6-companion` (P9.1, T45): its executable (the `.cmd` of npm on
+         * Windows), its package directory (`dist/cli.js` runs with Node.js) or that script; blank to look it up in PATH.
+         */
         var companionPath by string("")
+
+        /** Added by this plugin: Node.js for a package directory or script in [companionPath]; blank for `node` in PATH (T161). */
+        var companionNodePath by string("")
 
         /** Added by this plugin: the "AutoJs6 devices" node of the Project view (D14, P5.7). */
         var showDevicesInProjectView by property(true)
@@ -149,7 +155,7 @@ class AutoJs6Settings : SimplePersistentStateComponent<AutoJs6Settings.SettingsS
         )
 
         /** Settings the extension does not have (appendix D rows with "(无)"). */
-        val PLUGIN_ONLY_KEYS: List<String> = listOf("listenOnStartup", "autoSyncOnSave", "mountDeclarations", "logLevel", "companionPath", "showDevicesInProjectView")
+        val PLUGIN_ONLY_KEYS: List<String> = listOf("listenOnStartup", "autoSyncOnSave", "mountDeclarations", "logLevel", "companionPath", "companionNodePath", "showDevicesInProjectView")
 
         fun normalizeLanguage(value: String?): String = when (value?.trim()?.lowercase()?.replace('_', '-')) {
             LANGUAGE_EN, "en-us" -> LANGUAGE_EN

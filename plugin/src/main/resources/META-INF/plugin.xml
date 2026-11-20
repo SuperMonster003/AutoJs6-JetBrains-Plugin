@@ -45,4 +45,5 @@ The local HTTP command bridge accepts requests from this computer only by defaul
     <xi:include href="/META-INF/autojs6-project.xml" xpointer="xpointer(/idea-plugin/*)"/>
     <xi:include href="/META-INF/autojs6-remotefs.xml" xpointer="xpointer(/idea-plugin/*)"/>
     <xi:include href="/META-INF/autojs6-extras.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-companion.xml" xpointer="xpointer(/idea-plugin/*)"/>
 </idea-plugin>

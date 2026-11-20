@@ -26,6 +26,10 @@ import io.github.supermonster003.autojs6.devprotocol.adb.AdbLocator
 import io.github.supermonster003.autojs6.devprotocol.adb.AdbNotFoundException
 import io.github.supermonster003.autojs6.devprotocol.adb.AdbSource
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
+import io.github.supermonster003.autojs6.jetbrains.companion.CompanionLocator
+import io.github.supermonster003.autojs6.jetbrains.companion.CompanionMessages
+import io.github.supermonster003.autojs6.jetbrains.companion.CompanionRunner
+import io.github.supermonster003.autojs6.jetbrains.companion.CompanionUnavailable
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6AdbService
 import io.github.supermonster003.autojs6.jetbrains.connection.ui.AdbDownloadDialog
 import io.github.supermonster003.autojs6.jetbrains.connection.ui.TextListRenderer
@@ -45,6 +49,9 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
     private val adbStatus = JBLabel().apply { foreground = UIUtil.getContextHelpForeground() }
     private var downloadLink: ActionLink? = null
     private var deleteLink: ActionLink? = null
+    private val companionPath = TextFieldWithBrowseButton()
+    private val companionNode = TextFieldWithBrowseButton()
+    private val companionStatus = JBLabel().apply { foreground = UIUtil.getContextHelpForeground() }
 
     override fun createPanel() = panel {
         row(AutoJs6Bundle.message("settings.language")) {
@@ -66,6 +73,7 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
             row { checkBox(AutoJs6Bundle.message("settings.save.keep.relative")).bindSelected(state::keepRelativePath) }
             row { checkBox(AutoJs6Bundle.message("settings.save.auto.sync")).bindSelected(state::autoSyncOnSave).comment(AutoJs6Bundle.message("settings.save.auto.sync.comment")) }
         }
+        companionGroup()
         collapsibleGroup(AutoJs6Bundle.message("settings.group.advanced")) {
             row { checkBox(AutoJs6Bundle.message("settings.http.enabled")).bindSelected(state::httpEnabled) }
             indent {
@@ -76,9 +84,48 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
             }
             row { checkBox(AutoJs6Bundle.message("settings.declarations.mount")).bindSelected(state::mountDeclarations) }
             row { checkBox(AutoJs6Bundle.message("settings.project.view.devices")).bindSelected(state::showDevicesInProjectView) }
-            row(AutoJs6Bundle.message("settings.companion.path")) {
-                textField().align(AlignX.FILL).bindText({ state.companionPath.orEmpty() }, { state.companionPath = it.trim() })
-            }.rowComment(AutoJs6Bundle.message("settings.companion.path.comment"))
+        }
+    }
+
+    /** "Companion pack command line" (P9.1, T45, T161): where `autojs6-companion` is, and "Detect" with its version. */
+    private fun Panel.companionGroup() = group(AutoJs6Bundle.message("settings.group.companion")) {
+        companionPath.addActionListener {
+            val descriptor = FileChooserDescriptorFactory.createSingleFileOrFolderDescriptor().withTitle(AutoJs6Bundle.message("settings.companion.choose"))
+            val current = companionPath.text.trim().takeIf { it.isNotEmpty() }?.let { LocalFileSystem.getInstance().findFileByIoFile(File(it)) }
+            FileChooser.chooseFile(descriptor, null, companionPath, current) { file -> companionPath.text = file.path; detectCompanion() }
+        }
+        companionNode.addActionListener {
+            val descriptor = FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor().withTitle(AutoJs6Bundle.message("settings.companion.node.choose"))
+            val current = companionNode.text.trim().takeIf { it.isNotEmpty() }?.let { LocalFileSystem.getInstance().findFileByIoFile(File(it)) }
+            FileChooser.chooseFile(descriptor, null, companionNode, current) { file -> companionNode.text = file.path; detectCompanion() }
+        }
+        companionPath.textField.columns = 36
+        row(AutoJs6Bundle.message("settings.companion.path")) {
+            cell(companionPath).align(AlignX.FILL).resizableColumn()
+                .bind({ it.text }, { field, value -> field.text = value }, MutableProperty({ state.companionPath.orEmpty() }, { state.companionPath = it.trim() }))
+        }.rowComment(AutoJs6Bundle.message("settings.companion.path.comment"))
+        row(AutoJs6Bundle.message("settings.companion.node")) {
+            cell(companionNode).align(AlignX.FILL).resizableColumn()
+                .bind({ it.text }, { field, value -> field.text = value }, MutableProperty({ state.companionNodePath.orEmpty() }, { state.companionNodePath = it.trim() }))
+        }.rowComment(AutoJs6Bundle.message("settings.companion.node.comment"))
+        row { cell(companionStatus) }
+        row { link(AutoJs6Bundle.message("settings.companion.detect")) { detectCompanion() } }
+    }
+
+    /** Probes the command line with the fields (not yet applied): where it is and its version. */
+    private fun detectCompanion() {
+        val path = companionPath.text.trim()
+        val node = companionNode.text.trim()
+        companionStatus.text = AutoJs6Bundle.message("settings.companion.detecting")
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val text = try {
+                val launcher = CompanionLocator.locate(path, node)
+                val version = CompanionRunner.version(launcher)
+                AutoJs6Bundle.message("settings.companion.status.found", launcher.display, version.toString())
+            } catch (e: CompanionUnavailable) {
+                CompanionMessages.problem(e)
+            }
+            ApplicationManager.getApplication().invokeLater({ companionStatus.text = text }, ModalityState.any())
         }
     }
 
@@ -165,6 +212,7 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
     override fun reset() {
         super.reset()
         detectAdb()
+        companionStatus.text = ""
     }
 
     override fun apply() {

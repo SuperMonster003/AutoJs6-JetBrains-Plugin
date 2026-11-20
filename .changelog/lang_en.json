@@ -15,6 +15,10 @@
           "text": "Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later"
         },
         {
+          "category": "hint",
+          "text": "The companion pack actions also need Node.js 22 and the command line `autojs6-companion` 1.1.0 or later on the computer (`npm install -g autojs6-companion`); deploying needs AutoJs6 6.8.1 or later on the devices"
+        },
+        {
           "category": "feature",
           "text": "AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs"
         },
@@ -24,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save"
+          "text": "AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full (optionally deleting files that exist only on the device), pull changes from the device with diff previews, and optionally sync on save"
         },
         {
           "category": "feature",
@@ -41,6 +45,10 @@
         {
           "category": "feature",
           "text": "Completion, descriptions and validation for the fields of `project.json`"
+        },
+        {
+          "category": "feature",
+          "text": "Companion packs (`.aj6pack`): inspect companion packs in the IDE, deploy them over ADB to one or more devices (with a dry run if you like; the password of sealed settings is used only for that deploy and never saved), or make one from plugins, settings, permissions and files; the actions are in `Tools` > `AutoJs6` > `Companion Pack` and in the context menu of `.aj6pack` files, and the results go to the `Companion Pack` tab of `AutoJs6 Log`"
         },
         {
           "category": "feature",

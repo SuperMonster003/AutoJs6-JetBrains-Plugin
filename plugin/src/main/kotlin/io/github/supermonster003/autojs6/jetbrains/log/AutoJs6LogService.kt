@@ -27,6 +27,7 @@ import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6DeviceServi
 import io.github.supermonster003.autojs6.jetbrains.connection.actions.ConnectDeviceAction
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
 import java.util.concurrent.ConcurrentHashMap
+import javax.swing.JComponent
 
 /**
  * Device logs of a project (P3.4, D6): one [DeviceLogChannel] per device that connected while the project was open,
@@ -34,7 +35,8 @@ import java.util.concurrent.ConcurrentHashMap
  * when the setting "Show the log of a device when it connects" is on, in the focused project only), and are marked or
  * removed when it disconnects (setting "Remove the log tab ..."). Logs of every connection reach every open project.
  *
- * Public entry for other features: [showDeviceLog] (run actions P3.1 - P3.3, device files P5.3, project sync P4).
+ * Public entry for other features: [showDeviceLog] (run actions P3.1 - P3.3, device files P5.3, project sync P4), and
+ * [showTab] for a tab of another feature that is not a device (P9.2: the companion pack output).
  */
 @Service(Service.Level.PROJECT)
 class AutoJs6LogService(private val project: Project) : Disposable {
@@ -44,6 +46,9 @@ class AutoJs6LogService(private val project: Project) : Disposable {
     /** EDT only: tab of each device id. */
     private val contents = HashMap<String, Content>()
     private var placeholder: Content? = null
+
+    /** EDT only: tabs of other features by key ([showTab]); their components belong to those features. */
+    private val extraContents = HashMap<String, Content>()
 
     @Volatile
     private var devices: AutoJs6DeviceService? = null
@@ -94,6 +99,28 @@ class AutoJs6LogService(private val project: Project) : Disposable {
     fun showDeviceLog(connection: DeviceConnection, focus: Boolean = false): Boolean {
         if (connection.isAttached) channelFor(connection)
         return showDeviceLog(connection.deviceId, focus)
+    }
+
+    /**
+     * Shows the tab [key] of another feature (P9.2: "Companion Pack"), adding it with [component] when it is not there,
+     * selects it and shows the tool window. The component is not disposed with the tab: closing the tab only removes it,
+     * and the next call adds the same component again. Callable from any thread.
+     */
+    fun showTab(key: String, title: String, component: () -> JComponent, focus: Boolean = false) {
+        onEdt {
+            val toolWindow = toolWindow() ?: return@onEdt
+            val manager = toolWindow.contentManager
+            val content = extraContents[key]?.takeIf { manager.getIndexOfContent(it) >= 0 } ?: ContentFactory.getInstance().createContent(component(), title, false).also {
+                it.isCloseable = true
+                it.putUserData(EXTRA_KEY, key)
+                extraContents[key] = it
+                manager.addContent(it)
+                updatePlaceholder(toolWindow)
+            }
+            content.displayName = title
+            manager.setSelectedContent(content, focus)
+            if (focus) toolWindow.activate(null, true) else toolWindow.show()
+        }
     }
 
     /* Events. */
@@ -216,6 +243,11 @@ class AutoJs6LogService(private val project: Project) : Disposable {
     }
 
     private fun onContentRemoved(content: Content) {
+        content.getUserData(EXTRA_KEY)?.let { key ->
+            if (extraContents[key] === content) extraContents.remove(key)
+            toolWindow()?.let { updatePlaceholder(it) }
+            return
+        }
         val deviceId = content.getUserData(DEVICE_ID) ?: return
         if (contents[deviceId] === content) contents.remove(deviceId)
         // Closing the tab of a disconnected device drops its log; a connected device keeps logging for showDeviceLog.
@@ -226,7 +258,7 @@ class AutoJs6LogService(private val project: Project) : Disposable {
     private fun updatePlaceholder(toolWindow: ToolWindow) {
         val manager = toolWindow.contentManager
         val current = placeholder
-        if (contents.isNotEmpty()) {
+        if (contents.isNotEmpty() || extraContents.isNotEmpty()) {
             if (current != null) {
                 placeholder = null
                 manager.removeContent(current, true)
@@ -262,6 +294,7 @@ class AutoJs6LogService(private val project: Project) : Disposable {
     companion object {
         const val TOOL_WINDOW_ID: String = "AutoJs6 Log"
         private val DEVICE_ID = Key.create<String>("AutoJs6.Log.DeviceId")
+        private val EXTRA_KEY = Key.create<String>("AutoJs6.Log.ExtraTab")
 
         fun getInstance(project: Project): AutoJs6LogService = project.getService(AutoJs6LogService::class.java)
     }

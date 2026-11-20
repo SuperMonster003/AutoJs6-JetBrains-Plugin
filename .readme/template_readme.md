@@ -47,6 +47,7 @@
 - {{ feature_project }}
 - {{ feature_files }}
 - {{ feature_extras }}
+- {{ feature_companion }}
 - {{ feature_language }}
 
 ******
@@ -65,6 +66,19 @@
 8. {{ usage_more_actions }}
 
 ******
+
+### {{ h2_companion }}
+
+******
+
+{{ companion_intro }}
+
+- {{ companion_requirements }}
+- {{ companion_entries }}
+- {{ companion_inspect }}
+- {{ companion_deploy }}
+- {{ companion_make }}
+- {{ companion_progress }}
 
 ### {{ h2_actions }}
 
@@ -108,6 +122,7 @@
 - {{ diff_shortcuts }}
 - {{ diff_adb }}
 - {{ diff_host_display }}
+- {{ diff_companion }}
 
 ******
 

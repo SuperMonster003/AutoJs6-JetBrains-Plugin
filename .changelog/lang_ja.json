@@ -15,6 +15,10 @@
           "text": "IntelliJ Platform 2024.2 以降をベースとする IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio など) で動作します. デバイスには AutoJs6 6.8.0 以降が必要です"
         },
         {
+          "category": "hint",
+          "text": "コンパニオンパックの操作には, コンピューターに Node.js 22 とコマンドライン `autojs6-companion` 1.1.0 以降も必要です (`npm install -g autojs6-companion`). デプロイ先のデバイスには AutoJs6 6.8.1 以降が必要です"
+        },
+        {
           "category": "feature",
           "text": "AutoJs6 JetBrains プラグイン. JetBrains IDE で AutoJs6 デバイスに接続し, スクリプトの実行と停止, ログの表示, ファイルの保存, プロジェクトの同期を行います"
         },
@@ -24,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "AutoJs6 プロジェクト: AutoJs6 テンプレートからプロジェクトを作成 (IDE の新規プロジェクトダイアログからも作成可), プロジェクトの実行と再実行, デバイスへのプロジェクトの差分保存 (変更したファイルだけを送信し, ローカルで削除したファイルはデバイスでも削除), 完全再同期, 差分プレビュー付きのデバイスからの変更取得, 保存時の自動同期 (任意)"
+          "text": "AutoJs6 プロジェクト: AutoJs6 テンプレートからプロジェクトを作成 (IDE の新規プロジェクトダイアログからも作成可), プロジェクトの実行と再実行, デバイスへのプロジェクトの差分保存 (変更したファイルだけを送信し, ローカルで削除したファイルはデバイスでも削除), 完全再同期 (デバイスにだけあるファイルを選んで削除可), 差分プレビュー付きのデバイスからの変更取得, 保存時の自動同期 (任意)"
         },
         {
           "category": "feature",
@@ -41,6 +45,10 @@
         {
           "category": "feature",
           "text": "`project.json` のフィールドの補完, 説明, 検証"
+        },
+        {
+          "category": "feature",
+          "text": "コンパニオンパック (`.aj6pack`): IDE でのコンパニオンパックの検査, ADB による 1 台または複数のデバイスへのデプロイ (ドライランも可. 暗号化された設定のパスワードはそのデプロイだけに使われ, 保存されません), プラグイン, 設定, 権限, ファイルからのコンパニオンパックの作成. 操作は `Tools` > `AutoJs6` > `Companion Pack` と `.aj6pack` ファイルのコンテキストメニューにあり, 結果は `AutoJs6 Log` の `Companion Pack` タブに書き込まれます"
         },
         {
           "category": "feature",

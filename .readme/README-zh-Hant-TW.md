@@ -56,6 +56,7 @@
 - 用 AutoJs6 範本新建專案, 增量儲存專案, 重新完整同步, 從裝置拉取變更並預覽差異, 可選的儲存時自動同步
 - 瀏覽, 開啟, 編輯, 上傳 (也可拖放), 下載, 重新命名與刪除裝置檔案
 - 與 VSCode 擴充功能相容的本地 HTTP 命令橋, 把 AutoJs6 宣告檔案掛為 JavaScript 程式庫, `project.json` 的自動完成與驗證
+- 伴生包 (`.aj6pack`): 檢查伴生包, 經 ADB 部署到一臺或多臺裝置, 或製作伴生包 (需要另外安裝命令列 `autojs6-companion`, 裝置上需要 AutoJs6 6.8.1 或更高版本)
 - 介面支援英文與簡體中文, 跟隨 IDE 語言, 也可在設定中指定
 
 ******
@@ -67,13 +68,26 @@
 1. 點選主工具列的目標裝置下拉選單 (沒有裝置時顯示 `Connect device...`), `AutoJs6` 工具視窗中的 `Connect Device...`, 或 `Tools` > `AutoJs6`, 然後選擇連線方式. 已連線的裝置顯示在 `AutoJs6` 工具視窗的裝置清單中, 狀態列顯示 `AutoJs6: N`
 2. 開啟指令碼, 在編輯器或專案檢視的右鍵選單 `AutoJs6`, 主工具列或 `Tools` > `AutoJs6` 中執行, 停止或儲存到裝置 (編輯器中未儲存的修改也會傳送); 也可以用 AutoJs6 執行設定 (`Shift+F10`) 或下列動作執行, 執行時 Run 工具視窗顯示每臺裝置的狀態. 目標裝置在主工具列的下拉選單中選擇
 3. 日誌顯示在底部的 `AutoJs6 Log` 工具視窗, 每臺裝置一個分頁 (在裝置清單中按兩下裝置也可開啟), 可依層級篩選, 點選 `檔案:行號` 開啟本機檔案
-4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新增專案對話方塊, 從 AutoJs6 範本建立專案. 編輯器或專案檢視的右鍵選單 `AutoJs6` 與 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只傳送變更的檔案, 本機已刪除的檔案在裝置上也刪除) 與 `Resync AutoJs6 Project` (傳送全部檔案). `Pull Project Changes from Device...` 列出裝置上新增與修改的檔案, 可先檢視差異再選擇拉取. 在設定中開啟儲存時自動同步後, 儲存檔案時會自動儲存到目標裝置
+4. 用 `Tools` > `AutoJs6` > `New AutoJs6 Project...` 或 IDE 的新增專案對話方塊, 從 AutoJs6 範本建立專案. 編輯器或專案檢視的右鍵選單 `AutoJs6` 與 `Tools` > `AutoJs6` 中有 `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (只傳送變更的檔案, 本機已刪除的檔案在裝置上也刪除) 與 `Resync AutoJs6 Project` (傳送全部檔案; 裝置上有而本機沒有的檔案會先列出, 勾選的在同步後刪除, 未勾選的保留). `Pull Project Changes from Device...` 列出裝置上新增與修改的檔案, 可先檢視差異再選擇拉取. 在設定中開啟儲存時自動同步後, 儲存檔案時會自動儲存到目標裝置
 5. 本地 HTTP 命令橋與 VSCode 擴充功能相容: 外部工具 (例如其他編輯器的外掛或指令碼) 請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<檔案路徑>` 即可觸發命令, 例如 `cmd=run` 執行指定的指令碼, `cmd=stopAll` 停止所有指令碼, 支援擴充功能的全部 16 個命令. 可在設定中關閉命令橋, 或變更監聽位址與連接埠; 連接埠已被佔用時 (例如 VSCode 擴充功能也在執行) 會顯示通知
 6. 在含 AutoJs6 `project.json` 的專案中, 外掛自動把 AutoJs6 宣告檔案 (npm 套件 `@sm003/autojs6-dts`) 掛為 JavaScript 程式庫, 不安裝 npm 套件也有 `auto`, `images` 等 API 的自動完成 (需要 JavaScript 支援, 例如 IntelliJ IDEA Ultimate 與 WebStorm). 專案中已有 `node_modules/@sm003/autojs6-dts` 時使用專案自帶的副本. 在 `Settings` > `Tools` > `AutoJs6` > `Declarations` 中可設定該專案是否掛載, 檢視目前使用的副本與版本, 檢查並下載更新 (確認後才下載); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` 可快速切換
 7. 編輯 AutoJs6 專案的 `project.json` 時有欄位自動完成, 欄位說明 (隨介面語言) 與型別驗證
 8. `Tools` > `AutoJs6` 中還有 `Select Device...` (列出已連線的裝置與可用的操作), `New AutoJs6 Script File` (新建 JavaScript 草稿檔案, 也在 `File` > `New` 中) 與 `View Online Documentation`. 指令碼編輯器右上角的浮動工具列提供與 VSCode 擴充功能標題列相同的 8 個按鈕 (連線, 執行, 停止, 停止所有, 儲存, 執行專案, 儲存專案, 新建專案)
 
 ******
+
+### 伴生包
+
+******
+
+伴生包 (`.aj6pack`) 把一組官方外掛, 設定, 權限設定與檔案放在一起, 一步部署到新安裝的 AutoJs6; 可以在 AutoJs6 中匯出, 也可以在 IDE 中製作. 檢查, 部署與製作由外掛呼叫命令列 `autojs6-companion` 完成.
+
+- 準備: 在電腦上安裝 Node.js 22 或更高版本, 然後執行 `npm install -g autojs6-companion` (需要 1.1.0 或更高版本). 外掛預設在 PATH 中尋找命令列, 也可以在設定的 `Companion Pack Command Line` 一組中指定它的路徑 (執行檔, 套件目錄或 `dist/cli.js`, 後兩者可再指定 Node.js), `Detect` 顯示找到的位置與版本. 部署的目標裝置上需要 AutoJs6 6.8.1 或更高版本
+- 入口: `Tools` > `AutoJs6` > `Companion Pack` 中有 `Inspect`, `Deploy to Devices` 與 `Make`, 前兩個會先讓你選擇 `.aj6pack` 檔案; 在專案檢視或編輯器分頁上右鍵 `.aj6pack` 檔案, 子選單 `Companion Pack` 中的 `Inspect` 與 `Deploy to Devices` 直接作用於該檔案. 輸出寫入 `AutoJs6 Log` 工具視窗的 `Companion Pack` 分頁; 同一時間只執行一個伴生包工作
+- 檢查: 核對包的結構, 雜湊值與安裝包簽章, 並與官方外掛索引比對 (標出有新版本或已改名的外掛); 索引無法存取時會提示, 仍顯示不含索引比對的結果. 詳細結果寫入輸出分頁, 通知會說明是否通過與問題數
+- 部署: 先檢查伴生包, 未通過時不部署; 勾選 ADB 裝置 (可多臺) 後點選 `Deploy`, 或點選 `Dry Run` 演練 (只列出計畫, 不變更裝置). `Options` 中可選擇部署哪些部分, 外掛版本 (包內的版本, 官方索引的最新版本或離線), 設定類別, 外掛設定, 裝置上內容不同的同名檔案如何處理, 以及 AutoJs6 安裝包. 包中含加密設定時會詢問密碼, 留空則略過加密的部分; 密碼只用於本次部署, 經環境變數交給命令列, 不儲存, 不顯示, 也不寫入日誌. 結果依裝置列出, 裝置上的 AutoJs6 低於 6.8.1 時該裝置失敗並提示升級
+- 製作: 輸入外掛 (官方索引中的名稱或套件名稱, 可加 `@versionCode`, 用逗號或空格分隔, 可以留空; 從清單中挑選需要 `autojs6-companion` 1.2.0), 選擇只列出外掛 (裝置部署時從官方索引下載) 或內嵌安裝包及其 ABI (預設 arm64-v8a), 再加入設定 (手機上匯出的設定封存檔或伴生包), 權限, 資料夾, AutoJs6 安裝包與名稱, 最後選擇儲存位置 (取代既有檔案前會先確認). 製作完成後自動檢查一次
+- 進度: 命令列的進度行原樣寫入輸出分頁, 進度列不顯示百分比 (依裝置顯示的進度需要 `autojs6-companion` 1.2.0). 取消只是不再等待: 命令列會執行到結束 (裝置上的部署會繼續完成), 結果仍會寫入輸出分頁
 
 ### 動作與快速鍵
 
@@ -104,7 +118,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 ******
 
 - 全部設定位於 `Settings` > `Tools` > `AutoJs6`
-- 介面語言, 連接埠 (監聽 `6347`, 裝置 `7347`, HTTP 命令橋 `10347`), adb 路徑與 platform-tools 下載, 區域網探索, 連線與心跳逾時, 自動重連, 日誌顯示, 儲存時自動同步, 宣告檔案
+- 介面語言, 連接埠 (監聽 `6347`, 裝置 `7347`, HTTP 命令橋 `10347`), adb 路徑與 platform-tools 下載, 區域網探索, 連線與心跳逾時, 自動重連, 日誌顯示, 儲存時自動同步, 宣告檔案, 伴生包命令列 (路徑與 Node.js)
 
 ******
 
@@ -117,6 +131,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 - F6 系列快速鍵只在外掛可選的 VSCode 鍵盤配置中提供
 - 不內建 adb: 外掛使用已安裝的 adb, 或在你確認後下載 Google 的 platform-tools
 - AutoJs6 6.8.0 仍把本外掛顯示為 VSCode 用戶端, 更新的 AutoJs6 版本會顯示 IDE 名稱
+- 伴生包命令需要另外安裝命令列 `autojs6-companion` (VSCode 擴充功能把程式庫打包進了擴充功能), 輸出寫入 `AutoJs6 Log` 的 `Companion Pack` 分頁, 而不是單獨的輸出面板
 
 ******
 
@@ -124,7 +139,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 
 ******
 
-外掛不收集遙測資料. 只在裝置連線, 區域網探索 (mDNS) 與你確認的下載 (adb, 宣告檔案更新) 時存取網路. 本地 HTTP 命令橋預設只接受本機的請求 (`127.0.0.1`).
+外掛不收集遙測資料. 只在裝置連線, 區域網探索 (mDNS) 與你確認的下載 (adb, 宣告檔案更新) 時存取網路. 伴生包的命令列 `autojs6-companion` 會在你執行檢查, 部署與製作時存取官方外掛索引並下載外掛. 本地 HTTP 命令橋預設只接受本機的請求 (`127.0.0.1`).
 
 ## 更新日誌
 
@@ -133,13 +148,15 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 ###### 2026/11/18
 
 * `提示` 適用於基於 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上需要 AutoJs6 6.8.0 或更高版本
+* `提示` 伴生包命令另需電腦上的 Node.js 22 與命令列 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到裝置需要裝置上的 AutoJs6 6.8.1 或更高版本
 * `新增` AutoJs6 JetBrains 外掛, 用於在 JetBrains IDE 中連線 AutoJs6 裝置, 執行與停止指令碼, 檢視日誌, 儲存檔案與同步專案
 * `新增` 瀏覽與管理裝置檔案: 在 `AutoJs6` 工具視窗與專案檢視中瀏覽裝置目錄, 開啟並編輯裝置檔案 (儲存後傳回裝置), 新增, 重新命名, 刪除, 上傳 (可拖放) 與下載檔案和資料夾
-* `新增` AutoJs6 專案: 用 AutoJs6 範本建立專案 (也可在 IDE 的新增專案對話方塊中建立), 執行與重新執行專案, 增量儲存專案到裝置 (只傳送變更的檔案, 本機刪除的檔案在裝置上也刪除), 重新完整同步, 從裝置拉取變更並預覽差異, 以及可選的儲存時自動同步
+* `新增` AutoJs6 專案: 用 AutoJs6 範本建立專案 (也可在 IDE 的新增專案對話方塊中建立), 執行與重新執行專案, 增量儲存專案到裝置 (只傳送變更的檔案, 本機刪除的檔案在裝置上也刪除), 重新完整同步 (可勾選刪除裝置上有而本機沒有的檔案), 從裝置拉取變更並預覽差異, 以及可選的儲存時自動同步
 * `新增` 與 VSCode 擴充功能相容的本地 HTTP 命令橋: 外部工具請求 `http://127.0.0.1:10347/exec?cmd=<命令>&path=<路徑>` 即可執行, 停止或儲存指令碼與專案, 支援擴充功能的全部 16 個命令, 可在設定中關閉或變更位址與連接埠
 * `新增` 快速鍵: 預設是以 `Ctrl+Alt+6` (macOS 為 `Ctrl+Cmd+6`) 開頭的兩段式快速鍵 (在 Linux 上佔用內建動作 `Show Coverage Data` 的快速鍵), 另附可選的 VSCode 鍵盤配置, 其中的 F6 系列與 VSCode 擴充功能一致
 * `新增` AutoJs6 宣告檔案: 在 AutoJs6 專案中自動掛為 JavaScript 程式庫, 不安裝 npm 套件也有 AutoJs6 API 的自動完成; 可按專案開啟或關閉, 可在設定中檢查並下載更新
 * `新增` `project.json` 的欄位自動完成, 說明與驗證
+* `新增` 伴生包 (`.aj6pack`): 在 IDE 中檢查伴生包, 經 ADB 部署到一臺或多臺裝置 (可先演練; 加密設定的密碼只用於本次部署, 不儲存), 或從外掛, 設定, 權限與檔案製作伴生包; 動作在 `Tools` > `AutoJs6` > `Companion Pack` 與 `.aj6pack` 檔案的右鍵選單中, 結果寫入 `AutoJs6 Log` 的 `Companion Pack` 分頁
 * `新增` 檢視線上文件, 新建 AutoJs6 指令碼檔案與選擇裝置等動作, 以及指令碼編輯器右上角的浮動工具列
 
 [完整更新日誌](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-zh-Hant-TW.md)

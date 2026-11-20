@@ -56,6 +56,7 @@
 - New projects from the AutoJs6 template, incremental project saving, full resync, pulling changes from the device with diff previews, and optional sync on save
 - Browse, open, edit, upload (also by drag and drop), download, rename and delete device files
 - A local HTTP command bridge compatible with the VSCode extension, AutoJs6 declaration files attached as a JavaScript library, and completion and validation for `project.json`
+- Companion packs (`.aj6pack`): inspect a companion pack, deploy it over ADB to one or more devices, or make one (needs the separately installed command line `autojs6-companion`; devices need AutoJs6 6.8.1 or later)
 - Interface in English and Simplified Chinese, following the IDE language or set in the settings
 
 ******
@@ -67,13 +68,26 @@
 1. Click the target device selector on the main toolbar (it shows `Connect device...` while no device is connected), `Connect Device...` in the `AutoJs6` tool window, or `Tools` > `AutoJs6`, then pick a connection method. Connected devices appear in the device list of the `AutoJs6` tool window, and the status bar shows `AutoJs6: N`
 2. Open a script and run it, stop it or save it to the device from the `AutoJs6` context menu of the editor or the Project view, the main toolbar or `Tools` > `AutoJs6` (unsaved changes in the editor are sent too); you can also run it with an AutoJs6 run configuration (`Shift+F10`) or with the actions below, and the Run tool window then shows the status on each device. Choose the target device in the selector of the main toolbar
 3. Logs appear in the `AutoJs6 Log` tool window at the bottom, one tab per device (double-clicking a device in the device list also opens it), can be filtered by level, and `file:line` links open the local file
-4. Create a project from the AutoJs6 template with `Tools` > `AutoJs6` > `New AutoJs6 Project...` or the New Project dialog of the IDE. The `AutoJs6` context menu of the editor or the Project view and `Tools` > `AutoJs6` offer `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (only changed files are sent, and files deleted locally are deleted on the device too) and `Resync AutoJs6 Project` (all files are sent). `Pull Project Changes from Device...` lists the files added or modified on the device; you can view the differences first and then choose what to pull. With sync on save turned on in the settings, saving a file also saves it to the target devices
+4. Create a project from the AutoJs6 template with `Tools` > `AutoJs6` > `New AutoJs6 Project...` or the New Project dialog of the IDE. The `AutoJs6` context menu of the editor or the Project view and `Tools` > `AutoJs6` offer `Run AutoJs6 Project`, `Rerun AutoJs6 Project`, `Save AutoJs6 Project to Device` (only changed files are sent, and files deleted locally are deleted on the device too) and `Resync AutoJs6 Project` (all files are sent; files that exist only on the device are listed first, and the checked ones are deleted after the sync while the unchecked ones are kept). `Pull Project Changes from Device...` lists the files added or modified on the device; you can view the differences first and then choose what to pull. With sync on save turned on in the settings, saving a file also saves it to the target devices
 5. The local HTTP command bridge is compatible with the VSCode extension: external tools (such as plugins of other editors or scripts) request `http://127.0.0.1:10347/exec?cmd=<command>&path=<file path>` to trigger a command, for example `cmd=run` runs the given script and `cmd=stopAll` stops all scripts; all 16 commands of the extension are supported. The bridge can be turned off, and its bind address and port changed, in the settings; a notification appears when the port is already in use (for example by the VSCode extension)
 6. In projects with an AutoJs6 `project.json`, the plugin attaches the AutoJs6 declaration files (the npm package `@sm003/autojs6-dts`) as a JavaScript library, so the APIs such as `auto` and `images` are completed without installing npm packages (needs JavaScript support, as in IntelliJ IDEA Ultimate and WebStorm). A project that has `node_modules/@sm003/autojs6-dts` uses its own copy. In `Settings` > `Tools` > `AutoJs6` > `Declarations` you can choose whether the project uses them, see which copy and version is used, and check for updates (downloaded only after you confirm); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` switches quickly
 7. Editing the `project.json` of an AutoJs6 project offers completion of the fields, their descriptions (in the interface language) and type checks
 8. `Tools` > `AutoJs6` also has `Select Device...` (lists the connected devices and what can be done with them), `New AutoJs6 Script File` (creates a JavaScript scratch file, also in `File` > `New`) and `View Online Documentation`. The floating toolbar at the top right of script editors has the same 8 buttons as the title bar of the VSCode extension (connect, run, stop, stop all, save, run project, save project, new project)
 
 ******
+
+### Companion packs
+
+******
+
+A companion pack (`.aj6pack`) puts official plugins, settings, a permission set and files together, to deploy them in one step to a freshly installed AutoJs6; export one in AutoJs6 or make one in the IDE. The plugin runs the command line `autojs6-companion` to inspect, deploy and make packs.
+
+- Setup: install Node.js 22 or later on the computer, then run `npm install -g autojs6-companion` (version 1.1.0 or later is needed). The plugin looks up the command line in PATH, or you set its path in the `Companion Pack Command Line` group of the settings (the executable, its package directory or `dist/cli.js`; for the latter two you can also set Node.js); `Detect` shows where it was found and its version. Devices to deploy to need AutoJs6 6.8.1 or later
+- Where: `Tools` > `AutoJs6` > `Companion Pack` has `Inspect`, `Deploy to Devices` and `Make`; the first two ask you to choose a `.aj6pack` file. Right-click a `.aj6pack` file in the Project view or on its editor tab, and `Inspect` and `Deploy to Devices` in the `Companion Pack` submenu act on that file. The output goes to the `Companion Pack` tab of the `AutoJs6 Log` tool window; one companion pack task runs at a time
+- Inspect: checks the structure of the pack, its checksums and the package signatures, and compares the plugins with the official plugin index (newer versions and renamed plugins are marked); when the index cannot be reached, you are told so and still see the result without the comparison. The details go to the output tab, and a notification says whether the pack passed and how many problems it has
+- Deploy: the pack is inspected first and not deployed if it fails; check the ADB devices (several at once if you like), then click `Deploy`, or `Dry Run` to only list the plan without changing the devices. `Options` let you choose the parts to deploy, the plugin versions (those in the pack, the latest of the official index, or offline), the setting categories, the plugin settings, what to do with files that exist on the device with other content, and an AutoJs6 package. For a pack with sealed settings you are asked for the password, and leaving it empty skips the sealed part; the password is used only for this deploy, passed to the command line in an environment variable, and never saved, shown or logged. The results are listed per device; a device with AutoJs6 older than 6.8.1 fails with a hint to upgrade
+- Make: type the plugins (names or package names of the official index, each optionally with `@versionCode`, separated by commas or spaces; may be left blank; picking from a list needs `autojs6-companion` 1.2.0), choose to list the plugins only (devices download them from the official index when deploying) or to embed their packages and for which ABIs (arm64-v8a by default), add settings (a settings archive exported on a phone, or a companion pack), permissions, a files folder, an AutoJs6 package and a name, then choose where to save the pack (you are asked before an existing file is replaced). The new pack is inspected right after
+- Progress: the progress lines of the command line are written to the output tab as they are, and the progress bar shows no percentage (progress per device needs `autojs6-companion` 1.2.0). Cancelling only stops waiting: the command line runs to its end (a deploy on a device continues to its end), and its result is still written to the output tab
 
 ### Actions and shortcuts
 
@@ -104,7 +118,7 @@ To use the VSCode keymap, choose `AutoJs6 (VSCode)` in `Settings` > `Keymap` (`A
 ******
 
 - All settings are in `Settings` > `Tools` > `AutoJs6`
-- Interface language, ports (listening `6347`, device `7347`, HTTP command bridge `10347`), adb path and platform-tools download, LAN discovery, connection and heartbeat timeouts, automatic reconnection, log display, sync on save and declaration files
+- Interface language, ports (listening `6347`, device `7347`, HTTP command bridge `10347`), adb path and platform-tools download, LAN discovery, connection and heartbeat timeouts, automatic reconnection, log display, sync on save, declaration files and the companion pack command line (path and Node.js)
 
 ******
 
@@ -117,6 +131,7 @@ To use the VSCode keymap, choose `AutoJs6 (VSCode)` in `Settings` > `Keymap` (`A
 - The F6 shortcuts are only available in the plugin's optional VSCode keymap
 - adb is not bundled: the plugin uses an installed adb, or downloads Google platform-tools after you confirm
 - AutoJs6 6.8.0 still shows the plugin as a VSCode client; newer AutoJs6 versions show the IDE name
+- The companion pack actions need the separately installed command line `autojs6-companion` (the VSCode extension bundles the library), and their output goes to the `Companion Pack` tab of `AutoJs6 Log` instead of an output panel of its own
 
 ******
 
@@ -124,7 +139,7 @@ To use the VSCode keymap, choose `AutoJs6 (VSCode)` in `Settings` > `Keymap` (`A
 
 ******
 
-The plugin collects no telemetry. It only accesses the network for device connections, LAN discovery (mDNS) and downloads you confirm (adb, declaration file updates). The local HTTP command bridge only accepts requests from this computer (`127.0.0.1`) by default.
+The plugin collects no telemetry. It only accesses the network for device connections, LAN discovery (mDNS) and downloads you confirm (adb, declaration file updates). The companion pack command line `autojs6-companion` accesses the official plugin index and downloads plugins when you inspect, deploy or make a pack. The local HTTP command bridge only accepts requests from this computer (`127.0.0.1`) by default.
 
 ## Changelog
 
@@ -133,13 +148,15 @@ The plugin collects no telemetry. It only accesses the network for device connec
 ###### 2026/11/18
 
 * `Hint` Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later
+* `Hint` The companion pack actions also need Node.js 22 and the command line `autojs6-companion` 1.1.0 or later on the computer (`npm install -g autojs6-companion`); deploying needs AutoJs6 6.8.1 or later on the devices
 * `Feature` AutoJs6 JetBrains plugin, for connecting AutoJs6 devices, running and stopping scripts, viewing logs, saving files and syncing projects in JetBrains IDEs
 * `Feature` Device files: browse device folders in the `AutoJs6` tool window and in the Project view, open and edit device files (uploaded back to the device when saved), and create, rename, delete, upload (also by drag and drop) and download files and folders
-* `Feature` AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full, pull changes from the device with diff previews, and optionally sync on save
+* `Feature` AutoJs6 projects: create projects from the AutoJs6 template (also from the New Project dialog of the IDE), run and rerun projects, save projects to devices incrementally (only changed files are sent, and files deleted locally are deleted on the device too), resync in full (optionally deleting files that exist only on the device), pull changes from the device with diff previews, and optionally sync on save
 * `Feature` A local HTTP command bridge compatible with the VSCode extension: external tools run, stop or save scripts and projects by requesting `http://127.0.0.1:10347/exec?cmd=<command>&path=<path>`, all 16 commands of the extension are supported, and the bridge can be turned off or moved to another address and port in the settings
 * `Feature` Shortcuts: the defaults are two-stroke shortcuts starting with `Ctrl+Alt+6` (`Ctrl+Cmd+6` on macOS; on Linux they take over the built-in shortcut of `Show Coverage Data`), plus an optional VSCode keymap whose F6 shortcuts match the VSCode extension
 * `Feature` AutoJs6 declaration files: attached as a JavaScript library in AutoJs6 projects, so the AutoJs6 APIs are completed without installing npm packages; can be turned on or off per project, and updates can be checked for and downloaded in the settings
 * `Feature` Completion, descriptions and validation for the fields of `project.json`
+* `Feature` Companion packs (`.aj6pack`): inspect companion packs in the IDE, deploy them over ADB to one or more devices (with a dry run if you like; the password of sealed settings is used only for that deploy and never saved), or make one from plugins, settings, permissions and files; the actions are in `Tools` > `AutoJs6` > `Companion Pack` and in the context menu of `.aj6pack` files, and the results go to the `Companion Pack` tab of `AutoJs6 Log`
 * `Feature` Actions to view the online documentation, create AutoJs6 script files and select devices, and a floating toolbar at the top right of script editors
 
 [Full changelog](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-en.md)

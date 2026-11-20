@@ -32,5 +32,9 @@ object AutoJs6Icons {
     @JvmField
     val DeviceDisconnected: Icon = load("/icons/deviceDisconnected.svg")
 
+    /** Companion pack `.aj6pack` (P9.2): file type and the "Companion Pack" submenus, 16 x 16. */
+    @JvmField
+    val CompanionPack: Icon = load("/icons/companionPack.svg")
+
     private fun load(path: String): Icon = IconLoader.getIcon(path, AutoJs6Icons::class.java)
 }
