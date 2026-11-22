@@ -143,11 +143,21 @@ class DeployDialog(
 
     private var dryRun = false
 
-    /** "Dry Run": validates like "Deploy" and closes with [dryRun] set. */
+    /**
+     * "Dry Run": validates like "Deploy" and closes with [dryRun] set. Not through `okAction.actionPerformed`: the click
+     * on this button already marks the dialog's action as running, so the OK action returned at once and "Dry Run" did
+     * nothing (E4 8.6, T203).
+     */
     private val dryRunAction = object : AbstractAction(message("companion.deploy.dry.run")) {
         override fun actionPerformed(e: ActionEvent) {
+            val problems = doValidateAll()
+            if (problems.isNotEmpty()) {
+                updateErrorInfo(problems)
+                startTrackingValidation()
+                if (problems.any { !it.okEnabled }) return
+            }
             dryRun = true
-            okAction.actionPerformed(e)
+            doOKAction()
             if (!isDisposed && exitCode != OK_EXIT_CODE) dryRun = false
         }
     }
@@ -335,16 +345,19 @@ class MakeDialog(private val project: Project) : DialogWrapper(project) {
 
     override fun createCenterPanel(): JComponent = panel {
         row(message("companion.make.plugins")) { cell(plugins).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.plugins.comment"))
-        row { cell(manifestOnly) }
-        row(message("companion.make.abis")) { abis.values.forEach { cell(it) } }
-        row(message("companion.make.settings.file")) { cell(settingsFile).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.settings.comment"))
-        row(message("companion.make.permissions")) { cell(permissionMode) }
-        row { cell(JBScrollPane(permissionList).apply { preferredSize = JBUI.size(420, 110) }).align(AlignX.FILL).resizableColumn() }
-        row(message("companion.make.permissions.file.label")) { cell(permissionFile).align(AlignX.FILL).resizableColumn() }
-        row(message("companion.make.files.dir")) { cell(filesDir).align(AlignX.FILL).resizableColumn() }
-        row(message("companion.make.files.policy")) { cell(filePolicy) }
-        row(message("companion.make.host.apk")) { cell(hostApk).align(AlignX.FILL).resizableColumn() }
-        row(message("companion.make.name.label")) { cell(name).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.name.comment", CompanionOptions.MAX_NAME_BYTES))
+        // The rest folded under "Options", as in the deploy dialog (P9.5: no long flat dialogs; E4 8.7, T200).
+        collapsibleGroup(message("companion.deploy.options"), indent = false) {
+            row { cell(manifestOnly) }
+            row(message("companion.make.abis")) { abis.values.forEach { cell(it) } }
+            row(message("companion.make.settings.file")) { cell(settingsFile).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.settings.comment"))
+            row(message("companion.make.permissions")) { cell(permissionMode) }
+            row { cell(JBScrollPane(permissionList).apply { preferredSize = JBUI.size(420, 110) }).align(AlignX.FILL).resizableColumn() }
+            row(message("companion.make.permissions.file.label")) { cell(permissionFile).align(AlignX.FILL).resizableColumn() }
+            row(message("companion.make.files.dir")) { cell(filesDir).align(AlignX.FILL).resizableColumn() }
+            row(message("companion.make.files.policy")) { cell(filePolicy) }
+            row(message("companion.make.host.apk")) { cell(hostApk).align(AlignX.FILL).resizableColumn() }
+            row(message("companion.make.name.label")) { cell(name).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.name.comment", CompanionOptions.MAX_NAME_BYTES))
+        }
     }
 
     override fun getPreferredFocusedComponent(): JComponent = plugins

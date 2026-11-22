@@ -6,6 +6,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.KeepPopupOnPerform
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ex.ComboBoxAction
 import com.intellij.openapi.project.DumbAware
@@ -36,7 +37,8 @@ class TargetDeviceComboAction : ComboBoxAction(), DumbAware {
         val selected = AutoJs6TargetDeviceService.getInstance(project).selectedConnection(connections)
         presentation.isEnabledAndVisible = true
         presentation.icon = AutoJs6Icons.Device
-        presentation.text = label(connections, selected)
+        // Device names are not mnemonics ("sdk_gphone64" lost its first underscore, E4 3.8, T194).
+        presentation.setText(label(connections, selected), false)
         presentation.description = AutoJs6Bundle.message("connection.target.description")
     }
 
@@ -56,6 +58,13 @@ class TargetDeviceComboAction : ComboBoxAction(), DumbAware {
 
     private class SelectTarget(private val target: AutoJs6TargetDeviceService, private val connection: DeviceConnection?, text: String) :
         DumbAwareToggleAction(text, null, if (connection == null) AllIcons.Actions.GroupByModule else AutoJs6Icons.Device) {
+
+        init {
+            // One choice: the popup closes like a combo box (toggles keep popups open by default since 2024.1, E4 3.8, T193).
+            templatePresentation.keepPopupOnPerform = KeepPopupOnPerform.Never
+            // The device name as it is: an underscore is not a mnemonic (E4 3.8, T194).
+            templatePresentation.setText(text, false)
+        }
 
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 

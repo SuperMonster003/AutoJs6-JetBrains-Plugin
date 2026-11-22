@@ -321,3 +321,92 @@ sourceSets {
         resources.srcDir(downloadDeclarations.flatMap { it.outputDir })
     }
 }
+
+// E4 UI automation (T189, jb-e4-guide): drives real IDE windows with the IDE Starter and Driver frameworks. It installs the
+// built distribution (buildPlugin's zip) into IDEs unpacked outside the repository, so it is not part of `check` or `build`:
+//   BUILD_GATE_LOCAL=1 build_gate.sh ./gradlew :plugin:uiTest -Pe4.ide=<IDE home> [--tests ...]
+// Needs a desktop session (it opens IDE windows). See docs/e4-automation.md.
+val uiTestSourceSet: SourceSet = sourceSets.create("uiTest")
+val starterVersion = providers.gradleProperty("e4.starterVersion").getOrElse("263.7307.200")
+
+// The probe (src/uiProbe): a test-only helper plugin installed next to the AutoJs6 plugin. It reads and operates the
+// IDE's Swing components from inside the IDE, so the tests need no mouse or keyboard robot. Compiled like the main code
+// (against 2024.2, apiVersion 1.9) because it runs in every IDE of the smoke list.
+val uiProbeSourceSet: SourceSet = sourceSets.create("uiProbe") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+}
+val uiProbeJar = tasks.register<Jar>("uiProbeJar") {
+    archiveBaseName = "autojs6-e4-probe"
+    destinationDirectory = layout.buildDirectory.dir("e4/probe-jar")
+    // The IntelliJ Platform Gradle Plugin puts the patched descriptor of the AutoJs6 plugin into every processResources
+    // output: take the probe's own descriptor from the sources instead.
+    from(uiProbeSourceSet.output) { exclude("META-INF/plugin.xml") }
+    from(layout.projectDirectory.file("src/uiProbe/resources/META-INF/plugin.xml")) { into("META-INF") }
+}
+val uiProbePlugin = tasks.register<Sync>("uiProbePlugin") {
+    from(uiProbeJar) { into("autojs6-e4-probe/lib") }
+    into(layout.buildDirectory.dir("e4/probe"))
+}
+
+dependencies {
+    // Declared as plain Maven dependencies (with their POM dependencies, such as the IntelliJ fork of kotlinx.coroutines):
+    // testFramework(TestFrameworkType.Starter) adds the jars without them.
+    for (module in listOf(
+        "com.jetbrains.intellij.tools:ide-starter-squashed",
+        "com.jetbrains.intellij.tools:ide-starter-junit5",
+        "com.jetbrains.intellij.tools:ide-starter-driver",
+        "com.jetbrains.intellij.driver:driver-client",
+        "com.jetbrains.intellij.driver:driver-sdk",
+        "com.jetbrains.intellij.driver:driver-model",
+    )) {
+        uiTestSourceSet.implementationConfigurationName("$module:$starterVersion")
+    }
+    uiTestSourceSet.implementationConfigurationName(kotlin("stdlib"))
+    uiTestSourceSet.implementationConfigurationName(platform(libs.junit.bom))
+    uiTestSourceSet.implementationConfigurationName(libs.junit.jupiter)
+    uiTestSourceSet.implementationConfigurationName(libs.gson)
+    uiTestSourceSet.implementationConfigurationName("org.kodein.di:kodein-di-jvm:7.26.1")
+    uiTestSourceSet.runtimeOnlyConfigurationName(libs.junit.platform.launcher)
+}
+
+// The Starter brings JUnit 6 with the vintage engine, which refuses the JUnit 4 that other dependencies bring; the UI tests are
+// JUnit Jupiter only.
+configurations.named(uiTestSourceSet.runtimeClasspathConfigurationName) {
+    exclude(group = "org.junit.vintage")
+}
+
+kotlin.target.compilations.named("uiTest") {
+    compileTaskProvider.configure {
+        compilerOptions {
+            // Test code only: runs in the test JVM, not in the IDE, so the 2024.2 stdlib limit (T2, T41) does not apply.
+            apiVersion = KotlinVersion.KOTLIN_2_3
+            languageVersion = KotlinVersion.KOTLIN_2_3
+        }
+    }
+}
+
+val uiTest = tasks.register<Test>("uiTest") {
+    group = "verification"
+    description = "E4 UI automation in real IDE windows (Starter + Driver), with the built plugin zip installed from disk."
+    testClassesDirs = uiTestSourceSet.output.classesDirs
+    classpath = uiTestSourceSet.runtimeClasspath
+    useJUnitPlatform()
+    // Starter and Driver 263 are Java 25 class files: the test JVM is a JBR 25 (-Pe4.java, default the JBR of the unpacked
+    // IntelliJ IDEA 2026.3 below e4.root); the IDEs under test run with their own JBR.
+    val e4Root = providers.gradleProperty("e4.root").getOrElse("E:/.cache/jb-e4-guide")
+    executable = providers.gradleProperty("e4.java").getOrElse("$e4Root/ides/IU-263.7307.200/jbr/bin/java.exe")
+    val zip = tasks.named<Zip>("buildPlugin").flatMap { it.archiveFile }
+    inputs.file(zip)
+    systemProperty("e4.pluginZip", zip.get().asFile.absolutePath)
+    val probeDir = uiProbePlugin.map { it.destinationDir.resolve("autojs6-e4-probe") }
+    inputs.files(uiProbePlugin)
+    systemProperty("e4.probeDir", probeDir.get().absolutePath)
+    systemProperty("e4.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
+    // Starter's Allure listener writes its results next to the build otherwise (plugin/allure-results).
+    systemProperty("allure.results.directory", "$e4Root/allure-results")
+    providers.gradlePropertiesPrefixedBy("e4.").get().forEach { (key, value) -> systemProperty(key, value) }
+    outputs.upToDateWhen { false }
+    // Every test starts and closes its own IDE; nothing runs in parallel.
+    maxParallelForks = 1
+    testLogging { events("passed", "skipped", "failed"); showStandardStreams = true }
+}

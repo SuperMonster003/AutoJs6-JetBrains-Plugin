@@ -52,6 +52,13 @@ object RemoteFsTasks {
                 if (finished) done(result as T)
             }
 
+            // A cancelled indicator gets onCancel instead of onSuccess, also when [work] stopped and returned its partial
+            // result (a transfer's "cancelled, N files kept" outcome): report that result as well (E4 6.17, T201).
+            @Suppress("UNCHECKED_CAST")
+            override fun onCancel() {
+                if (finished) done(result as T)
+            }
+
             override fun onThrowable(error: Throwable) = failed(error)
         })
     }

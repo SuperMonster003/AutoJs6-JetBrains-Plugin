@@ -1,10 +1,12 @@
 package io.github.supermonster003.autojs6.jetbrains.connection
 
 import com.intellij.openapi.Disposable
+import com.intellij.ide.ActivityTracker
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.diagnostic.ControlFlowException
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.messages.Topic
@@ -28,6 +30,7 @@ import io.github.supermonster003.autojs6.devprotocol.message.DeviceHello
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Plugin
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -153,7 +156,13 @@ class AutoJs6DeviceService : Disposable {
     }
 
     fun fireChanged() {
-        ApplicationManager.getApplication().messageBus.syncPublisher(TOPIC).devicesChanged()
+        // Connections still close while the IDE exits (dispose below); the application's message bus is gone by then (T189).
+        val app = ApplicationManager.getApplication() ?: return
+        if (app.isDisposed) return
+        app.messageBus.syncPublisher(TOPIC).devicesChanged()
+        // Toolbars (the target selector, the run buttons) update on activity only: a device that connects, drops or is
+        // disconnected from a menu would show there only after the next mouse move (E4 3.8, T191).
+        ActivityTracker.getInstance().inc()
     }
 
     override fun dispose() {
@@ -222,7 +231,12 @@ class AutoJs6DeviceService : Disposable {
     private object IdeProtocolLogger : ProtocolLogger {
         private val log = Logger.getInstance("#io.github.supermonster003.autojs6.devprotocol")
         override fun debug(message: String) = log.debug(message)
-        override fun warn(message: String, error: Throwable?) = if (error != null) log.warn(message, error) else log.warn(message)
+        override fun warn(message: String, error: Throwable?) = when {
+            error == null -> log.warn(message)
+            // Cancellation and disposal while the IDE exits are not errors, and the platform refuses to log them (T189).
+            error is ControlFlowException || error is CancellationException -> log.debug("$message: $error")
+            else -> log.warn(message, error)
+        }
     }
 
     companion object {

@@ -325,6 +325,11 @@ class CompanionService(private val project: Project) {
             try {
                 session.finish(flow(session))
             } catch (e: Throwable) {
+                // Cancelled (Cancel in the progress, the project closing): end the session and let the platform see it (E4 8.0, T197).
+                if (e is java.util.concurrent.CancellationException || e is com.intellij.openapi.diagnostic.ControlFlowException) {
+                    session.finish(Result(Status.CANCELLED))
+                    throw e
+                }
                 session.finish(Result(Status.FAILED))
                 if (e is Error) throw e
                 LOG.warn("companion pack task failed", e)

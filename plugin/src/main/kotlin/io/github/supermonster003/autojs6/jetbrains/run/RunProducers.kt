@@ -4,6 +4,7 @@ import com.intellij.execution.actions.ConfigurationContext
 import com.intellij.execution.actions.ConfigurationFromContext
 import com.intellij.execution.actions.LazyRunConfigurationProducer
 import com.intellij.execution.configurations.ConfigurationFactory
+import com.intellij.execution.lineMarker.ExecutorAction
 import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.project.Project
@@ -12,6 +13,7 @@ import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiUtilCore
+import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 
 /**
@@ -115,11 +117,15 @@ class AutoJs6RunLineMarkerContributor : RunLineMarkerContributor() {
         val file = psiFile.virtualFile ?: return null
         val first = psiFile.viewProvider.contents.indexOfFirst { !it.isWhitespace() }
         if (first < 0 || element.textRange.startOffset != first) return null
-        val applies = if (file.name == AutoJs6Projects.CONFIG) {
+        val config = file.name == AutoJs6Projects.CONFIG
+        val applies = if (config) {
             AutoJs6Projects.isProjectConfig(file)
         } else {
             AutoJs6RunContext.appliesTo(psiFile.project, file)
         }
-        return if (applies) withExecutorActions(AllIcons.RunConfigurations.TestState.Run) else null
+        if (!applies) return null
+        // withExecutorActions() would show the platform's "Run Test" tooltip (E4, T190).
+        val tooltip = AutoJs6Bundle.message(if (config) "action.AutoJs6.RunProject.text" else "action.AutoJs6.RunScript.text")
+        return Info(AllIcons.RunConfigurations.TestState.Run, ExecutorAction.getActions(1)) { tooltip }
     }
 }

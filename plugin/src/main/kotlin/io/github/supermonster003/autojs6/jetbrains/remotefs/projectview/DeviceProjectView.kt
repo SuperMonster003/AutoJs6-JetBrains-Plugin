@@ -17,8 +17,10 @@ import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.openapi.wm.ToolWindowId
 import com.intellij.openapi.wm.ToolWindowManager
+import com.intellij.ui.tree.TreeVisitor
 import com.intellij.util.ui.tree.TreeUtil
 import io.github.supermonster003.autojs6.devprotocol.request.RemotePaths
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
@@ -111,8 +113,28 @@ object DeviceProjectView {
     fun select(project: Project, file: VirtualFile, requestFocus: Boolean) {
         val copy = service.copies.find(file) ?: return
         loadAncestors(copy.deviceId, copy.remotePath).whenComplete { _, _ ->
-            ApplicationManager.getApplication().invokeLater({ ProjectView.getInstance(project).select(file, file, requestFocus) }, project.disposed)
+            ApplicationManager.getApplication().invokeLater({ selectRow(project, file, requestFocus) }, project.disposed)
         }
+    }
+
+    /**
+     * Walks from the device node of the current pane down to the row of the copy [file], expanding the folders on the
+     * way, and selects it. Not ProjectView.select: it does not reach rows of files outside the project's content (the
+     * copies live in the IDE's system directory), so neither Select In nor autoscroll selected anything (E4 6.25, T202).
+     */
+    private fun selectRow(project: Project, file: VirtualFile, requestFocus: Boolean) {
+        val tree = ProjectView.getInstance(project).currentProjectViewPane?.tree ?: return
+        val visitor = TreeVisitor { path ->
+            val node = TreeUtil.getUserObject(path.lastPathComponent)
+            when {
+                path.pathCount == 1 -> TreeVisitor.Action.CONTINUE
+                node !is DeviceTreeNode<*> -> TreeVisitor.Action.SKIP_CHILDREN
+                node.canRepresent(file) -> TreeVisitor.Action.INTERRUPT
+                node.contains(file) -> TreeVisitor.Action.CONTINUE
+                else -> TreeVisitor.Action.SKIP_CHILDREN
+            }
+        }
+        TreeUtil.promiseSelect(tree, visitor).onSuccess { if (requestFocus) IdeFocusManager.getInstance(project).requestFocus(tree, true) }
     }
 
     /** Path of the device node among the top rows of a Project view pane's [tree]. */

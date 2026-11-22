@@ -123,7 +123,9 @@ class AutoJs6SettingsConfigurable : BoundConfigurable(AutoJs6Bundle.message("set
                 val version = CompanionRunner.version(launcher)
                 AutoJs6Bundle.message("settings.companion.status.found", launcher.display, version.toString())
             } catch (e: CompanionUnavailable) {
-                CompanionMessages.problem(e)
+                // With the install hint, as the notification of a companion action has it (E4 8.1, T195).
+                "<html>" + com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(CompanionMessages.problem(e)) + "<br>" +
+                    com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(AutoJs6Bundle.message("companion.cli.install.hint")) + "</html>"
             }
             ApplicationManager.getApplication().invokeLater({ companionStatus.text = text }, ModalityState.any())
         }

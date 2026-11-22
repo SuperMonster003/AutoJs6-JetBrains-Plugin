@@ -31,7 +31,8 @@ class TrustedDevicesDialog(project: Project?) : DialogWrapper(project, true) {
 
     init {
         title = AutoJs6Bundle.message("connection.trusted.title")
-        model.items = store.trustedDevices()
+        // A mutable copy: Remove deletes rows from this list (a list of one device was a read-only singleton, E4 3.3, T192).
+        model.items = ArrayList(store.trustedDevices())
         table.emptyText.text = AutoJs6Bundle.message("connection.trusted.empty")
         init()
     }

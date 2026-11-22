@@ -316,8 +316,9 @@ class AutoJs6ProjectService(private val project: Project) {
                 val deleted = outcome.archives.values.maxOf { it.deletedFiles.size }
                 val devices = if (sent.size == 1) sent[0].deviceName else AutoJs6Bundle.message("project.notify.devices", sent.size)
                 val extras = outcome.deletedExtras.values.sumOf { it.size }
+                // Two sentences: the first one has no full stop of its own (E4 5.7, T199).
                 val text = AutoJs6Bundle.message(key, outcome.target.name, devices, files, deleted) +
-                    (if (extras > 0) " " + AutoJs6Bundle.message("project.notify.extras.deleted", extras) else "")
+                    (if (extras > 0) ". " + AutoJs6Bundle.message("project.notify.extras.deleted", extras) else "")
                 ConnectionNotifications.info(project, text)
             }
         }

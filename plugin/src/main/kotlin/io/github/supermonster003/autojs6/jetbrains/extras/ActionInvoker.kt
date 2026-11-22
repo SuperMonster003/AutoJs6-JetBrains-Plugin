@@ -7,12 +7,14 @@ import com.intellij.openapi.actionSystem.UiDataProvider
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.ActionCallback
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.wm.WindowManager
 import javax.swing.JComponent
+import javax.swing.RootPaneContainer
 
 /**
  * Runs a registered action with a given project and files, as if they were selected (HTTP bridge, P6.1).
  *
- * The context comes from a detached component that provides the data: `ActionManager.tryToExecute` is the only way to
+ * The context comes from a component of its own that provides the data: `ActionManager.tryToExecute` is the only way to
  * run an action with an own context that is neither deprecated in 2026.3 nor missing in 2024.2 (`ActionUtil.invokeAction`
  * and `AnActionEvent.createFromDataContext` are deprecated in 263, `AnActionEvent.createEvent` is missing in 242). The
  * action's own `update` decides whether it runs; the callback is rejected when it is disabled.
@@ -34,8 +36,17 @@ object ActionInvoker {
     fun invoke(actionId: String, project: Project?, files: List<VirtualFile>, place: String, extra: (DataSink) -> Unit = {}): Result {
         val action = ActionManager.getInstance().getAction(actionId) ?: return Result.Missing
         val component = ContextComponent(project, files, extra)
-        val callback: ActionCallback = ActionManager.getInstance().tryToExecute(action, null, component, place, true)
-        return if (callback.isRejected) Result.Rejected else Result.Done
+        // tryToExecute refuses a context component that is not showing (2026.3: "target component is not showing"), so the
+        // component sits in the layered pane of a frame, with no size, while the action starts (E4 7.6, T196).
+        val windows = WindowManager.getInstance()
+        val layers = ((project?.let { windows.getFrame(it) } ?: windows.findVisibleFrame()) as? RootPaneContainer)?.layeredPane
+        layers?.add(component)
+        try {
+            val callback: ActionCallback = ActionManager.getInstance().tryToExecute(action, null, component, place, true)
+            return if (callback.isRejected) Result.Rejected else Result.Done
+        } finally {
+            layers?.remove(component)
+        }
     }
 
     /** Provides the project, the files and the extra data of an invocation. */

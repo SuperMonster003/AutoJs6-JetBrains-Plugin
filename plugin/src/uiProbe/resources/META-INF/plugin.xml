@@ -1,0 +1,24 @@
+<!-- Test-only helper plugin of the E4 UI automation (T189). Installed next to the AutoJs6 plugin by the uiTest task, never
+     shipped: it reads and operates the IDE's own Swing components from inside the IDE (no mouse or keyboard robot), and the
+     tests call it through the Driver framework (E4Probe.call). -->
+<idea-plugin>
+    <id>io.github.supermonster003.autojs6.e4probe</id>
+    <name>AutoJs6 E4 Probe</name>
+    <vendor>SuperMonster003</vendor>
+    <version>1.0.0</version>
+    <idea-version since-build="242"/>
+    <description>Test-only helper of the E4 UI automation of the AutoJs6 plugin. Not for distribution.</description>
+    <depends>com.intellij.modules.platform</depends>
+    <!-- No dependency on AutoJs6: its classes are loaded through its plugin class loader, so that the probe also
+         works before AutoJs6 is installed from disk (E4 1.1). -->
+
+    <applicationListeners>
+        <listener class="io.github.supermonster003.autojs6.e4probe.E4NotificationRecorder"
+                  topic="com.intellij.notification.Notifications"/>
+    </applicationListeners>
+    <!-- Notifications of a project go to the project's message bus only. -->
+    <projectListeners>
+        <listener class="io.github.supermonster003.autojs6.e4probe.E4NotificationRecorder"
+                  topic="com.intellij.notification.Notifications"/>
+    </projectListeners>
+</idea-plugin>

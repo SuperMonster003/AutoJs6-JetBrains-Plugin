@@ -11,6 +11,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataSink
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.KeepPopupOnPerform
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.actionSystem.UiDataProvider
@@ -80,6 +81,11 @@ class DeviceLogPanel internal constructor(private val project: Project, val chan
         }
 
         private inner class LevelAction(private val level: DeviceLogLevel) : ToggleAction(levelText(level)), DumbAware {
+            init {
+                // One level at a time: the popup closes after the choice (toggles keep popups open by default, T193).
+                templatePresentation.keepPopupOnPerform = KeepPopupOnPerform.Never
+            }
+
             override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
             override fun isSelected(e: AnActionEvent): Boolean = AutoJs6LogService.getInstance(project).level == level
             override fun setSelected(e: AnActionEvent, state: Boolean) {

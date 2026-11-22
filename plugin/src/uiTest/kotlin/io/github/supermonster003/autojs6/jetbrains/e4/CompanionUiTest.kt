@@ -1,0 +1,289 @@
+package io.github.supermonster003.autojs6.jetbrains.e4
+
+import com.intellij.driver.client.Driver
+import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+
+/**
+ * E4 section 8 (companion packs, P9) with the command line 1.1.0 of the sibling repository (`-Pe4.companion`, default
+ * its dist/cli.js) and Node.js (`-Pe4.node`). Packs: the fixtures valid-full (plugins, plain settings, permissions,
+ * files; its embedded packages are not official, so it is only dry-run, on the 6.8.0 device of 8.8 too). A pack with
+ * sealed settings needs an export from a phone: the password prompt stays manual.
+ * Devices: `-Pe4.serial` (6.8.1, dry run only) and `-Pe4.serial2` (6.8.0); every other adb device stays unchecked.
+ */
+class CompanionUiTest {
+    private val lang = E4.language
+    private val t = E4Bundle(lang)
+    private val ide = E4.ideInfo()
+    private val report = E4Report("companion-$lang-${ide.productCode}-${ide.buildNumber}")
+    private val pictures = E4.out.resolve("companion-$lang-${E4.theme}")
+    private val a = E4Device(System.getProperty("e4.serial") ?: "QV710AF65F")
+    private val b = E4Device(System.getProperty("e4.serial2") ?: "BH900DK9EL")
+    private val cli = System.getProperty("e4.companion") ?: "D:/idea-projects/AutoJs6-Companion-CLI/dist/cli.js"
+    private val node = System.getProperty("e4.node") ?: "C:/Program Files/nodejs/node.exe"
+    private val samples = Paths.get(cli).parent.parent.resolve("test/fixtures/samples")
+    private val project = e4Project("e4-companion")
+    private val full: Path = project.resolve("sample-full.aj6pack").also { Files.copy(samples.resolve("valid-full.aj6pack"), it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+    private fun pic(n: String) = pictures.resolve("$n.png").toString()
+    private val tab = t("companion.tab")
+
+    @Test
+    fun companion() {
+        report.note("IDE ${ide.fullName} ${ide.version}, language $lang, theme ${E4.theme}; devices ${a.model} ${a.hostVersion} / ${b.model} ${b.hostVersion}")
+        val context = E4.context("e4-companion", project)
+        val problems = E4.session(context) {
+            waitSmart()
+            probe("expireNotifications")
+            noCommandLine()
+            settingsGroup()
+            menus()
+            if (E4.theme == "dark") return@session
+            inspect()
+            deployDialog()
+            oldHost()
+            make()
+        }
+        report.check("8.0", "no plugin warning or error in idea.log", problems.isEmpty(), problems.take(5))
+        report.assertAll()
+    }
+
+    private fun Driver.logText(): String {
+        probe("showToolWindow", mapOf("id" to "AutoJs6 Log"))
+        runCatching { probe("selectContent", mapOf("id" to "AutoJs6 Log", "name" to tab)) }
+        return probe("consoles", mapOf("window" to "tw:AutoJs6 Log", "full" to true)).arr().joinToString("\n") { it.str("text") ?: "" }
+    }
+
+    /** 8.9 (before the command line is set): any companion action says so, with Open Settings. */
+    private fun Driver.noCommandLine() {
+        if (E4.theme == "dark") return
+        report.step("8.9", "no command line: a notification with Open Settings") {
+            probe("clearNotifications")
+            probe("projectView", mapOf("select" to full))
+            Thread.sleep(800)
+            probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
+            val n = waitFor(20_000) { probe("notifications").arr().lastOrNull { (it.str("content") ?: "").contains(t("companion.cli.not.found").take(20)) } }
+            val actions = n?.obj()?.getAsJsonArray("actions")?.map { it.asString } ?: emptyList()
+            n != null && actions.contains(t("connection.action.open.settings")) || throw AssertionError("notification $n / last ${probe("notifications").arr().lastOrNull()}")
+        }
+    }
+
+    /** 8.1: the settings group: paths, Detect with the install hint, then with the command line set. */
+    private fun Driver.settingsGroup() {
+        fun detect(type: Boolean = false): List<String> {
+            probe("settings", mapOf("name" to t("settings.title")))
+            probeUntil(20_000, "texts", mapOf("window" to "dialog")) { r -> r.texts().any { it == t("settings.companion.detect") } }
+            if (type) {
+                // As a user would: the paths typed into the fields, then Detect (it reads the fields, not the saved settings).
+                report.note("8.1 fields on open: ${probe("texts", mapOf("window" to "dialog")).arr().filter { it.str("k") == "field" }.map { it.str("t") }.filter { it == cli || it == node }.size} of 2 show the saved paths")
+                probe("setField", mapOf("window" to "dialog", "before" to t("settings.companion.path.comment").take(30), "text" to cli))
+                probe("setField", mapOf("window" to "dialog", "before" to t("settings.companion.node.comment").take(30), "text" to node))
+                Thread.sleep(500)
+            }
+            probe("click", mapOf("window" to "dialog", "text" to t("settings.companion.detect")))
+            // The result line: "Found ..." or the problem with the install hint (not the row label "autojs6-companion:").
+            val found = t("settings.companion.status.found", "X", "Y").substringBefore("X")
+            val texts = waitFor(30_000) { probe("texts", mapOf("window" to "dialog")).texts().takeIf { r -> r.none { it == t("settings.companion.detecting") } && r.any { it.startsWith(found) || it.contains(t("companion.cli.install.hint").take(15)) } } }
+                ?: probe("texts", mapOf("window" to "dialog")).texts()
+            report.note("8.1 detect: setting ${probe("pluginSetting", mapOf("name" to "companionPath"))}; fields ${probe("texts", mapOf("window" to "dialog")).arr().filter { it.str("k") == "field" }.map { it.str("t") }}")
+            return texts
+        }
+        if (E4.theme != "dark") report.step("8.1", "Detect without a command line: the install hint") {
+            val texts = detect()
+            probe("paint", mapOf("window" to "dialog", "path" to pic("8.1-not-found")))
+            probe("closeDialog", mapOf("window" to "dialog"))
+            texts.any { it.contains(t("companion.cli.install.hint").take(25)) } || throw AssertionError(texts.filter { it.contains("companion") || it.contains("Node") })
+        }
+        probe("pluginSetting", mapOf("name" to "companionPath", "set" to cli))
+        probe("pluginSetting", mapOf("name" to "companionNodePath", "set" to node))
+        report.step("8.1", "the Companion Pack Command Line group: paths, Detect shows the location, source and version") {
+            val texts = detect(type = true)
+            probe("paint", mapOf("window" to "dialog", "path" to pic("8.1-found")))
+            Thread.sleep(1000)
+            probe("closeDialog", mapOf("window" to "dialog", "ok" to true))
+            texts.contains(t("settings.group.companion")) && texts.contains(t("settings.companion.path")) && texts.contains(t("settings.companion.node")) &&
+                texts.any { it.contains("1.1.0") } || throw AssertionError(texts.filter { it.contains("companion") || it.contains("1.") })
+        }
+    }
+
+    /** 8.2 / 8.3: context menus of .aj6pack (with icon), Tools > AutoJs6 > Companion Pack, the Find Action titles. */
+    private fun Driver.menus() {
+        val group = t.menu("group.AutoJs6.CompanionPopup.text")
+        report.step("8.2", "Project view menu of a pack: Companion Pack submenu (icon) with Inspect and Deploy only; not for other files") {
+            probe("projectView", mapOf("select" to full))
+            Thread.sleep(800)
+            val r = probe("menu", mapOf("group" to "ProjectViewPopupMenu", "place" to "ProjectViewPopup", "target" to "projectView", "expand" to group, "paint" to pic("8.2-menu-${E4.theme}"))).arr()
+            val top = r[0].arr().firstOrNull { it.str("text") == group }
+            val sub = r.last().arr().mapNotNull { it.str("text") }
+            probe("projectView", mapOf("select" to project.resolve("main.js")))
+            Thread.sleep(800)
+            val other = probe("menu", mapOf("group" to "ProjectViewPopupMenu", "place" to "ProjectViewPopup", "target" to "projectView", "place" to "ProjectViewPopup")).arr()[0].arr().mapNotNull { it.str("text") }
+            top?.obj()?.get("icon")?.asBoolean == true && sub == listOf(t.menu("companion.action.inspect.short"), t.menu("companion.action.deploy.short")) && group !in other ||
+                throw AssertionError("top $top / sub $sub / other has it ${group in other}")
+        }
+        report.step("8.2", "double-clicking a pack does not open it as text") {
+            probe("closeEditors")
+            probe("tree", mapOf("window" to "projectView", "text" to full.fileName.toString(), "doubleClick" to true))
+            Thread.sleep(2500)
+            val e = probe("editor")
+            runCatching { probe("closeDialog", mapOf("window" to "dialog")) }
+            e.str("file")?.endsWith(".aj6pack") != true || throw AssertionError("opened ${e.str("file")} as text")
+        }
+        report.step("8.3", "Tools > AutoJs6 > Companion Pack: Inspect, Deploy to Devices, Make; Find Action shows the full titles") {
+            probe("openFile", mapOf("path" to project.resolve("main.js")))
+            val items = probe("menu", mapOf("group" to "ToolsMenu", "place" to "MainMenu", "target" to "editor", "expand" to "${t.menu("group.AutoJs6.ToolsMenu.text")}/${t.menu("group.AutoJs6.CompanionTools.text")}", "paint" to pic("8.3-tools-${E4.theme}"))).arr().last().arr().mapNotNull { it.str("text") }
+            val titles = listOf("Inspect", "Deploy", "Make").map { probe("actionText", mapOf("id" to "AutoJs6.Companion.$it")).asString }
+            items == listOf("inspect", "deploy", "make").map { t.menu("companion.action.$it.short") } &&
+                titles == listOf("Inspect", "Deploy", "Make").map { t("action.AutoJs6.Companion.$it.text") } || throw AssertionError("items $items / titles $titles")
+        }
+        if (E4.theme == "dark") return
+        report.step("8.3", "Inspect from the Tools menu first asks for a pack in a chooser") {
+            probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "editor"))
+            val chooser = waitFor(15_000) { probe("windows").arr().firstOrNull { (it.str("title") ?: "").contains(t("companion.choose.pack")) } }
+            if (chooser != null) probe("closeDialog", mapOf("window" to "dialog"))
+            chooser != null || throw AssertionError(probe("windows").arr())
+        }
+    }
+
+    /** 8.4: Inspect: the Companion Pack tab with the command and the summary, a notification with Show Output. */
+    private fun Driver.inspect() {
+        report.step("8.4", "Inspect: '> autojs6-companion inspect ...' and the summary in the Companion Pack tab; Show Output") {
+            probe("clearNotifications")
+            probe("projectView", mapOf("select" to full))
+            Thread.sleep(800)
+            probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
+            val n = waitFor(90_000) { probe("notifications").arr().lastOrNull { (it.str("content") ?: "").contains(full.fileName.toString()) } }
+            // "Companion pack: <manifest name> (<file>)"; the console shows printed text after a short buffering delay.
+            val summary = t("companion.inspect.pack", "X", "Y").substringBefore("X")
+            val log = waitFor(10_000) { logText().takeIf { it.contains(summary) } } ?: logText()
+            probe("paint", mapOf("window" to "frame", "path" to pic("8.4-inspect")))
+            val actions = n?.obj()?.getAsJsonArray("actions")?.map { it.asString } ?: emptyList()
+            report.note("8.4 notification: ${n?.str("type")} ${n?.str("content")}")
+            log.contains("> autojs6-companion inspect") && log.contains(summary) &&
+                actions.contains(t("companion.action.show.output")) ||
+                throw AssertionError("command ${log.contains("> autojs6-companion inspect")} / summary ${log.contains(summary)} / actions $actions / log head ${log.take(300)}")
+        }
+    }
+
+    /** 8.5 / 8.6: the device dialog and the deploy dialog (options collapsed, then expanded), a dry run with progress, cancel and busy. */
+    private fun Driver.deployDialog() {
+        val devTitle = t("companion.devices.title")
+        // The deploy dialog names the pack by its manifest name ("Deploy <name>"), known once it is open.
+        var deployTitle = t("companion.deploy.title", full.fileName.toString())
+        report.step("8.5", "device dialog: adb devices as check boxes; deploy dialog: Deploy, Dry Run, Options collapsed then expanded") {
+            probe("projectView", mapOf("select" to full))
+            Thread.sleep(800)
+            probe("action", mapOf("id" to "AutoJs6.Companion.Deploy", "target" to "projectView", "place" to "ProjectViewPopup"))
+            val boxes = checkOnly("dialog:$devTitle", a.serial)
+            report.note("8.5 devices: ${boxes.size} listed, checked ${boxes.count { it.obj().get("checked").asBoolean }}")
+            probe("paint", mapOf("window" to "dialog:$devTitle", "path" to pic("8.5-devices")))
+            probe("closeDialog", mapOf("window" to "dialog:$devTitle", "ok" to true))
+            deployTitle = dialogTitle(t("companion.deploy.title", ""), devTitle)
+            val collapsed = probeUntil(30_000, "texts", mapOf("window" to "dialog:$deployTitle")) { r -> r.texts().any { it == t("companion.deploy.ok") } }.texts()
+            probe("paint", mapOf("window" to "dialog:$deployTitle", "path" to pic("8.5-deploy")))
+            probe("expandGroups", mapOf("window" to "dialog:$deployTitle", "text" to t("companion.deploy.options")))
+            Thread.sleep(800)
+            val expanded = probe("texts", mapOf("window" to "dialog:$deployTitle")).texts()
+            probe("paint", mapOf("window" to "dialog:$deployTitle", "path" to pic("8.5-deploy-options")))
+            val ok = collapsed.contains(t("companion.deploy.dry.run")) && collapsed.none { it == t("companion.deploy.source") } && expanded.contains(t("companion.deploy.source"))
+            if (!ok) probe("closeDialog", mapOf("window" to "dialog:$deployTitle"))
+            ok || throw AssertionError("collapsed $collapsed / expanded $expanded")
+        }
+        report.step("8.6", "Dry Run: indeterminate progress 'Deploying ...'; a second action meanwhile is refused; cancel notes it and the result still comes") {
+            probe("clearNotifications")
+            report.note("8.6 dialog before Dry Run: ${probe("dialogState", mapOf("window" to "dialog:$deployTitle"))}")
+            probe("click", mapOf("window" to "dialog:$deployTitle", "text" to t("companion.deploy.dry.run")))
+            if (waitFor(10_000) { true.takeIf { probe("windows").arr().none { it.str("title") == deployTitle } } } == null) {
+                report.note("8.6 dialog after Dry Run: ${probe("dialogState", mapOf("window" to "dialog:$deployTitle"))}")
+                report.note("8.6 still open after Dry Run: ${probe("texts", mapOf("window" to "dialog:$deployTitle")).texts().takeLast(12)}")
+                val sync = runCatching { probe("click", mapOf("window" to "dialog:$deployTitle", "text" to t("companion.deploy.dry.run"), "sync" to true)) }.getOrElse { "probe failed: ${it.message?.take(300)}" }
+                Thread.sleep(1500)
+                val open = probe("windows").arr().any { it.str("title") == deployTitle }
+                report.note("8.6 synchronous click: $sync; dialog open $open")
+                if (open) {
+                    probe("paint", mapOf("window" to "dialog:$deployTitle", "path" to pic("8.6-still-open")))
+                    probe("closeDialog", mapOf("window" to "dialog:$deployTitle"))
+                }
+                throw AssertionError("the deploy dialog did not close on Dry Run")
+            }
+            val deploying = t("companion.task.deploy", full.fileName.toString())
+            val task = waitFor(20_000) { probe("tasks").arr().firstOrNull { listOf("text", "text2", "title").any { k -> (it.str(k) ?: "").contains(deploying) } } }
+                .also { if (it == null) report.note("8.6 tasks: ${probe("tasks").arr()}") }
+            probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
+            val busy = waitFor(10_000) { probe("notifications").arr().firstOrNull { it.str("content") == t("companion.notify.busy") } }
+            probe("tasks", mapOf("cancel" to t("companion.task.deploy", full.fileName.toString())))
+            val note = waitFor(15_000) { logText().takeIf { it.contains(t("companion.cancel.note").take(20)) } }
+            val result = waitFor(120_000) { probe("notifications").arr().lastOrNull { (it.str("content") ?: "").contains(t("companion.notify.dry", 1).take(10)) } }
+            report.note("8.6 task ${task?.str("text")} indeterminate ${task?.obj()?.get("indeterminate")}; result ${result?.str("content")}")
+            task?.obj()?.get("indeterminate")?.asBoolean == true && busy != null && note != null && result != null || throw AssertionError("task $task / busy $busy / note ${note != null} / result $result")
+        }
+    }
+
+    /** 8.8: the 6.8.0 device: a dry run fails there with the upgrade hint (nothing is changed on it). */
+    private fun Driver.oldHost() {
+        report.step("8.8", "AutoJs6 6.8.0: the device fails with 'upgrade AutoJs6'") {
+            closeDialogs().takeIf { it.isNotEmpty() }?.let { report.note("8.8 closed dialogs left open: $it") }
+            probe("clearNotifications")
+            // The full pack as a dry run: the command line checks the AutoJs6 that stays before anything (read only, so a
+            // dry run tells it too); valid-minimal has no part to deploy, and the dialog refuses that.
+            probe("projectView", mapOf("select" to full))
+            Thread.sleep(800)
+            probe("action", mapOf("id" to "AutoJs6.Companion.Deploy", "target" to "projectView", "place" to "ProjectViewPopup"))
+            val devTitle = t("companion.devices.title")
+            checkOnly("dialog:$devTitle", b.serial)
+            probe("closeDialog", mapOf("window" to "dialog:$devTitle", "ok" to true))
+            val title = dialogTitle(t("companion.deploy.title", ""), devTitle)
+            probeUntil(30_000, "texts", mapOf("window" to "dialog:$title")) { r -> r.texts().any { it == t("companion.deploy.ok") } }
+            probe("click", mapOf("window" to "dialog:$title", "text" to t("companion.deploy.dry.run")))
+            val n = waitFor(180_000) {
+                probe("notifications").arr().lastOrNull { r ->
+                    val content = r.str("content") ?: ""
+                    content.startsWith(t("companion.notify.dry", 1).take(12)) || content.startsWith(t("companion.notify.deploy.failed", 0, 0, 1).take(16)) ||
+                        content.contains(t("companion.notify.failed", "X", "").substringAfter("X").take(8))
+                }
+            }
+            // The console shows the report after a short buffering delay (as in 8.4).
+            val hint = t("companion.deploy.host.upgrade").take(30)
+            val log = waitFor(10_000) { logText().takeIf { it.contains(hint) } } ?: logText()
+            probe("paint", mapOf("window" to "frame", "path" to pic("8.8-old-host")))
+            report.note("8.8 notification: ${n?.str("type")} ${n?.str("content")}")
+            log.contains(hint) || throw AssertionError("log ${log.takeLast(800)} / notification $n")
+        }
+    }
+
+    /** 8.7: Make: options collapsed, the plugin field comment, saving over an existing file asks first, then an inspect runs. */
+    private fun Driver.make() {
+        val title = t("companion.make.title")
+        val target = project.resolve("e4-made.aj6pack").also { Files.writeString(it, "old") }
+        report.step("8.7", "Make dialog: Options collapsed, the plugins comment; saving over a file asks; the pack is made and inspected") {
+            closeDialogs().takeIf { it.isNotEmpty() }?.let { report.note("8.7 closed dialogs left open: $it") }
+            probe("clearNotifications")
+            probe("action", mapOf("id" to "AutoJs6.Companion.Make", "target" to "editor"))
+            val texts = probeUntil(20_000, "texts", mapOf("window" to "dialog:$title")) { r -> r.texts().any { it == t("companion.make.ok") } }.texts()
+            probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make")))
+            // Folded: the plugin names and their comment on top, the other options under "Options".
+            val collapsed = texts.contains(t("companion.deploy.options")) && texts.none { it == t("companion.make.abis") } && texts.any { it.startsWith(t("companion.make.plugins.comment").take(20)) }
+            probe("expandGroups", mapOf("window" to "dialog:$title", "text" to t("companion.deploy.options")))
+            Thread.sleep(800)
+            val expanded = probe("texts", mapOf("window" to "dialog:$title")).texts()
+            probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make-options")))
+            val items = listOf("abis", "settings.file", "permissions", "files.dir", "host.apk", "name.label").filter { key -> t("companion.make.$key") !in expanded }
+            report.note("8.7 collapsed $collapsed; missing after expanding: $items")
+            probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin4j"))
+            runCatching { probe("check", mapOf("window" to "dialog:$title", "text" to t("companion.make.manifest.only"), "selected" to true)) }
+            probe("click", mapOf("window" to "dialog:$title", "text" to t("companion.make.ok")))
+            waitFor(15_000) { probe("windows").arr().firstOrNull { (it.str("title") ?: "").contains(t("companion.make.save.title")) } }
+            probe("setField", mapOf("window" to "dialog", "index" to 0, "text" to target.toString()))
+            Thread.sleep(600)
+            probe("click", mapOf("window" to "dialog", "text" to "OK"))
+            val replace = waitFor(10_000) { probe("windows").arr().firstOrNull { it.obj().get("modal")?.takeIf { m -> !m.isJsonNull }?.asBoolean == true }?.let { probe("texts", mapOf("window" to "dialog")).texts() } }
+            report.note("8.7 replace question: ${replace?.take(6)}")
+            runCatching { probe("closeDialog", mapOf("window" to "dialog", "ok" to true)) }
+            val made = waitFor(120_000) { probe("notifications").arr().lastOrNull { (it.str("content") ?: "").contains(t("companion.notify.make.done", "X").substringAfter("X").take(10)) } }
+            val inspected = waitFor(90_000) { logText().takeIf { it.contains("> autojs6-companion inspect") && it.contains("e4-made") } }
+            collapsed && items.isEmpty() && Files.size(target) > 3 && made != null && inspected != null ||
+                throw AssertionError("collapsed $collapsed / missing $items / size ${Files.size(target)} / made $made / inspected ${inspected != null} / dialog ${texts.take(6)}")
+        }
+    }
+}
