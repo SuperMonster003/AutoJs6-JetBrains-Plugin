@@ -295,7 +295,7 @@ class PasswordDialog(project: Project, packName: String) : DialogWrapper(project
 
 /**
  * "Make" (P9.5, the second table of host `docs/companion/ide-integration.md` 3.3) for the command line 1.1.0: plugin
- * names typed by hand (the list of the official index comes with 1.2.0, T167), ABIs or "manifest only", a settings
+ * names typed by hand (the list of the official index is planned for a later version, P10.1, T167), ABIs or "manifest only", a settings
  * archive, permissions (ids of the permission wizard or a file), a files directory with its policy, an AutoJs6 package
  * and the name shown on the device.
  */

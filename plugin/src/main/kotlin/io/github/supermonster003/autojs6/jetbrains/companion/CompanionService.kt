@@ -176,7 +176,7 @@ class CompanionService(private val project: Project) {
 
     private fun makeFlow(s: Session): Result? {
         val cli = resolve() ?: return Result(Status.UNAVAILABLE)
-        // P9.5: the plugin list of the official index comes with the command line 1.2.0; before it, names are typed (T167).
+        // P9.5: names are typed (T167); the plugin list of the official index is planned for a later version with the command line 1.2.0 (P10.1).
         val catalog = CompanionCapabilities.pluginCatalog(cli.version)?.let {
             try {
                 it.list(cli)

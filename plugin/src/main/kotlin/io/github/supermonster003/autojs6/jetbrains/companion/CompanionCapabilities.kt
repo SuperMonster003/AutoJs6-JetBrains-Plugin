@@ -6,8 +6,9 @@ package io.github.supermonster003.autojs6.jetbrains.companion
  * progress bars of "Deploy" (P9.6, Q35 = B, T47). The subcommand, the option and their output are not settled yet, so
  * the plugin does not guess them: [CompanionCapabilities] gives `null` for every version, and the flows take the paths
  * of 1.1.0 (plugin names typed by hand; the English progress lines of stderr as they are, with an indeterminate progress
- * bar). When 1.2.0 is out, implement the two interfaces against its documented output, return them for versions
- * `>= CompanionVersion.CATALOG_AND_PROGRESS`, and finish P9.5 / P9.6 (ROADMAP).
+ * bar). Plugin 1.0.0 ships these paths only; the list and the per-device progress moved to a later plugin version
+ * (ROADMAP P10.1 / P10.2, 2026-11-23). When 1.2.0 is out, implement the two interfaces against its documented output,
+ * return them for versions `>= CompanionVersion.CATALOG_AND_PROGRESS`, and finish P10.1 / P10.2.
  */
 data class CatalogPlugin(
     val packageName: String,

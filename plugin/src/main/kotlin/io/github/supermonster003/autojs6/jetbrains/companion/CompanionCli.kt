@@ -33,7 +33,7 @@ data class CompanionVersion(val major: Int, val minor: Int, val patch: Int) : Co
         /** `build` and `--plugin-settings` came with 1.1.0 (T45). */
         val MINIMUM: CompanionVersion = CompanionVersion(1, 1, 0)
 
-        /** The plugin list of the official index (P9.5) and the machine-readable progress (P9.6, T47) are planned for 1.2.0. */
+        /** The plugin list of the official index and the machine-readable progress (T47) are planned for 1.2.0 (ROADMAP P10.1 / P10.2). */
         val CATALOG_AND_PROGRESS: CompanionVersion = CompanionVersion(1, 2, 0)
 
         private val PATTERN = Regex("""(?<![\d.])(\d{1,6})\.(\d{1,6})\.(\d{1,6})""")
