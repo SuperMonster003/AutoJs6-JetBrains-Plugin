@@ -8,7 +8,7 @@
 ./gradlew :plugin:printProductsReleases :plugin:verifyPlugin -PverifyMatrix=full
 ```
 
-报告在 `plugin/build/reports/pluginVerifier/<IDE>/report.html`. 本次结果与环境见 `docs/evidence/verify-2026-11-20.md`.
+报告在 `plugin/build/reports/pluginVerifier/<IDE>/report.html`. 首次结果与环境见 `docs/evidence/verify-2026-11-20.md` (`ba92008`); 发布前对最终包的复核见 `docs/evidence/verify-2026-11-23.md` (`a7532b2`, T212), 8 个版本报出的用法与本文件第 2 - 4 节完全相同, Q97 = B (T209) 新用的 `TextConsoleBuilderImpl.setUsePredefinedMessageFilter` 与 `UrlFilter` 是公开 API, 没有报出.
 
 ## 1. 原则
 
@@ -47,7 +47,7 @@
 | 262 (2026.2.5) | 0 | 3 | 同 252, 加覆盖 `getEditorTabTooltipText` |
 | 263 (2026.3) | 0 | 4 | 同 262, 加 `FileEditorManager.openFile` |
 
-262 与 263 是分段补跑的结果 (缓存写满 C 盘之后, 见 `docs/evidence/verify-2026-11-20.md` 第 3 节).
+262 与 263 是分段补跑的结果 (缓存写满 C 盘之后, 见 `docs/evidence/verify-2026-11-20.md` 第 3 节). 2026-11-23 的复核每个大版本单独一段, 结果同上表.
 
 ## 5. 以后的处理
 
