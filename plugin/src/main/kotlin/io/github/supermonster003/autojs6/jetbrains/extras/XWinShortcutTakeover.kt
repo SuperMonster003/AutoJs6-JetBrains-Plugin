@@ -43,6 +43,13 @@ class XWinShortcutTakeover : Disposable {
     }
 
     override fun dispose() {
+        // On IDE exit the application is disposed before its services: putting the binding back would fire a keymap
+        // event on a disposed message bus (an error in idea.log, E4 F16). Nothing needs it then, since bundled keymaps
+        // are never saved; only an unload of the plugin (the application still alive) restores the binding.
+        if (ApplicationManager.getApplication()?.isDisposed != false) {
+            taken = null
+            return
+        }
         restore()
     }
 

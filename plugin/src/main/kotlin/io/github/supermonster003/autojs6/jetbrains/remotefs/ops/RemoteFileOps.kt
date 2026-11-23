@@ -78,7 +78,8 @@ class RemoteFileOps(val cache: DeviceFileCache, val remoteFiles: RemoteFiles) {
                 } catch (e: Exception) {
                     failures[ref] = unwrapProtocolError(e)
                 }
-                indicator?.fraction = (index + 1).toDouble() / targets.size
+                // One item: the indicator stays indeterminate, and setting a fraction on it is reported (E4 F17).
+                if (targets.size > 1) indicator?.fraction = (index + 1).toDouble() / targets.size
             }
         } finally {
             targets.map { it.deviceId to RemotePaths.dirname(it.path) }.distinct().forEach { (deviceId, dir) -> cache.invalidate(deviceId, dir) }

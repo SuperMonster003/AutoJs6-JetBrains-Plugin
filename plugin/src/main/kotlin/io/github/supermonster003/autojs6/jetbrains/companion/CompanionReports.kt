@@ -48,6 +48,27 @@ data class StepError(val step: String, val message: String, val hint: String?)
 
 data class Outcome(val name: String, val outcome: String, val message: String?, val hint: String?)
 
+/**
+ * What the device reported for the settings of the pack (`result.settings` of `deploy --json`, F15): the categories and
+ * plugin settings imported, left out or locked, and whether the password was used (`none`, `used`, `unused`).
+ */
+data class SettingsResult(
+    val state: String,
+    val categories: List<String>,
+    val plugins: List<String>,
+    val leftOut: List<String>,
+    val leftOutPlugins: List<String>,
+    val locked: List<String>,
+    val lockedPlugins: List<String>,
+    val ignoredCategories: List<String>,
+    val ignoredPlugins: List<String>,
+    val password: String,
+    val undoAvailable: Boolean,
+)
+
+/** One file of the pack on the device (`result.files`, F15). */
+data class FileResult(val path: String, val outcome: String, val trashed: Boolean)
+
 data class DeviceReport(
     val serial: String,
     val model: String,
@@ -62,6 +83,9 @@ data class DeviceReport(
     val plugins: List<Outcome>,
     val grants: List<Outcome>,
     val notes: List<String>,
+    /** Null when the pack has no settings, in a dry run, or when the task did not get that far. */
+    val settings: SettingsResult? = null,
+    val files: List<FileResult> = emptyList(),
 )
 
 data class DeploySummary(val devices: Int, val done: Int, val incomplete: Int, val failed: Int, val planned: Int)
@@ -170,6 +194,7 @@ object CompanionReports {
     private fun device(o: JsonObject): DeviceReport {
         val error = o.obj("error")
         val host = o.obj("host")
+        val result = o.obj("result")
         return DeviceReport(
             serial = o.str("serial"),
             model = o.str("model"),
@@ -183,6 +208,22 @@ object CompanionReports {
             plugins = o.objects("plugins").map { Outcome(it.str("packageName"), it.str("outcome"), it.strOrNull("message"), it.strOrNull("hint")) },
             grants = o.objects("grants").map { Outcome(it.str("id"), it.str("outcome"), it.strOrNull("message"), it.strOrNull("hint")) },
             notes = o.strings("notes"),
+            settings = result?.obj("settings")?.takeIf { it.str("state").let { state -> state.isNotEmpty() && state != "NOT_IN_PACK" } }?.let {
+                SettingsResult(
+                    state = it.str("state"),
+                    categories = it.strings("categories"),
+                    plugins = it.strings("plugins"),
+                    leftOut = it.strings("leftOut"),
+                    leftOutPlugins = it.strings("leftOutPlugins"),
+                    locked = it.strings("locked"),
+                    lockedPlugins = it.strings("lockedPlugins"),
+                    ignoredCategories = it.strings("ignoredCategories"),
+                    ignoredPlugins = it.strings("ignoredPlugins"),
+                    password = it.str("password"),
+                    undoAvailable = it.bool("undoAvailable"),
+                )
+            },
+            files = result?.objects("files")?.map { FileResult(it.str("path"), it.str("outcome"), it.bool("trashed")) }.orEmpty(),
         )
     }
 

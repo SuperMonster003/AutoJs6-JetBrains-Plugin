@@ -88,7 +88,7 @@ object E4 {
      * A test context with the zip and the probe installed and the plugin settings [settings] (plus the language) written
      * into the context's own config directory, as if set on the settings page before a restart.
      */
-    fun context(testName: String, project: Path, home: Path = ideHome, settings: Map<String, String> = emptyMap(), classicChooser: Boolean = false, withPlugin: Boolean = true): IDETestContext {
+    fun context(testName: String, project: Path, home: Path = ideHome, settings: Map<String, String> = emptyMap(), classicChooser: Boolean = false, withPlugin: Boolean = true, allKeymaps: Boolean = false): IDETestContext {
         val info = ideInfo(home)
         val context = Starter.newContext("$testName-$language" + if (theme == "dark") "-dark" else "", TestCase(info, LocalProjectInfo(project)))
         // An explicit theme (otherwise the IDE follows the system's, dark on the test machine): the Islands themes where the
@@ -112,6 +112,9 @@ object E4 {
         // `classicChooser`: the classic one through the registry key (a system property overrides a registry value), for
         // scenarios that choose with the probe's chooseFile. Older IDEs ignore the key.
         if (classicChooser) context.applyVMOptionsPatch { addSystemProperty("universal.file.chooser.is.enabled", false) }
+        // `allKeymaps`: the bundled keymaps of every OS (`keymap.current.os.only`, read by DefaultKeymap), so the Linux ones
+        // (Default for XWin / GNOME / KDE) can be checked on Windows (7.5).
+        if (allKeymaps) context.applyVMOptionsPatch { addSystemProperty("keymap.current.os.only", false) }
         // `withPlugin = false`: the probe alone, to tell the IDE's own behaviour from the plugin's.
         val plugins = PluginConfigurator(context)
         if (withPlugin) plugins.installPluginFromPath(pluginZip)
@@ -203,17 +206,23 @@ object E4 {
         }.forEach { it.toFile().deleteRecursively() }
     }
 
-    private val LOG_PROBLEM = Regex("""^\S+ \S+ \[[ \d]+]\s+(WARN|ERROR|SEVERE) """)
+    private val LOG_ENTRY = Regex("""^\S+ \S+ \[[ \d]+]\s+(INFO|WARN|ERROR|SEVERE) """)
     private val TIMESTAMPED = Regex("""^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} """)
+    private val PLUGIN_FRAME = Regex("""^\s+at io\.github\.supermonster003\.autojs6\.(jetbrains|devprotocol)\.""", RegexOption.MULTILINE)
 
-    /** WARN / ERROR lines of idea.log that come from the AutoJs6 plugin (its packages or its plugin id). */
+    /**
+     * Entries of idea.log about the AutoJs6 plugin: WARN / ERROR from its packages or with its plugin id or classes, and
+     * INFO entries of the platform whose stack trace runs through the plugin (the platform reports some misuse at INFO,
+     * such as a fraction set on an indeterminate progress indicator, E4 F17). The plugin's own INFO entries with a stack
+     * (an expected failure it handles, such as a port in use) are not problems.
+     */
     fun pluginLogProblems(context: IDETestContext): List<String> {
         val logs = Files.walk(context.paths.testHome).use { p -> p.filter { it.fileName.toString() == "idea.log" }.toList() }
         val problems = ArrayList<String>()
         for (log in logs) {
             val lines = Files.readAllLines(log)
             for ((i, line) in lines.withIndex()) {
-                if (!LOG_PROBLEM.containsMatchIn(line)) continue
+                val level = LOG_ENTRY.find(line)?.groupValues?.get(1) ?: continue
                 // The entry: its line plus the stack trace below it (up to the next time-stamped line).
                 var end = i + 1
                 while (end < lines.size && !TIMESTAMPED.containsMatchIn(lines[end])) end++
@@ -221,8 +230,12 @@ object E4 {
                 val category = line.substringAfter(" - ", "").substringBefore(" - ").trim()
                 // The probe's own failures (a selector that found nothing yet) are part of the tests, not of the plugin.
                 if (category.contains(".e4probe.") || category.startsWith("#i.g.s.a.e.")) continue
-                val ours = category.startsWith("#io.github.supermonster003.autojs6") || category.startsWith("#i.g.s.a.") ||
-                    entry.contains("io.github.supermonster003.autojs6.jetbrains.") || entry.contains("io.github.supermonster003.autojs6.devprotocol.")
+                val ourCategory = category.startsWith("#io.github.supermonster003.autojs6") || category.startsWith("#i.g.s.a.")
+                val ours = if (level == "INFO") {
+                    !ourCategory && PLUGIN_FRAME.containsMatchIn(entry)
+                } else {
+                    ourCategory || entry.contains("io.github.supermonster003.autojs6.jetbrains.") || entry.contains("io.github.supermonster003.autojs6.devprotocol.")
+                }
                 if (ours) problems.add(line.take(300))
             }
         }

@@ -177,6 +177,36 @@ internal object E4Ops {
                 linkedMapOf("class" to owner?.javaClass?.name, "editor" to (owner != null && FileEditorManager.getInstance(project()).selectedTextEditor?.contentComponent === owner))
             }
         }
+        E4Probe.register("stripeIcons") { E4Probe.edt { stripeIcons() } }
+    }
+
+    /**
+     * The tool window buttons of the frame's stripes (new UI: `SquareStripeButton`, classic UI: `StripeButton`): title,
+     * icon size, how many pixels the icon paints (an icon that failed to load paints one black pixel), and the icon's
+     * description (the resource path for `CachedImageIcon`).
+     */
+    private fun stripeIcons(): List<Map<String, Any?>> {
+        val frame = E4Probe.frameWindow() ?: throw IllegalStateException("No frame")
+        val buttons = com.intellij.util.ui.UIUtil.uiTraverser(frame).filter(JComponent::class.java)
+            .filter { it.isShowing && (it.javaClass.simpleName == "SquareStripeButton" || it.javaClass.simpleName == "StripeButton") }.toList()
+        return buttons.map { button ->
+            val presentation = (button as? com.intellij.openapi.actionSystem.impl.ActionButton)?.presentation
+            val icon = presentation?.icon ?: (button as? AbstractButton)?.icon
+            val title = presentation?.text ?: (button as? AbstractButton)?.text
+            var painted = 0
+            if (icon != null && icon.iconWidth > 0 && icon.iconHeight > 0) {
+                val image = com.intellij.util.ui.ImageUtil.createImage(button.graphicsConfiguration, icon.iconWidth, icon.iconHeight, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                val g = image.createGraphics()
+                try { icon.paintIcon(button, g, 0, 0) } finally { g.dispose() }
+                val raw = com.intellij.util.ui.ImageUtil.toBufferedImage(image)
+                for (y in 0 until raw.height) for (x in 0 until raw.width) if ((raw.getRGB(x, y) ushr 24) > 0) painted++
+            }
+            // The resource path of a CachedImageIcon's loader, else the icon's own description.
+            val description = icon?.toString()
+            val path = description?.let { Regex("path=([^,)]+\\.(?:svg|png))").find(it)?.groupValues?.get(1) }
+            linkedMapOf("title" to title, "class" to button.javaClass.simpleName, "width" to icon?.iconWidth, "height" to icon?.iconHeight,
+                "painted" to painted, "icon" to (path ?: description?.take(160)))
+        }
     }
 
     /**

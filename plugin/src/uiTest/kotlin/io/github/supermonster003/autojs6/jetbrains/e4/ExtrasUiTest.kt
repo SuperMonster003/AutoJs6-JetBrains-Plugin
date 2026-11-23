@@ -36,13 +36,15 @@ class ExtrasUiTest {
     private fun pic(n: String) = pictures.resolve("$n.png").toString()
     private val httpPort = 18347
     private val busyPort = 18348
+    private val linux = listOf("Default for XWin", "Default for GNOME", "Default for KDE")
 
     @Test
     fun extras() {
         report.note("IDE ${ide.fullName} ${ide.version}, language $lang, device ${a.model} ${a.hostVersion} (${a.hostVersionCode})")
         val original = a.originalState()
         report.check("7.0", "device server mode on", a.serverOn(discovery = original?.contains("discovery=true") != false)?.contains("listening=true") == true)
-        val context = E4.context("e4-extras", project, settings = mapOf("httpEnabled" to "true", "httpPort" to httpPort.toString()))
+        // allKeymaps: the Linux keymaps of 7.5, which the IDE offers on Linux only, loaded on Windows as well.
+        val context = E4.context("e4-extras", project, settings = mapOf("httpEnabled" to "true", "httpPort" to httpPort.toString()), allKeymaps = true)
         val keymaps = context.paths.configDir.resolve("keymaps")
         val keymapsBefore = if (Files.isDirectory(keymaps)) Files.list(keymaps).use { s -> s.map { it.fileName.toString() }.toList() } else emptyList()
         val problems = ArrayList<String>()
@@ -67,6 +69,18 @@ class ExtrasUiTest {
                 }
                 n == t("extras.http.port.in.use", "127.0.0.1", busyPort) || throw AssertionError(n)
             }
+        }
+        report.step("7.5", "without the plugin (as after disabling it) Show Coverage Data has Ctrl+Alt+6 again in the Linux keymaps") {
+            val bare = E4.context("e4-extras-bare", project, withPlugin = false, allKeymaps = true)
+            var coverage: Map<String, List<String>> = emptyMap()
+            E4.session(bare) {
+                coverage = linux.associateWith { name ->
+                    keymap(set = name)
+                    keymap(action = "SwitchCoverage").getAsJsonArray("shortcutsOf").map { it.asString }
+                }
+            }
+            report.note("7.5 without the plugin: $coverage")
+            coverage.size == linux.size && coverage.values.all { list -> list.any { it.contains("6") } } || throw AssertionError(coverage)
         }
         report.check("7.0", "no plugin warning or error in idea.log", problems.isEmpty(), problems.take(5))
         original?.let { report.check("7.0", "device left as found", a.restore(it) == it) }
@@ -119,9 +133,8 @@ class ExtrasUiTest {
     /** 7.5 (Q88 = B) on Windows: the XWin / GNOME / KDE keymaps get Ctrl+Alt+6, E and Show Coverage Data loses it; no keymap file is written. */
     private fun Driver.linuxKeymaps(keymaps: java.nio.file.Path, before: List<String>) {
         val all = keymap().getAsJsonArray("all").map { it.asString }
-        val linux = listOf("Default for XWin", "Default for GNOME", "Default for KDE")
         if (linux.none { it in all }) {
-            // The IDE offers the Linux keymaps only on Linux (2026.3 on Windows lists none of them): 7.5 stays a check on Linux.
+            // The IDE offers the Linux keymaps only on Linux; with `keymap.current.os.only=false` (allKeymaps) Windows has them too.
             for (name in linux) report.skip("7.5", "$name: Ctrl+Alt+6, E runs the script; Show Coverage Data has no Ctrl+Alt+6", "not offered on this OS: $all")
             report.skip("7.5", "pressing Ctrl+Alt+6 then E under Default for XWin runs the script, no coverage dialog", "not offered on this OS")
         } else linuxKeymapsPresent(all, linux)

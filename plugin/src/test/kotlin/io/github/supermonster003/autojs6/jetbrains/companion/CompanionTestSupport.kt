@@ -152,12 +152,30 @@ object CompanionSamples {
               {"packageName": "io.github.supermonster003.autojs6.plugin.ace.editor", "latest": null, "replacement": "io.github.supermonster003.autojs6.plugin.ace"}
             ], "error": null}}"""
 
-    fun device(serial: String, status: String, error: String = "null", undone: String = "[]", host: String = "null", grants: String = "null") = """
+    fun device(serial: String, status: String, error: String = "null", undone: String = "[]", host: String = "null", grants: String = "null", result: String = "null") = """
         {"serial": "$serial", "model": "sdk_gphone64_x86_64", "sdk": 35, "release": "15", "abis": ["x86_64"], "rom": null,
          "status": "$status", "error": $error, "undone": $undone, "durationMs": 12345, "host": $host,
          "plugins": [{"packageName": "io.github.supermonster003.autojs6.plugin.ace.editor", "versionCode": 393, "outcome": "INSTALLED", "message": null, "hint": null, "onDevice": null}],
-         "grants": $grants, "inbox": null, "apply": null, "task": null, "result": null, "notes": ["note of $serial"]}
+         "grants": $grants, "inbox": null, "apply": null, "task": null, "result": $result, "notes": ["note of $serial"]}
     """.trimIndent()
+
+    /**
+     * The task result of a pack with sealed settings deployed without the password (shaped like AutoJs6 6.8.1 answers,
+     * F15): the sealed category and plugin settings are left out, one file written, one replaced (old one in the trash).
+     */
+    const val RESULT_SEALED_NO_PASSWORD = """{"clean": true, "retryable": false, "cancelled": false, "plugins": [], "welcomeMarked": false,
+        "permissions": {"state": "NOT_IN_PACK", "entries": [], "missing": [], "unsupported": [], "accessibility": "NOT_IN_PACK"},
+        "settings": {"state": "DONE", "categories": ["appearance", "general", "connection"],
+         "plugins": ["io.github.supermonster003.autojs6.plugin.three.stove.agent"], "locked": [], "lockedPlugins": [],
+         "ignoredCategories": ["wizards"], "ignoredPlugins": [], "leftOut": ["developer", "credentials"],
+         "leftOutPlugins": ["io.github.supermonster003.autojs6.plugin.mcp.server"], "password": "none",
+         "imported": {"categories": 3}, "undoAvailable": true},
+        "files": [{"path": "a.js", "outcome": "WRITTEN", "failure": null, "trashed": false},
+                  {"path": "b.js", "outcome": "OVERWRITTEN", "failure": null, "trashed": true}]}"""
+
+    /** One device done, with the settings and files the device reported (F15). */
+    val deploySealed: String
+        get() = deploy(listOf(device("emulator-5554", "done", host = HOST_KEPT, result = RESULT_SEALED_NO_PASSWORD)), done = 1, incomplete = 0, failed = 0)
 
     fun deploy(devices: List<String>, done: Int, incomplete: Int, failed: Int, planned: Int = 0, dryRun: Boolean = false, exitCode: Int = 0) = """
         {"tool": "autojs6-companion", "version": "1.1.0", "command": "deploy",

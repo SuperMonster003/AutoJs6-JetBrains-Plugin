@@ -108,6 +108,8 @@ object CompanionMessages {
             device.host?.let { lines += INDENT + outcome(it) }
             device.plugins.forEach { lines += INDENT + outcome(it) }
             device.grants.forEach { lines += INDENT + outcome(it.copy(name = permissionLabel(it.name))) }
+            device.settings?.let { lines += INDENT + settingsLine(it) }
+            if (device.files.isNotEmpty()) lines += INDENT + filesLine(device.files)
             if (device.undone.isNotEmpty()) lines += INDENT + message("companion.deploy.undone", device.undone.joinToString(", "))
             device.error?.let { error ->
                 lines += INDENT + message("companion.deploy.error", error.step, error.message)
@@ -125,6 +127,39 @@ object CompanionMessages {
         }
         return lines
     }
+
+    /**
+     * The settings of the pack on one device (F15), like the summary of the command line: imported, left out, locked,
+     * missing from the pack, whether the password was used, and whether the device can undo the import.
+     */
+    private fun settingsLine(s: SettingsResult): String {
+        val parts = ArrayList<String>()
+        parts += message("companion.deploy.settings.result", s.state, s.categories.size, s.plugins.size)
+        val leftOut = s.leftOut + s.leftOutPlugins.map(::shortName)
+        if (leftOut.isNotEmpty()) parts += message("companion.deploy.settings.left.out", leftOut.joinToString(", "))
+        val locked = s.locked + s.lockedPlugins.map(::shortName)
+        if (locked.isNotEmpty()) parts += message("companion.deploy.settings.locked", locked.joinToString(", "))
+        if (s.ignoredCategories.isNotEmpty()) parts += message("companion.deploy.settings.not.in.pack", s.ignoredCategories.joinToString(", "))
+        if (s.ignoredPlugins.isNotEmpty()) parts += message("companion.deploy.settings.ignored.plugins", s.ignoredPlugins.joinToString(", ", transform = ::shortName))
+        parts += when (s.password) {
+            "none" -> message("companion.deploy.settings.password.none")
+            "used" -> message("companion.deploy.settings.password.used")
+            "unused" -> message("companion.deploy.settings.password.unused")
+            else -> message("companion.deploy.settings.password.other", s.password)
+        }
+        if (s.undoAvailable) parts += message("companion.deploy.settings.undo")
+        return parts.joinToString("; ")
+    }
+
+    /** The files of the pack on one device (F15): counts per outcome, and how many old files went to the trash. */
+    private fun filesLine(files: List<FileResult>): String {
+        val counts = files.groupingBy { it.outcome }.eachCount().entries.joinToString(", ") { "${it.key} ${it.value}" }
+        val trashed = files.count { it.trashed }
+        return message("companion.deploy.files.result", counts) + if (trashed > 0) message("companion.deploy.files.trashed", trashed) else ""
+    }
+
+    /** `io.github.supermonster003.autojs6.plugin.mcp.server` -> `mcp.server`, as the command line shows plugin ids. */
+    private fun shortName(packageName: String): String = packageName.substringAfter("autojs6.plugin.", packageName)
 
     private fun outcome(o: Outcome): String {
         val detail = listOfNotNull(o.message?.takeIf { it.isNotBlank() }, o.hint?.takeIf { it.isNotBlank() }).joinToString(" ")

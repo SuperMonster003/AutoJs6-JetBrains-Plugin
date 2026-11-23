@@ -117,27 +117,33 @@ class IconConventionsTest {
         }
     }
 
+    /**
+     * The platform (`IconMapLoader`, 2024.2 and later) joins every enclosing key of a mapping file into the resource path
+     * of the new UI icon, from the top level on: `{"expui": {"autojs6": {"a.svg": ...}}}` is `expui/autojs6/a.svg`. A
+     * wrapping key (an earlier `{"icons": {"expui": ...}}`) becomes a directory of the path, so the icon is not found and
+     * the stripe button paints the platform's empty 1 x 1 image (E4 F18).
+     */
     @Test
     fun newUiMappingPointsToExistingIcons() {
         val mapping = JsonParser.parseString(File(resources, "AutoJs6IconMappings.json").readText()).asJsonObject
-        val expui = mapping.getAsJsonObject("icons").getAsJsonObject("expui")
+        assertEquals("Top-level keys of the mapping (the first directory of the new UI icons)", setOf("expui"), mapping.keySet())
         val mapped = mutableListOf<String>()
         fun walk(prefix: String, node: JsonObject) {
             for ((key, value) in node.entrySet()) {
                 if (value.isJsonObject) {
                     walk("$prefix$key/", value.asJsonObject)
                 } else {
-                    val newIcon = File(resources, "expui/$prefix$key")
+                    val newIcon = File(resources, "$prefix$key")
                     assertTrue("Mapped new UI icon is missing: $newIcon", newIcon.isFile)
                     assertTrue("New UI tool window icon needs a 20x20 variant: $newIcon",
                         !key.startsWith("toolWindow") || File(newIcon.parentFile, key.removeSuffix(".svg") + "@20x20.svg").isFile)
                     val oldIcon = File(resources, value.asString)
                     assertTrue("Mapping target is missing: $oldIcon", oldIcon.isFile)
-                    mapped += "expui/$prefix$key"
+                    mapped += "$prefix$key"
                 }
             }
         }
-        walk("", expui)
+        walk("", mapping)
         val unmapped = svgFiles("expui").map { it.relativeTo(resources).invariantSeparatorsPath }
             .filterNot { it.contains("@20x20") || it.endsWith("_dark.svg") }
             .filterNot { it in mapped }

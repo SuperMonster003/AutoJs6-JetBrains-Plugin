@@ -380,6 +380,22 @@ class CompanionServiceTest : BasePlatformTestCase() {
         assertEquals(NotificationType.WARNING, notifications.single().type)
     }
 
+    /** F15: the settings and files the device reported are in the summary, like the command line's own summary. */
+    fun testDeployShowsSettingsAndFiles() {
+        deployResponses(CompanionSamples.deploySealed)
+        result(service.deploy(pack()))
+        val text = output
+        val settings = listOf(
+            message("companion.deploy.settings.result", "DONE", 3, 1),
+            message("companion.deploy.settings.left.out", "developer, credentials, mcp.server"),
+            message("companion.deploy.settings.not.in.pack", "wizards"),
+            message("companion.deploy.settings.password.none"),
+            message("companion.deploy.settings.undo"),
+        ).joinToString("; ")
+        assertTrue(text, text.contains(settings))
+        assertTrue(text, text.contains(message("companion.deploy.files.result", "WRITTEN 1, OVERWRITTEN 1") + message("companion.deploy.files.trashed", 1)))
+    }
+
     /** Statuses without a report (12 unauthorized ...) show the explanation of the exit status. */
     fun testDeployWithoutAReport() {
         deployResponses("", exit = 12)

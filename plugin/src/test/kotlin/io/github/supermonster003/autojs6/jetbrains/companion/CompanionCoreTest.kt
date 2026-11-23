@@ -301,6 +301,21 @@ class CompanionCoreTest {
         assertTrue(failed.devices[1].grants.isEmpty())
         assertEquals(listOf("permission usage_stats", "file a.js"), CompanionReports.deploy(CompanionSamples.deployIncomplete).devices.single().undone)
         assertTrue(CompanionReports.deploy(CompanionSamples.deployDry).dryRun)
+        // No task result (dry run, or stopped before the task): no settings and no files.
+        assertNull(device.settings)
+        assertTrue(device.files.isEmpty())
+
+        // F15: the settings and files the device reported.
+        val sealed = CompanionReports.deploy(CompanionSamples.deploySealed).devices.single()
+        val settings = sealed.settings!!
+        assertEquals("DONE", settings.state)
+        assertEquals(listOf("appearance", "general", "connection"), settings.categories)
+        assertEquals(listOf("developer", "credentials"), settings.leftOut)
+        assertEquals(listOf("io.github.supermonster003.autojs6.plugin.mcp.server"), settings.leftOutPlugins)
+        assertEquals(listOf("wizards"), settings.ignoredCategories)
+        assertEquals("none", settings.password)
+        assertTrue(settings.undoAvailable)
+        assertEquals(listOf(FileResult("a.js", "WRITTEN", false), FileResult("b.js", "OVERWRITTEN", true)), sealed.files)
     }
 
     @Test

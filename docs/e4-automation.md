@@ -44,7 +44,7 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
   - `<root>/out/reports/<场景>-<语言>-<IDE>.txt`: 每项一行 PASS / FAIL / SKIP, 外加 NOTE.
   - `<root>/out/<场景>-<语言>/`: 探针画的图.
   - `<root>/starter/out/ide-tests/tests/<IDE>/<测试>/`: idea.log 与线程转储.
-- 每个测试都会核对 idea.log 里没有插件类别或插件堆栈的 WARN / ERROR, 也没有 IDE 错误报告.
+- 每个测试都会核对 idea.log 里没有插件类别或插件堆栈的 WARN / ERROR, 没有堆栈里带插件帧的平台 INFO 条目 (例如对不确定进度设置 fraction, T206), 也没有 IDE 错误报告.
 
 ## 3. 测试类与清单的对应
 
@@ -54,9 +54,10 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
 | `RunUiTest` | 3.2 - 3.4, 3.7, 3.8, 4.1 - 4.16 | 2 台, 其中一台 6.8.1 (含 P7.4 的 script.lifecycle) |
 | `ProjectUiTest` | 5.1 - 5.9 | 1 台 |
 | `RemoteFsUiTest` | 6.1 - 6.27 (6.19 拖放除外) | 1 台 |
-| `ExtrasUiTest` | 7.1 - 7.6 (7.5 只在提供 Linux 键位映射的系统上跑, 其他系统记 SKIP) | 1 台 |
+| `ExtrasUiTest` | 7.1 - 7.6 (7.5 的三套 Linux 方案经 `keymap.current.os.only=false` 在 Windows 上同样加载, T208; 另开一次不装插件的 IDE 核对 Show Coverage Data 恢复 Ctrl+Alt+6) | 1 台 |
 | `CompanionUiTest` | 8.1 - 8.9 | 2 台, 第二台是 6.8.0 (8.8) |
 | `ScreenshotsUiTest` | 10 (8 张, 亮 / 暗各一次) | 2 台, 都经局域网连接 |
+| `IconsUiTest` | 新界面侧边栏 `AutoJs6` 与 `AutoJs6 Log` 按钮的图标 (T207): 探针 `stripeIcons` 画出每个按钮的图标并数像素, 不少于 Project 按钮的一半 | 无 |
 
 ## 4. 写测试时要注意
 
@@ -96,3 +97,5 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
 - adb: Windows 的命令行会吞掉参数里的双引号, 含双引号的 `adb shell` 命令由 `E4Device.shell` 改用 base64 传给设备.
 - 2026.3 的 `ActionManager.tryToExecute` 拒绝不在窗口里的上下文组件. 插件的 HTTP 桥接因此把上下文组件临时放进项目窗口 (T196); 探针执行动作时用真实的组件.
 - 新建项目向导 (2026.3) 的名称框是 EditorTextField, `setField` 用 `match` (当前文字) 定位.
+- 图标加载失败时平台画一张 1 x 1 的空图 (一个黑点), 截图里很难发现. 新界面图标的映射文件按平台规则把每一层键拼成路径 (顶层就是 `expui`), 由 `IconConventionsTest` 与 `IconsUiTest` 核对.
+- 键位方案: 平台只加载当前系统的方案 (`keymap.current.os.only`, 非 headless 时默认 true). `E4.context(allKeymaps = true)` 把它设为 false, Windows 上的 IDE 也有 XWin / GNOME / KDE 方案.
