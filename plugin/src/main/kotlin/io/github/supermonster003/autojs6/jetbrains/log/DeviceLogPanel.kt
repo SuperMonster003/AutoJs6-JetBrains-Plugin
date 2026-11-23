@@ -2,6 +2,8 @@ package io.github.supermonster003.autojs6.jetbrains.log
 
 import com.intellij.execution.actions.ClearConsoleAction
 import com.intellij.execution.filters.TextConsoleBuilderFactory
+import com.intellij.execution.filters.TextConsoleBuilderImpl
+import com.intellij.execution.filters.UrlFilter
 import com.intellij.execution.ui.ConsoleView
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
@@ -34,7 +36,12 @@ class DeviceLogPanel internal constructor(private val project: Project, val chan
 
     val console: ConsoleView = TextConsoleBuilderFactory.getInstance().createBuilder(project).apply {
         setViewer(true)
+        // Q97 = B (T209): only the plugin's own filters. The platform's predefined console filters (ConsoleFilterProvider)
+        // read common lines such as "/D: Screen: 1800 x 2880" as "path:line" and underline links that open nothing; the
+        // paths in a device log are the device's, which only AutoJs6LogFilter maps to local files. Web links stay.
+        (this as? TextConsoleBuilderImpl)?.setUsePredefinedMessageFilter(false)
         addFilter(AutoJs6LogFilter(project))
+        addFilter(UrlFilter(project))
     }.console
 
     init {

@@ -462,7 +462,7 @@ class RunUiTest {
             probe("click", mapOf("window" to "tw:AutoJs6 Log", "text" to t("log.filter.level.current", t("log.level.warn"))))
             probeUntil(10_000, "texts", mapOf("window" to "popup")) { it.texts().any { s -> s.contains(t("log.level.verbose")) } }
             probe("selectItem", mapOf("window" to "popup", "text" to t("log.level.verbose"), "enter" to true))
-            report.note("4.13 log toolbar (top to bottom): $toolbar (Q96: the checklist says Stop All first)")
+            report.note("4.13 log toolbar (top to bottom): $toolbar (Q96 = A: Stop All stays last)")
             val ok = t("action.AutoJs6.StopAllScripts.text") in toolbar && shown.contains("$marker lv warn") && !shown.contains("$marker lv info") &&
                 shown.contains(t("log.system.connected", nameA, a.hostVersion)) && !shownB.contains("$marker lv info") && !shownB.contains("$marker lv debug")
             ok || throw AssertionError("toolbar $toolbar / A shows info ${shown.contains("$marker lv info")} warn ${shown.contains("$marker lv warn")} / B shows info ${shownB.contains("$marker lv info")}")

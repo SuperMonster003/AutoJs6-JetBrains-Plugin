@@ -18,7 +18,8 @@ class SmokeUiTest {
         val device = E4Device(System.getProperty("e4.serial") ?: "QV710AF65F")
         val marker = "E4SMOKE" + System.currentTimeMillis().toString(36).takeLast(6)
         val project = e4Project("e4-smoke", mapOf(
-            "main.js" to "console.log('$marker start');\nfor (let i = 0; i < 600; i++) {\n    console.log('$marker ' + i);\n    sleep(250);\n}\n",
+            // Q97: a "text: number" line (the platform's predefined filters made it a "path:line" link) and a web address.
+            "main.js" to "console.log('$marker start');\nconsole.log('$marker Screen: 1800 x 2880, docs https://example.com/autojs6');\nfor (let i = 0; i < 600; i++) {\n    console.log('$marker ' + i);\n    sleep(250);\n}\n",
         ))
         report.note("IDE ${info.fullName} ${info.version} (${info.buildNumber}), device ${device.model} (${device.serial}), AutoJs6 ${device.hostVersion} (${device.hostVersionCode})")
 
@@ -44,6 +45,13 @@ class SmokeUiTest {
                     r.arr().any { (it.str("text") ?: "").contains("$marker 3") }
                 }
                 consoles.arr().any { (it.str("text") ?: "").contains("$marker start") }
+            }
+            report.step("Q97", "the log console uses only the plugin's filters: 'Screen: 1800' stays text, the web address is one link") {
+                fun links() = probe("consoles", mapOf("window" to "tw:AutoJs6 Log")).arr().flatMap { c -> c.obj().getAsJsonArray("links").toList() }
+                val found = waitFor(10_000) { links().takeIf { l -> l.any { (it.str("text") ?: "").contains("example.com") } } } ?: links()
+                val texts = found.map { it.str("text") ?: "" }
+                report.note("Q97 links: ${found.map { "${it.str("text")} (${it.str("info")?.substringAfterLast('.')})" }.distinct().take(8)}")
+                texts.none { it.contains("Screen") || it.contains("1800") } && texts.count { it == "https://example.com/autojs6" } == 1
             }
             report.step("2.4", "Stop All Scripts stops it (no new lines for 3 s)") {
                 probe("action", mapOf("id" to "AutoJs6.StopAllScripts", "target" to "editor"))

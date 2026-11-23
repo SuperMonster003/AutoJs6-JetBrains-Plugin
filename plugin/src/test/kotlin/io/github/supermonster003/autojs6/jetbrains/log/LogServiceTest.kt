@@ -1,7 +1,10 @@
 package io.github.supermonster003.autojs6.jetbrains.log
 
+import com.intellij.execution.filters.HyperlinkInfo
 import com.intellij.execution.filters.OpenFileHyperlinkInfo
 import com.intellij.execution.impl.ConsoleViewImpl
+import com.intellij.execution.impl.EditorHyperlinkSupport
+import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.Disposer
@@ -210,6 +213,46 @@ class LogServiceTest : BasePlatformTestCase() {
             assertEquals(document.getLineStartOffset(11) + 4, descriptor.offset)
         }
         assertNull(filter.applyFilter("no positions here\n", 18))
+    }
+
+    /**
+     * Q97 = B (T209): the log console has the plugin's filters only. Device paths that map to local files and web
+     * addresses are links, each once; a "text: number" line stays text. (The platform's predefined filters, which made
+     * such lines "path:line" links, are computed only once a console is shown, so the E4 smoke run checks their absence
+     * in a real IDE.)
+     */
+    fun testLogConsoleLinksMappedPathsAndWebAddresses() {
+        AutoJs6LogSources.getInstance(project).clear()
+        val util = myFixture.addFileToProject("q97/lib/util.js", "abcdefghij${LF}".repeat(20)).virtualFile
+        AutoJs6LogSources.getInstance(project).rememberProject(util.parent.parent)
+
+        val screen = "12:00:00.000/D: Screen: 1800 x 2880"
+        val web = "12:00:00.001/I: docs at https://example.com/autojs6"
+        val stack = "    at \$remote/lib/util.js:12:5"
+        val channel = DeviceLogChannel("q97", "Q97") { DeviceLogLevel.VERBOSE }
+        listOf(screen, web, stack).forEach { channel.append(it) }
+        val panel = DeviceLogPanel(project, channel)
+        Disposer.register(testRootDisposable, panel)
+        val console = panel.console as ConsoleViewImpl
+        console.flushDeferredText()
+        waitUntil("the links of the device log") { links(console).size >= 2 }
+        // The filters run in the background: give a late link the chance to appear before checking there is none.
+        Thread.sleep(500)
+        com.intellij.testFramework.PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        val found = links(console)
+        assertTrue(found.toString(), found.none { (text, _) -> text.contains("Screen") })
+        val url = found.filter { (text, _) -> text == "https://example.com/autojs6" }
+        assertEquals(found.toString(), 1, url.size)
+        val file = found.single { (text, _) -> text == "\$remote/lib/util.js:12:5" }
+        assertEquals(util, (file.second as OpenFileHyperlinkInfo).virtualFile)
+        assertEquals(found.toString(), 2, found.size)
+    }
+
+    /** The console's links as (text, info), in document order. */
+    private fun links(console: ConsoleViewImpl): List<Pair<String, HyperlinkInfo?>> {
+        val document = console.editor!!.document
+        return console.hyperlinks.getAllHyperlinks(0, document.textLength).sortedBy { it.startOffset }
+            .map { document.getText(TextRange(it.startOffset, it.endOffset)) to EditorHyperlinkSupport.getHyperlinkInfo(it) }
     }
 
     fun testDebugLogSwitchRaisesThePluginCategory() {

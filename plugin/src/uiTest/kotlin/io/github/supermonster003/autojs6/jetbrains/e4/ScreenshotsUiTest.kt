@@ -32,7 +32,7 @@ class ScreenshotsUiTest {
     private val project = e4Project(name, mapOf(
         "main.js" to "// Logs at every level, then calls a function that does not exist.\n" +
             "console.verbose('Starting on ' + device.model);\n" +
-            // No "text: number" in a log line: the platform's preset console filters would underline it as a path (Q97).
+            // No "text: number" in a log line: the platform's preset console filters underlined it as a path until Q97 = B.
             "console.log('Screen size ' + device.width + ' x ' + device.height);\n" +
             "console.info('Android ' + device.release + ', SDK ' + device.sdkInt);\n" +
             "console.warn('Battery at ' + device.getBattery() + '%');\n" +

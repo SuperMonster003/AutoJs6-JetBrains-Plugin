@@ -93,7 +93,7 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
   - 宿主的消息 (报错, "已结束, 用时") 用宿主自己的语言. 测试期间用 `cmd locale set-app-locales` 把 AutoJs6 的应用语言切到截图的语言, 结束后还原并核对 (Android 13 起才有这个命令).
   - 二维码对话框默认选占默认路由的网卡, 开着 VPN 时是虚拟网卡; 测试选与手机同网段的网卡.
   - 对话框比 IDE 窗口剩下的空间高时, 探针 `center` 把它移到窗口中间再画.
-  - 平台的预置控制台过滤器会把 "文字: 数字" 形式的日志行画成 "路径:行号" 链接 (Q97), 示例脚本避开这种写法.
+  - 平台的预置控制台过滤器曾把 "文字: 数字" 形式的日志行画成 "路径:行号" 链接, 示例脚本因此避开这种写法. Q97 = B (T209) 之后日志控制台不用预置过滤器, 冒烟 (`SmokeUiTest`) 打一行 "Screen: 1800 x 2880" 与一个网址, 核对只有网址是链接.
 - adb: Windows 的命令行会吞掉参数里的双引号, 含双引号的 `adb shell` 命令由 `E4Device.shell` 改用 base64 传给设备.
 - 2026.3 的 `ActionManager.tryToExecute` 拒绝不在窗口里的上下文组件. 插件的 HTTP 桥接因此把上下文组件临时放进项目窗口 (T196); 探针执行动作时用真实的组件.
 - 新建项目向导 (2026.3) 的名称框是 EditorTextField, `setField` 用 `match` (当前文字) 定位.
