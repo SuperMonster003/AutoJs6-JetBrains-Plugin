@@ -1,6 +1,6 @@
 # 发布流程
 
-本文件是 ROADMAP P8.5 (D12, T32) 的交付: 签名证书与 Marketplace 令牌的准备, 仓库 secrets, `.github/workflows/release.yml` 的用法与首次发布的顺序. 推送, 建仓, 打 tag 与上架都由维护者逐次操作; 首次上架必须在 Marketplace 网站手动上传 (T32).
+本文件是 ROADMAP P8.5 (D12, T32) 的交付: 签名证书与 Marketplace 令牌的准备, 仓库 secrets, `.github/workflows/release.yml` 的用法, 首次发布的顺序与 Marketplace 表单 (T214). 推送, 建仓, 打 tag 与上架都由维护者逐次操作; 首次上架必须在 Marketplace 网站手动上传 (T32).
 
 ## 1. 工作流做什么
 
@@ -48,13 +48,62 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 
 ## 5. 首次发布 1.0.0 的顺序
 
-0. 核对 changelog 1.0.0 的 `released_date`: 现在写的是定稿日 2026/11/20. 发布日不同时, 改 `.changelog/lang_*.json` 十个文件里 `v1.0.0` 的日期, 运行 `python .python/generate_markdown.py` 后提交 (GitHub Release 的说明与 `plugin.xml` 的 change notes 都取自这里).
-1. GitHub 建仓 `SuperMonster003/AutoJs6-JetBrains-Plugin` (公开), 本地仓库加 remote 并推送 master; 确认 Build 与 Markdown integrity 两个工作流通过.
-2. 按第 2 - 4 节生成证书与令牌, 添加四个 secrets, 并把变量 `MARKETPLACE_PUBLISH` 设为 `false`.
-3. 在 Actions 页面手动运行 Release (master), 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 先在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (E4 清单).
-4. 在 Marketplace 网站上传这个 zip (Upload plugin: 许可证选 GPL-3.0, 与仓库的 LICENSE 一致; 分类 Tools Integration 或 Code tools, 标签例如 AutoJs6, Android, automation), 补上截图 (E4 清单里的截图列表) 与源码链接, 提交审核. 描述与 change notes 来自插件 zip 里的 `plugin.xml`, 不必另写. 审核通常需要几个工作日.
-5. 审核通过并在 IDE 的插件市场里能搜到 `AutoJs6` 之后, 打 tag 并推送: `git tag v1.0.0 && git push origin v1.0.0`. 工作流会跑全矩阵校验, 签名, 跳过上传 (变量为 `false`), 建 GitHub Release.
-6. 删除变量 `MARKETPLACE_PUBLISH` (或设为 `true`).
+与看板笔记 `jb-p8-release-e4-checklist.md` 第 11 节一致 (那里是摘要). 1.0.0 按伴生包的命令行 1.1.0 路径发布 (Q98 = 先发布, 2026-11-23): 制作时手动输入插件名, 部署时逐行输出加不确定进度; 插件列表与按设备进度条在后续版本 (ROADMAP P10). "谁做" 一栏: "维护者" 是只能由维护者做的 (账号, 证书, 令牌, 上架); "维护者或会话" 是会话在维护者逐次指示后可以代做的. 每一步的命令, 预期结果与出错时的退回, 另见交接清单 (看板笔记 `jb-release-prep-handoff.md`).
+
+发布前:
+
+| 步 | 做什么 | 谁做 |
+|---|---|---|
+| 1 | GitHub 建仓 `SuperMonster003/AutoJs6-JetBrains-Plugin` (公开; 不让 GitHub 生成 README, LICENSE 或 .gitignore, 仓库里都已有) | 维护者 |
+| 2 | 本地仓库加 remote 并推送 master; 确认 Build 与 Markdown integrity 两个工作流通过 | 维护者或会话 |
+| 3 | Marketplace 注册厂商 `SuperMonster003` (第 3 节); 按第 2, 3 节生成签名证书与令牌, 在仓库添加四个 secrets, 并把变量 `MARKETPLACE_PUBLISH` 设为 `false` (第 4 节) | 维护者 |
+| 4 | 发布当天 (做第 5, 6 步的那天): 把 `.changelog/lang_*.json` 十个文件里 `v1.0.0` 的 `released_date` (现为 2026/11/20) 改为当天, 运行 `python .python/generate_markdown.py` 与 `python .python/generate_markdown.py --check`, 提交并推送. `plugin.xml` 的 change notes 取自英文 changelog 并带着日期打进 zip, GitHub Release 的说明也取自这里, 所以这一步在第 5 步之前做; 第 6 步上传之后不再改日期, 否则第 8 步 tag 构建的 zip 与上传的不一致 | 维护者或会话 |
+
+演练与首次上传:
+
+| 步 | 做什么 | 谁做 |
+|---|---|---|
+| 5 | 在 Actions 页面手动运行 Release (选 master). 这是 `signPlugin` 与 `verifyPluginSignature` 第一次运行 (本地没有证书, 之前没有跑过). 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (连接一台设备, 运行一个脚本, 看日志; 也可以用 E4 自动化的 `SmokeUiTest`, 见 `docs/e4-automation.md`) | 维护者或会话 (手动运行与下载可由会话用 `gh` 代做) |
+| 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 审核通常需要几个工作日 | 维护者 |
+
+审核通过之后:
+
+| 步 | 做什么 | 谁做 |
+|---|---|---|
+| 7 | 在 IDE 的插件市场里搜索 `AutoJs6`, 能搜到并能安装 (P8.6 的验收) | 维护者 |
+| 8 | 打 tag 并推送: `git tag v1.0.0 && git push origin v1.0.0`. 工作流跑全矩阵校验与签名, 跳过上传 (变量为 `false`), 建 GitHub Release (附签名 zip 与 `SHA256SUMS`) | 维护者或会话 |
+| 9 | 删除变量 `MARKETPLACE_PUBLISH` (或设为 `true`), 让之后的 tag 照常上传 | 维护者或会话 |
+| 10 | 发布后: 文档站 (提交 `af535c7f` 与 `9fd3290a`, 都未推送) 的 "在 JetBrains IDE 中使用" 一节随文档站的下一次推送公开; 3-Probe P9 (JetBrains 调试) 可按 `docs/debug-integration.md` 开始 | 维护者 (逐次指示) |
+
+### 5.1 Marketplace 表单
+
+上传页 (Upload plugin) 与审核通过后插件页的编辑页 (Edit) 要填的内容. 网页上的字段名与位置以实际页面为准; 没有的字段跳过.
+
+| 字段 | 填写 |
+|---|---|
+| 厂商 (Vendor) | `SuperMonster003` (与 `plugin.xml` 的 `<vendor>` 一致) |
+| 文件 | 第 5 步下载的 `autojs6-jetbrains-plugin-1.0.0-signed.zip` |
+| 许可证 (License) | GNU GPL v3 (与仓库的 `LICENSE` 一致); 要填链接时用 https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/LICENSE |
+| 标签 (Tags) | 从 Marketplace 的固定列表里选最接近的: Tools Integration (首选), Android, JavaScript; 列表里有 Deployment 或 Remote 时也可以加上 |
+| 名称, 描述, change notes, 兼容版本 | 不填: 取自 zip 里的 `plugin.xml` (名称 `AutoJs6`, since-build 242, 不设 until-build) |
+| 源码 (Source code) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin |
+| 问题追踪 (Issue tracker) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/issues |
+| 文档 (Documentation) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin#readme |
+| 截图 | 按下表的顺序上传 `docs/marketplace/` 的 9 张 (1500 x 950, 暗色主题, 英文界面; 设备序列号与二维码文本已遮盖), 每张的说明照抄 |
+
+| 顺序 | 文件 | 说明 (填进 Marketplace) | 画面 |
+|---|---|---|---|
+| 1 | `01-connect.png` | Connect AutoJs6 devices from the main toolbar: pick the target device or one of the ways to connect | 主工具栏的目标设备下拉框展开: 两台设备, 四种连接方式, 断开全部, 已信任设备 |
+| 2 | `02-log.png` | Device logs in the AutoJs6 Log tool window: one tab per device, colored by level, with clickable file:line links | 运行 main.js 后的日志: 各级别着色, 报错行的 `$remote/main.js:7` 链接, 级别过滤按钮 |
+| 3 | `03-run.png` | Run a script on a device and follow it in the Run tool window | hello.js 在一台设备上运行完成, Run 工具窗口显示 "Finished in 1.2 s" 与 Open Log |
+| 4 | `04-device-files.png` | The AutoJs6 tool window: connected devices and their files | 设备列表 (两台, 局域网) 与设备文件树 (工作目录展开, 文件大小) |
+| 5 | `05-project-node.png` | Browse device folders in the Project view and edit device files in the IDE | 项目视图的 "AutoJs6 Devices" 节点展开, 编辑器里打开设备文件的副本 "main.js [Redmi 22120RN86C]" |
+| 6 | `06-pull.png` | Pull changes made on the device back into the project | "Pull Changes of Project demo" 对话框: 设备上修改与新增的文件 |
+| 7 | `07-diff.png` | Compare a local file with its version on the device before pulling | 差异查看器: 本地与设备上的 hello.js |
+| 8 | `08-qr.png` | Let a device connect to the IDE by scanning a QR code | 连接二维码对话框: 网卡, 地址, 一次性令牌的说明 (令牌文本已遮盖) |
+| 9 | `09-deploy.png` | Inspect companion packs (.aj6pack) and deploy them to devices over ADB | 伴生包部署对话框 ("Options" 展开) 与 "Companion Pack" 输出标签里的检查汇总 |
+
+截图来自 E4 界面自动化 `ScreenshotsUiTest` (`docs/e4-automation.md`), 原件与亮色一套在看板笔记 `e4-screenshots/`. 界面有明显变化时用它重拍 (`-Pe4.theme=dark`), 替换 `docs/marketplace/` 里同名的文件.
 
 ## 6. 之后的版本
 
