@@ -163,7 +163,8 @@ class RemoteFileOpsTest : BasePlatformTestCase() {
         val failures = ops.delete(listOf(ref("$dir/lib", directory = true), ref("$dir/lib/util.js")))
         assertEmpty(failures.entries)
         assertFalse(fake.fs.exists("$dir/lib"))
-        assertEquals(1, devices.requests.count { it.startsWith("fs.delete ") })
+        // The fake device thread may still be appending (a refresh after the delete): iterate under the list's lock.
+        assertEquals(1, synchronized(devices.requests) { devices.requests.count { it.startsWith("fs.delete ") } })
         assertEquals(DirState.NotLoaded, cache.state(DEVICE, "$dir/lib"))
         awaitNames(dir, listOf("main.js"))
 
