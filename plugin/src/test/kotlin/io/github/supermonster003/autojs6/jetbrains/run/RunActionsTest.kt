@@ -70,7 +70,7 @@ class RunActionsTest : RunTestCase() {
         assertTrue(children("ToolbarRunGroup").contains("AutoJs6.RunToolbar"))
         val all = children("AutoJs6.RunActions")
         assertEquals(
-            listOf("RunScript", "RunScriptOnDevice", "RerunScript", "StopScript", "StopAllScripts", "SaveToDevice", "SaveToSpecificDevice").map { "AutoJs6.$it" },
+            listOf("RunScript", "RunScriptOnDevice", "DebugScript", "RerunScript", "StopScript", "StopAllScripts", "SaveToDevice", "SaveToSpecificDevice").map { "AutoJs6.$it" },
             all,
         )
         all.forEach { id -> assertFalse(id, manager.getAction(id!!).templatePresentation.text.isNullOrBlank()) }

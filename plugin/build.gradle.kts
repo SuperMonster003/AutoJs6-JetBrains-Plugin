@@ -23,6 +23,10 @@ base {
     archivesName = rootProject.name
 }
 
+// 3-Probe P9.2 (Q33 A): the lowest LSP4IJ release the debugger works with; the descriptor checks it at run time as well
+// (debug.Lsp4ijSupport.MIN_VERSION).
+val lsp4ijVersion: String = providers.gradleProperty("lsp4ijVersion").getOrElse("0.30.0")
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {
@@ -53,6 +57,11 @@ dependencies {
         create(providers.gradleProperty("platformType"), providers.gradleProperty("platformVersion"))
         // P6.4: compile against the optional JavaScript dependency (autojs6-javascript.xml).
         bundledPlugin("JavaScript")
+        // 3-Probe P9.2 (Q33 A): debugging through the optional LSP4IJ dependency (autojs6-lsp4ij.xml), compiled and tested
+        // against the lowest supported release; -Plsp4ijVersion=<version> runs the tests with another release.
+        plugin("com.redhat.devtools.lsp4ij", lsp4ijVersion)
+        // The JavaScript breakpoints that LSP4IJ forwards (3-Probe P9.2 item 3) come from the JavaScript Debugger plugin.
+        bundledPlugin("JavaScriptDebugger")
         testFramework(TestFrameworkType.Platform)
     }
 }
@@ -175,12 +184,15 @@ tasks {
     test {
         systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
         systemProperty("autojs6.pluginVersion", project.version.toString())
-        // The *WithoutJavaScriptTest classes run in testWithoutJavaScript (below).
-        filter { excludeTestsMatching("*WithoutJavaScriptTest") }
+        // The *WithoutJavaScriptTest and *WithoutLsp4ijTest classes run only in testWithoutJavaScript / testWithoutLsp4ij (below).
+        filter {
+            excludeTestsMatching("*WithoutJavaScriptTest")
+            excludeTestsMatching("*WithoutLsp4ijTest")
+        }
     }
 
     check {
-        dependsOn("testWithoutJavaScript")
+        dependsOn("testWithoutJavaScript", "testWithoutLsp4ij")
     }
 }
 
@@ -197,7 +209,30 @@ intellijPlatformTesting {
             task {
                 systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
                 systemProperty("autojs6.pluginVersion", project.version.toString())
+                // The device helper script of the E3 tests is a test resource (see testWithoutLsp4ij).
+                dependsOn("processTestResources")
+                classpath += files(sourceSets.test.get().output.resourcesDir)
                 filter { includeTestsMatching("*WithoutJavaScriptTest") }
+            }
+        }
+        // 3-Probe P9.2 (Q33 A): LSP4IJ is optional. `testWithoutLsp4ij` runs the tests with it disabled: all of them except
+        // the debug tests that need it (test package `debug.lsp4ij`) and *WithoutJavaScriptTest, so the plugin loads and
+        // works as before; the *WithoutLsp4ijTest classes check that debugging asks for LSP4IJ instead.
+        register("testWithoutLsp4ij") {
+            plugins {
+                disablePlugin("com.redhat.devtools.lsp4ij")
+            }
+            testFramework(TestFrameworkType.Platform)
+            task {
+                systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
+                systemProperty("autojs6.pluginVersion", project.version.toString())
+                // A custom test task gets the test classes but not the test resources (the companion samples).
+                dependsOn("processTestResources")
+                classpath += files(sourceSets.test.get().output.resourcesDir)
+                filter {
+                    excludeTestsMatching("io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij.*")
+                    excludeTestsMatching("*WithoutJavaScriptTest")
+                }
             }
         }
     }

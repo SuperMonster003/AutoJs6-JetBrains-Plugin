@@ -43,4 +43,39 @@ if (mode === 'state') {
 } else if (mode === 'client-normally') {
     Client.Companion.setClientSocketNormallyClosed(arg === 'true');
     out('client-normally ' + Client.Companion.isClientSocketNormallyClosed());
+} else if (mode === 'plugin-enable' || mode === 'plugin-restore') {
+    // DebugRealDeviceE3Test (3-Probe P9.2): a new install is switched off in Plugin Center. plugin-enable (arg: package)
+    // switches it on and prints the saved choice before ("none" when there was none); plugin-restore (arg2: that choice)
+    // puts it back. Like check_p33_real_host.py of 3-Probe.
+    let store = org.autojs.autojs.core.plugin.center.PluginEnableStore.INSTANCE;
+    let prefs = context.getSharedPreferences('plugin_center_enable_state', 0);
+    let key = 'key_$_enabled_plugin_$_' + arg;
+    if (mode === 'plugin-enable') {
+        let previous = prefs.contains(key) ? String(prefs.getBoolean(key, false)) : 'none';
+        store.setEnabled(context, arg, true);
+        out('plugin-enable previous=' + previous + ' enabled=' + store.isEnabled(context, arg, false));
+    } else {
+        if (arg2 === 'none') prefs.edit().remove(key).commit();
+        else if (arg2 !== '') store.setEnabled(context, arg, arg2 === 'true');
+        out('plugin-restore saved=' + prefs.contains(key) + ' enabled=' + store.isEnabled(context, arg, false));
+    }
+} else if (mode === 'debug-state' || mode === 'debug-stop') {
+    // The debugging service switch of AutoJs6 (DebugAdapterOwner): its state, or switched off (then STOPPED is expected).
+    let owner = org.autojs.autojs.app.tool.DebugAdapterOwner.Companion.get(context);
+    if (mode === 'debug-stop') {
+        owner.disconnect();
+        let deadline = Date.now() + 10000;
+        while (String(owner.getState().getValue().getState()) !== 'STOPPED' && Date.now() < deadline) sleep(200);
+    }
+    out(mode + ' ' + owner.getState().getValue().getState());
+} else if (mode === 'scripts' || mode === 'stop-others') {
+    // DebugRealDeviceE3Test: how many other scripts run (the run stops its leftovers only when none ran before it).
+    let me = engines.myEngine(), count = 0;
+    engines.all().forEach(function (e) {
+        if (e !== me) {
+            if (mode === 'stop-others') e.forceStop();
+            count++;
+        }
+    });
+    out(mode + ' others=' + count);
 }

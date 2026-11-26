@@ -124,10 +124,15 @@ class ProjectConfigSchemaTest : BasePlatformTestCase() {
     }
 
     companion object {
-        /** The test IDE reads the plugin from its sandbox, outside the roots that tests may read through the VFS. */
+        /**
+         * The test IDE reads the plugin from its sandbox, outside the roots that tests may read through the VFS; so does
+         * LSP4IJ (3-Probe P9.2), whose JSON schemas the schema service lists as well.
+         */
         fun allowPluginJar(disposable: Disposable) {
-            val plugin = PluginManagerCore.getPlugin(PluginId.getId("io.github.supermonster003.autojs6.jetbrains")) ?: return
-            VfsRootAccess.allowRootAccess(disposable, plugin.pluginPath.toString())
+            for (id in listOf("io.github.supermonster003.autojs6.jetbrains", "com.redhat.devtools.lsp4ij")) {
+                val plugin = PluginManagerCore.getPlugin(PluginId.getId(id)) ?: continue
+                VfsRootAccess.allowRootAccess(disposable, plugin.pluginPath.toString())
+            }
         }
     }
 }

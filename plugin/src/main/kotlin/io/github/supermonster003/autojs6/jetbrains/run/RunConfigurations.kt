@@ -11,7 +11,6 @@ import com.intellij.execution.configurations.ConfigurationTypeUtil
 import com.intellij.execution.configurations.LocatableConfigurationBase
 import com.intellij.execution.configurations.LocatableRunConfigurationOptions
 import com.intellij.execution.configurations.RunConfiguration
-import com.intellij.execution.configurations.RunConfigurationWithSuppressedDefaultDebugAction
 import com.intellij.execution.configurations.RunProfileState
 import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.configurations.RuntimeConfigurationWarning
@@ -121,9 +120,12 @@ sealed class RunRequest(val file: VirtualFile) {
     }
 }
 
-/** `AutoJs6 Script` and `AutoJs6 Project` (D7); the type is fixed by the factory. */
+/**
+ * `AutoJs6 Script` and `AutoJs6 Project` (D7); the type is fixed by the factory. Debug starts a 3-Probe Debugger session
+ * ([io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugRunner], 3-Probe P9.2).
+ */
 class AutoJs6RunConfiguration(project: Project, factory: ConfigurationFactory, name: String) :
-    LocatableConfigurationBase<AutoJs6RunOptions>(project, factory, name), RunConfigurationWithSuppressedDefaultDebugAction {
+    LocatableConfigurationBase<AutoJs6RunOptions>(project, factory, name) {
 
     override fun getOptions(): AutoJs6RunOptions = super.getOptions() as AutoJs6RunOptions
 

@@ -49,6 +49,8 @@ The local HTTP command bridge accepts requests from this computer only by defaul
     <!-- Optional dependencies (T3): declaration files and run markers (P6.4), the project.json schema (P6.5). -->
     <depends optional="true" config-file="autojs6-javascript.xml">JavaScript</depends>
     <depends optional="true" config-file="autojs6-json.xml">com.intellij.modules.json</depends>
+    <!-- Debugging runs on LSP4IJ (3-Probe P9.2, Q33 A: optional, 0.30.0 or later; without it debugging offers to install it). -->
+    <depends optional="true" config-file="autojs6-lsp4ij.xml">com.redhat.devtools.lsp4ij</depends>
 
     <resource-bundle>messages.AutoJs6Bundle</resource-bundle>
 
@@ -65,4 +67,5 @@ The local HTTP command bridge accepts requests from this computer only by defaul
     <xi:include href="/META-INF/autojs6-remotefs.xml" xpointer="xpointer(/idea-plugin/*)"/>
     <xi:include href="/META-INF/autojs6-extras.xml" xpointer="xpointer(/idea-plugin/*)"/>
     <xi:include href="/META-INF/autojs6-companion.xml" xpointer="xpointer(/idea-plugin/*)"/>
+    <xi:include href="/META-INF/autojs6-debug.xml" xpointer="xpointer(/idea-plugin/*)"/>
 </idea-plugin>

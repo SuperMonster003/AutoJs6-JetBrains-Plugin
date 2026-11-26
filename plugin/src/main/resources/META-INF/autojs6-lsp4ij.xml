@@ -1,0 +1,16 @@
+<!--
+  The LSP4IJ side of debugging (3-Probe P9.2, Q33 A): loaded only with LSP4IJ (optional dependency in plugin.xml).
+  Code outside this file reaches it through AutoJs6DebugBridge after Lsp4ijSupport has checked LSP4IJ.
+-->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <configurationType implementation="io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij.AutoJs6DebugConfigurationType"/>
+        <projectService serviceInterface="io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugBridge"
+                        serviceImplementation="io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij.AutoJs6DebugBridgeImpl"/>
+    </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <debugAdapterServer id="autojs6" name="AutoJs6"
+                            factoryClass="io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij.AutoJs6DebugAdapterFactory"/>
+    </extensions>
+</idea-plugin>

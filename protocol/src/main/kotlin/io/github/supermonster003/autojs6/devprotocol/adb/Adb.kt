@@ -192,6 +192,21 @@ class Adb(
         execOrThrow("-s", serial, "forward", "tcp:$localPort", "tcp:$remotePort")
     }
 
+    /**
+     * `adb forward tcp:0 tcp:<remotePort>`: adb picks a free local port and prints it (3-Probe P9.2 item 2, the DAP port of
+     * a debug session). Returns that port.
+     */
+    fun forwardAnyPort(serial: String, remotePort: Int): Int {
+        val result = execOrThrow("-s", serial, "forward", "tcp:0", "tcp:$remotePort")
+        return parseForwardPort(result.stdout) ?: throw AdbCommandException(result)
+    }
+
+    companion object {
+        /** The port printed by `adb forward tcp:0 ...` (adb prints it alone on a line). */
+        fun parseForwardPort(stdout: String): Int? =
+            stdout.lineSequence().map { it.trim() }.firstOrNull { it.matches(Regex("\\d{1,5}")) }?.toInt()?.takeIf { it in 1..65535 }
+    }
+
     /** Best effort: the device may be gone already. */
     fun removeForward(serial: String, localPort: Int) {
         try {

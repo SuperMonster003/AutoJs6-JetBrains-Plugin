@@ -1,0 +1,19 @@
+<!--
+  Debugging (3-Probe P9.2): the Debug button of AutoJs6 Script / AutoJs6 Project and the action Debug AutoJs6 Script.
+  Included by plugin.xml (T30). Only the session working on this feature edits this file.
+  Loaded without LSP4IJ too, so that debugging can say how to get it (T220); the LSP4IJ side is autojs6-lsp4ij.xml.
+-->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <programRunner id="AutoJs6DebugRunner" order="first" implementation="io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugRunner"/>
+    </extensions>
+
+    <actions resource-bundle="messages.AutoJs6Bundle">
+        <action id="AutoJs6.DebugScript" class="io.github.supermonster003.autojs6.jetbrains.debug.DebugScriptAction"
+                icon="AllIcons.Actions.StartDebugger">
+            <add-to-group group-id="AutoJs6.RunActions" anchor="after" relative-to-action="AutoJs6.RunScriptOnDevice"/>
+            <add-to-group group-id="AutoJs6.RunToolbar" anchor="after" relative-to-action="AutoJs6.RunScript"/>
+            <add-to-group group-id="AutoJs6.DeviceRunActions" anchor="after" relative-to-action="AutoJs6.RunScript"/>
+        </action>
+    </actions>
+</idea-plugin>
