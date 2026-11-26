@@ -165,6 +165,13 @@ tasks {
         )
     }
 
+    // IntelliJ Platform Gradle Plugin 2.20.1 builds the input path of verifyPluginSignature from the project name and
+    // version, not from the output of signPlugin, so there is no task dependency: in release.yml the check ran first
+    // (NO-SOURCE) and Gradle 9 failed the build. Taking signPlugin's output declares the dependency.
+    verifyPluginSignature {
+        inputArchiveFile = signPlugin.flatMap { it.signedArchiveFile }
+    }
+
     test {
         systemProperty("autojs6.resourcesDir", layout.projectDirectory.dir("src/main/resources").asFile.absolutePath)
         systemProperty("autojs6.pluginVersion", project.version.toString())

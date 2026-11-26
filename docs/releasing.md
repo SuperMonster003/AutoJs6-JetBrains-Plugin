@@ -57,13 +57,13 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 | 1 | GitHub 建仓 `SuperMonster003/AutoJs6-JetBrains-Plugin` (公开; 不让 GitHub 生成 README, LICENSE 或 .gitignore, 仓库里都已有) | 维护者 |
 | 2 | 本地仓库加 remote 并推送 master; 确认 Build 与 Markdown integrity 两个工作流通过 | 维护者或会话 |
 | 3 | Marketplace 注册厂商 `SuperMonster003` (第 3 节); 按第 2, 3 节生成签名证书与令牌, 在仓库添加四个 secrets, 并把变量 `MARKETPLACE_PUBLISH` 设为 `false` (第 4 节) | 维护者 |
-| 4 | 发布当天 (做第 5, 6 步的那天): 把 `.changelog/lang_*.json` 十个文件里 `v1.0.0` 的 `released_date` (现为 2026/11/20) 改为当天, 运行 `python .python/generate_markdown.py` 与 `python .python/generate_markdown.py --check`, 提交并推送. `plugin.xml` 的 change notes 取自英文 changelog 并带着日期打进 zip, GitHub Release 的说明也取自这里, 所以这一步在第 5 步之前做; 第 6 步上传之后不再改日期, 否则第 8 步 tag 构建的 zip 与上传的不一致 | 维护者或会话 |
+| 4 | 发布当天 (做第 5, 6 步的那天): 把 `.changelog/lang_*.json` 十个文件里 `v1.0.0` 的 `released_date` (原为 2026/11/20, 2026-11-26 已改为 2026/11/26, 提交 `6f0a185`) 改为当天, 运行 `python .python/generate_markdown.py` 与 `python .python/generate_markdown.py --check`, 提交并推送. `plugin.xml` 的 change notes 取自英文 changelog 并带着日期打进 zip, GitHub Release 的说明也取自这里, 所以这一步在第 5 步之前做; 第 6 步上传之后不再改日期, 否则第 8 步 tag 构建的 zip 与上传的不一致 | 维护者或会话 |
 
 演练与首次上传:
 
 | 步 | 做什么 | 谁做 |
 |---|---|---|
-| 5 | 在 Actions 页面手动运行 Release (选 master). 这是 `signPlugin` 与 `verifyPluginSignature` 第一次运行 (本地没有证书, 之前没有跑过). 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (连接一台设备, 运行一个脚本, 看日志; 也可以用 E4 自动化的 `SmokeUiTest`, 见 `docs/e4-automation.md`) | 维护者或会话 (手动运行与下载可由会话用 `gh` 代做) |
+| 5 | 在 Actions 页面手动运行 Release (选 master). 这是 `signPlugin` 与 `verifyPluginSignature` 第一次用正式证书运行. 1.0.0 的第一次手动运行 (45770149421) 在这里失败: IntelliJ Platform Gradle Plugin 2.20.1 的 `verifyPluginSignature` 按项目名与版本拼出输入路径, 没有接在 `signPlugin` 的输出上, Gradle 9 报缺少任务依赖; `plugin/build.gradle.kts` 已显式接上, 本地可以用临时证书演练这一步 (第 7 节). 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (连接一台设备, 运行一个脚本, 看日志; 也可以用 E4 自动化的 `SmokeUiTest`, 见 `docs/e4-automation.md`, 用 `-Pe4.pluginZip=<签名 zip>` 安装这个签名包). 命令行: `gh workflow run release.yml --ref master`, 下载用 `gh run download <运行 id> -n autojs6-jetbrains-plugin-1.0.0-signed -D <仓库之外的目录>`. 新仓库里只由 tag 与手动触发的工作流, 要等推送一笔改动 `release.yml` 的提交后才出现在 Actions 里 (1.0.0: 前两次推送后 `gh workflow run` 返回 404, 推送 `69756e2` 后才能运行) | 维护者或会话 (手动运行与下载可由会话用 `gh` 代做) |
 | 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 审核通常需要几个工作日 | 维护者 |
 
 审核通过之后:
@@ -116,3 +116,4 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 - 构建: `./gradlew :plugin:buildPlugin` (经构建闸门), 产物 `plugin/build/distributions/autojs6-jetbrains-plugin-<版本>.zip`, 可直接从磁盘安装 (未签名的 zip 也能安装, IDE 只在 Marketplace 渠道检查签名).
 - 本地校验: 日常的 `verifyPlugin` 只跑 242 与最新版; 全矩阵 `-PverifyMatrix=full` 可以加 `-PverifySince=<大版本>` 与 `-PverifyUntil=<大版本>.*` 只跑其中一段 (例如 `-PverifySince=262 -PverifyUntil=263.*`); `:plugin:printProductsReleases` 带同样的参数可以先列出会校验哪些版本 (不下载). Plugin Verifier 的缓存放在 `plugin/build/pluginVerifier` (随 `clean` 删除), 不再是默认的用户目录 `~/.pluginVerifier`; 要放到别处时加 `-PpluginVerifierHome=<目录>` (T187). 本机跑全矩阵约需 15 GB 缓存, 另加 Gradle 缓存里每个 IDE 4 - 5 GB 的解压目录.
 - 本地签名 (可选, 需要第 2 节的文件): 在当前 shell 设 `CERTIFICATE_CHAIN="$(cat chain.crt)"`, `PRIVATE_KEY="$(cat private.pem)"`, `PRIVATE_KEY_PASSWORD=<口令>` 后运行 `./gradlew :plugin:signPlugin :plugin:verifyPluginSignature`, 产物是同目录的 `-signed.zip`. 不要把这些值写进 `gradle.properties` 或任何受版本控制的文件.
+- 用临时证书演练签名 (不需要正式证书): 在仓库之外的目录运行 `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out key.pem` 与 `openssl req -key key.pem -new -x509 -days 2 -subj "/CN=local signing test" -out chain.crt` (私钥不加密, 不设 `PRIVATE_KEY_PASSWORD`; Git Bash 里第二条前加 `MSYS_NO_PATHCONV=1`), 再像上一条那样设两个环境变量, 运行 release.yml 的同一条命令 `./gradlew build :plugin:verifyPluginProjectConfiguration :plugin:signPlugin :plugin:verifyPluginSignature`. 2026-11-26 用它确认了 `verifyPluginSignature` 的依赖修正 (本机约 4 分钟). 这样签出的 zip 不能上传, 用完连同临时证书一起删除.
