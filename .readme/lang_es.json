@@ -5,7 +5,7 @@
   "p_tagline": "Plugin de desarrollo de AutoJs6 para los IDE de JetBrains",
   "p_status": "**Estado**: la versión 1.0.0 ofrece todas las funciones de la extensión de VSCode excepto la depuración, prevista para una versión posterior; consulte las diferencias con la extensión de VSCode más abajo.",
   "h2_install": "Instalación",
-  "install_marketplace": "Desde JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, busque \"AutoJs6\" e instálelo",
+  "install_marketplace": "Desde JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, busque \"AutoJs6 Official\" (proveedor SuperMonster003) e instálelo",
   "install_disk": "Desde el disco: descargue `autojs6-jetbrains-plugin-<versión>-signed.zip` de GitHub Releases y elija `Settings` > `Plugins` > icono de engranaje > `Install Plugin from Disk...`",
   "install_requirements": "Requisitos: un IDE basado en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros) y AutoJs6 6.8.0 o posterior en el dispositivo",
   "h2_features": "Funciones",

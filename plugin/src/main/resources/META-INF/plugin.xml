@@ -6,7 +6,7 @@
 -->
 <idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
     <id>io.github.supermonster003.autojs6.jetbrains</id>
-    <name>AutoJs6</name>
+    <name>AutoJs6 Official</name>
     <vendor url="https://github.com/SuperMonster003">SuperMonster003</vendor>
 
     <description><![CDATA[

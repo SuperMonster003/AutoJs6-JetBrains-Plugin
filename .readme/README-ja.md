@@ -40,7 +40,7 @@
 
 ******
 
-- JetBrains Marketplace から: `Settings` > `Plugins` > `Marketplace` で "AutoJs6" を検索してインストールします
+- JetBrains Marketplace から: `Settings` > `Plugins` > `Marketplace` で "AutoJs6 Official" (ベンダー SuperMonster003) を検索してインストールします
 - ディスクから: GitHub Releases から `autojs6-jetbrains-plugin-<バージョン>-signed.zip` をダウンロードし, `Settings` > `Plugins` > 歯車アイコン > `Install Plugin from Disk...` を選びます
 - 要件: IntelliJ Platform 2024.2 以降をベースとする IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio など) と, デバイス上の AutoJs6 6.8.0 以降
 

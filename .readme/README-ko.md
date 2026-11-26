@@ -40,7 +40,7 @@
 
 ******
 
-- JetBrains Marketplace에서: `Settings` > `Plugins` > `Marketplace`에서 "AutoJs6"을 검색하여 설치
+- JetBrains Marketplace에서: `Settings` > `Plugins` > `Marketplace`에서 "AutoJs6 Official"(공급업체 SuperMonster003)을 검색하여 설치
 - 디스크에서: GitHub Releases에서 `autojs6-jetbrains-plugin-<버전>-signed.zip`을 내려받은 뒤 `Settings` > `Plugins` > 톱니바퀴 아이콘 > `Install Plugin from Disk...`를 선택
 - 요구 사항: IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등), 기기의 AutoJs6 6.8.0 이상
 

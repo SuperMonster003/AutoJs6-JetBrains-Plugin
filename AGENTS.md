@@ -1,6 +1,6 @@
 # AutoJs6 JetBrains 插件 (AGENTS.md)
 
-本仓库是 AutoJs6 的 JetBrains IDE 开发插件 (Marketplace 名称 `AutoJs6`, 插件 id `io.github.supermonster003.autojs6.jetbrains`). 路线图与全部决策见 `ROADMAP.md`, 它是本仓库唯一的路线图. 工作区公共约定见 `D:/idea-projects/COMMON_AGENTS.md` 与 `D:/idea-projects/.claude/rules/`. 本仓库不是 AutoJs6 宿主插件 (不是 APK), `AUTOJS6_PLUGIN_*_AGENTS.md` 不适用.
+本仓库是 AutoJs6 的 JetBrains IDE 开发插件 (Marketplace 名称 `AutoJs6 Official`, 插件 id `io.github.supermonster003.autojs6.jetbrains`). 路线图与全部决策见 `ROADMAP.md`, 它是本仓库唯一的路线图. 工作区公共约定见 `D:/idea-projects/COMMON_AGENTS.md` 与 `D:/idea-projects/.claude/rules/`. 本仓库不是 AutoJs6 宿主插件 (不是 APK), `AUTOJS6_PLUGIN_*_AGENTS.md` 不适用.
 
 ## 1. 结构
 

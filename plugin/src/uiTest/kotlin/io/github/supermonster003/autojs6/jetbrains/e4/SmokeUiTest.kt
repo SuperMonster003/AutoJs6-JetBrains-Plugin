@@ -30,9 +30,9 @@ class SmokeUiTest {
         val context = E4.context("e4-smoke", project)
         val logProblems = E4.session(context) {
             waitSmart()
-            report.step("2.1", "plugin installed from the zip: AutoJs6 1.0.0 by SuperMonster003, enabled") {
+            report.step("2.1", "plugin installed from the zip: AutoJs6 Official 1.0.0 by SuperMonster003, enabled") {
                 val plugin = probe("ping").obj().get("plugin").obj()
-                plugin.str("name") == "AutoJs6" && plugin.str("version") == "1.0.0" && plugin.str("vendor") == "SuperMonster003" && plugin.get("enabled").asBoolean
+                plugin.str("name") == "AutoJs6 Official" && plugin.str("version") == "1.0.0" && plugin.str("vendor") == "SuperMonster003" && plugin.get("enabled").asBoolean
             }
             probe("expireNotifications")
             probe("clearNotifications")

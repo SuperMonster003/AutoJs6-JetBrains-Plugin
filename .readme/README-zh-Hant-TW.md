@@ -40,7 +40,7 @@
 
 ******
 
-- 從 JetBrains Marketplace 安裝: `Settings` > `Plugins` > `Marketplace`, 搜尋 "AutoJs6" 並安裝
+- 從 JetBrains Marketplace 安裝: `Settings` > `Plugins` > `Marketplace`, 搜尋 "AutoJs6 Official" (廠商 SuperMonster003) 並安裝
 - 從磁碟安裝: 在 GitHub Releases 下載 `autojs6-jetbrains-plugin-<版本>-signed.zip`, 然後選擇 `Settings` > `Plugins` > 齒輪圖示 > `Install Plugin from Disk...`
 - 需求: 基於 IntelliJ 平台 2024.2 或更新版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 裝置上安裝 AutoJs6 6.8.0 或更新版本
 

@@ -181,7 +181,7 @@ jobs:
               else:
                   print(f"- **{root['labels'][entry['category']]}** {entry['text']}")
           print()
-          print("Install from JetBrains Marketplace (search for AutoJs6 in Settings > Plugins), or download the signed zip below and use Settings > Plugins > Install Plugin from Disk.")
+          print("Install from JetBrains Marketplace (search for AutoJs6 Official by SuperMonster003 in Settings > Plugins), or download the signed zip below and use Settings > Plugins > Install Plugin from Disk.")
           PY
 
       - name: Create the GitHub Release

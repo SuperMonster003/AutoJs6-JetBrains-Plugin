@@ -24,7 +24,7 @@ class PluginLoadingTest : BasePlatformTestCase() {
         assertNotNull("Plugin ${AutoJs6Plugin.ID} is not loaded", descriptor)
         descriptor!!
         assertTrue(descriptor.isEnabled)
-        assertEquals("AutoJs6", descriptor.name)
+        assertEquals("AutoJs6 Official", descriptor.name)
         assertEquals("SuperMonster003", descriptor.vendor)
         assertEquals(System.getProperty("autojs6.pluginVersion"), descriptor.version)
         assertEquals("242", descriptor.sinceBuild)

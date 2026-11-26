@@ -64,13 +64,13 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 | 步 | 做什么 | 谁做 |
 |---|---|---|
 | 5 | 在 Actions 页面手动运行 Release (选 master). 这是 `signPlugin` 与 `verifyPluginSignature` 第一次用正式证书运行. 1.0.0 的第一次手动运行 (45770149421) 在这里失败: IntelliJ Platform Gradle Plugin 2.20.1 的 `verifyPluginSignature` 按项目名与版本拼出输入路径, 没有接在 `signPlugin` 的输出上, Gradle 9 报缺少任务依赖; `plugin/build.gradle.kts` 已显式接上, 本地可以用临时证书演练这一步 (第 7 节). 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (连接一台设备, 运行一个脚本, 看日志; 也可以用 E4 自动化的 `SmokeUiTest`, 见 `docs/e4-automation.md`, 用 `-Pe4.pluginZip=<签名 zip>` 安装这个签名包). 命令行: `gh workflow run release.yml --ref master`, 下载用 `gh run download <运行 id> -n autojs6-jetbrains-plugin-1.0.0-signed -D <仓库之外的目录>`. 新仓库里只由 tag 与手动触发的工作流, 要等推送一笔改动 `release.yml` 的提交后才出现在 Actions 里 (1.0.0: 前两次推送后 `gh workflow run` 返回 404, 推送 `69756e2` 后才能运行) | 维护者或会话 (手动运行与下载可由会话用 `gh` 代做) |
-| 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 审核通常需要几个工作日 | 维护者 |
+| 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 上传时 Marketplace 检查名称是否与已有插件重复: 1.0.0 第一次上传时原名 `AutoJs6` 与第三方插件重名被拒 (`A plugin with the name AutoJs6 already exists on the Marketplace`), 按 ROADMAP Q100 改为 `AutoJs6 Official` 后重新推送, 运行 Release 并冒烟. 审核通常需要几个工作日 | 维护者 |
 
 审核通过之后:
 
 | 步 | 做什么 | 谁做 |
 |---|---|---|
-| 7 | 在 IDE 的插件市场里搜索 `AutoJs6`, 能搜到并能安装 (P8.6 的验收) | 维护者 |
+| 7 | 在 IDE 的插件市场里搜索 `AutoJs6 Official` (厂商 SuperMonster003; 市场里另有第三方的 `AutoJs6` 与 `AutoJs6 Connector`), 能搜到并能安装 (P8.6 的验收) | 维护者 |
 | 8 | 打 tag 并推送: `git tag v1.0.0 && git push origin v1.0.0`. 工作流跑全矩阵校验与签名, 跳过上传 (变量为 `false`), 建 GitHub Release (附签名 zip 与 `SHA256SUMS`) | 维护者或会话 |
 | 9 | 删除变量 `MARKETPLACE_PUBLISH` (或设为 `true`), 让之后的 tag 照常上传 | 维护者或会话 |
 | 10 | 发布后: 文档站 (提交 `af535c7f` 与 `9fd3290a`, 都未推送) 的 "在 JetBrains IDE 中使用" 一节随文档站的下一次推送公开; 3-Probe P9 (JetBrains 调试) 可按 `docs/debug-integration.md` 开始 | 维护者 (逐次指示) |
@@ -85,7 +85,7 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 | 文件 | 第 5 步下载的 `autojs6-jetbrains-plugin-1.0.0-signed.zip` |
 | 许可证 (License) | GNU GPL v3 (与仓库的 `LICENSE` 一致); 要填链接时用 https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/LICENSE |
 | 标签 (Tags) | 从 Marketplace 的固定列表里选最接近的: Tools Integration (首选), Android, JavaScript; 列表里有 Deployment 或 Remote 时也可以加上 |
-| 名称, 描述, change notes, 兼容版本 | 不填: 取自 zip 里的 `plugin.xml` (名称 `AutoJs6`, since-build 242, 不设 until-build) |
+| 名称, 描述, change notes, 兼容版本 | 不填: 取自 zip 里的 `plugin.xml` (名称 `AutoJs6 Official`, since-build 242, 不设 until-build) |
 | 源码 (Source code) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin |
 | 问题追踪 (Issue tracker) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/issues |
 | 文档 (Documentation) | https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin#readme |

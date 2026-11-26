@@ -40,7 +40,7 @@
 
 ******
 
-- From JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, search for "AutoJs6" and install it
+- From JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, search for "AutoJs6 Official" (vendor SuperMonster003) and install it
 - From disk: download `autojs6-jetbrains-plugin-<version>-signed.zip` from GitHub Releases, then choose `Settings` > `Plugins` > gear icon > `Install Plugin from Disk...`
 - Requirements: an IDE based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others), and AutoJs6 6.8.0 or later on the device
 

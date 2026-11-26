@@ -5,7 +5,7 @@
   "p_tagline": "JetBrains IDE 向けの AutoJs6 開発プラグイン",
   "p_status": "**状態**: バージョン 1.0.0 は, デバッグを除く VSCode 拡張機能のすべての機能を備えています (デバッグは今後のバージョンで提供予定). 違いは下の VSCode 拡張機能との違いを参照してください.",
   "h2_install": "インストール",
-  "install_marketplace": "JetBrains Marketplace から: `Settings` > `Plugins` > `Marketplace` で \"AutoJs6\" を検索してインストールします",
+  "install_marketplace": "JetBrains Marketplace から: `Settings` > `Plugins` > `Marketplace` で \"AutoJs6 Official\" (ベンダー SuperMonster003) を検索してインストールします",
   "install_disk": "ディスクから: GitHub Releases から `autojs6-jetbrains-plugin-<バージョン>-signed.zip` をダウンロードし, `Settings` > `Plugins` > 歯車アイコン > `Install Plugin from Disk...` を選びます",
   "install_requirements": "要件: IntelliJ Platform 2024.2 以降をベースとする IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio など) と, デバイス上の AutoJs6 6.8.0 以降",
   "h2_features": "機能",
