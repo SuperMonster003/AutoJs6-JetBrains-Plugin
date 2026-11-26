@@ -15,7 +15,7 @@
 
 # v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `ヒント` IntelliJ Platform 2024.2 以降をベースとする IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio など) で動作します. デバイスには AutoJs6 6.8.0 以降が必要です
 * `ヒント` コンパニオンパックの操作には, コンピューターに Node.js 22 とコマンドライン `autojs6-companion` 1.1.0 以降も必要です (`npm install -g autojs6-companion`). デプロイ先のデバイスには AutoJs6 6.8.1 以降が必要です

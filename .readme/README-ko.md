@@ -147,7 +147,7 @@ VSCode 키맵을 쓰려면 `Settings` > `Keymap`에서 `AutoJs6 (VSCode)` (macOS
 
 ### v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `힌트` IntelliJ Platform 2024.2 이상을 기반으로 하는 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 등)에서 동작하며, 기기에는 AutoJs6 6.8.0 이상이 필요합니다
 * `힌트` 컴패니언 팩 작업에는 컴퓨터에 Node.js 22와 명령줄 `autojs6-companion` 1.1.0 이상도 필요하며 (`npm install -g autojs6-companion`), 배포하려면 기기에 AutoJs6 6.8.1 이상이 필요합니다

@@ -15,7 +15,7 @@
 
 # v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `تلميح` يعمل مع بيئات التطوير المبنية على IntelliJ Platform 2024.2 أو أحدث (IntelliJ IDEA و WebStorm و PyCharm و Android Studio وغيرها), ويتطلب الجهاز AutoJs6 6.8.0 أو أحدث
 * `تلميح` تتطلب إجراءات الحزم المرافقة أيضا Node.js 22 وأداة سطر الأوامر `autojs6-companion` 1.1.0 أو أحدث على الحاسوب (`npm install -g autojs6-companion`), ويتطلب النشر AutoJs6 6.8.1 أو أحدث على الأجهزة

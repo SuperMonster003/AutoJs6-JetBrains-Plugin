@@ -147,7 +147,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 
 ### v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `Hint` Works with IDEs based on the IntelliJ Platform 2024.2 or later (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and others); devices need AutoJs6 6.8.0 or later
 * `Hint` The companion pack actions also need Node.js 22 and the command line `autojs6-companion` 1.1.0 or later on the computer (`npm install -g autojs6-companion`); deploying needs AutoJs6 6.8.1 or later on the devices

@@ -147,7 +147,7 @@ El plugin no recopila telemetría. Solo accede a la red para las conexiones con 
 
 ### v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `Sugerencia` Funciona con IDE basados en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros); los dispositivos necesitan AutoJs6 6.8.0 o posterior
 * `Sugerencia` Las acciones de paquetes complementarios también necesitan Node.js 22 y la línea de comandos `autojs6-companion` 1.1.0 o posterior en el equipo (`npm install -g autojs6-companion`); desplegar necesita AutoJs6 6.8.1 o posterior en los dispositivos

@@ -147,7 +147,7 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 
 ### v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `提示` 适用于基于 IntelliJ 平台 2024.2 及以上版本的 IDE (IntelliJ IDEA, WebStorm, PyCharm, Android Studio 等), 设备上需要 AutoJs6 6.8.0 或更高版本
 * `提示` 伴生包命令另需电脑上的 Node.js 22 与命令行 `autojs6-companion` 1.1.0 或更高版本 (`npm install -g autojs6-companion`), 部署到设备需要设备上的 AutoJs6 6.8.1 或更高版本

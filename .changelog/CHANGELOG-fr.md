@@ -15,7 +15,7 @@
 
 # v1.0.0
 
-###### 2026/11/20
+###### 2026/11/26
 
 * `Astuce` Fonctionne avec les IDE basés sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.); les appareils doivent disposer d'AutoJs6 6.8.0 ou ultérieur
 * `Astuce` Les actions des packs compagnons nécessitent aussi Node.js 22 et la ligne de commande `autojs6-companion` 1.1.0 ou ultérieure sur l'ordinateur (`npm install -g autojs6-companion`); le déploiement nécessite AutoJs6 6.8.1 ou ultérieur sur les appareils
