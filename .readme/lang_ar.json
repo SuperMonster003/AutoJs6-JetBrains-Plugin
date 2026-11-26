@@ -6,7 +6,7 @@
   "p_status": "**الحالة**: يوفر الإصدار 1.0.0 كل ميزات إضافة VSCode عدا التنقيح, وهو مخطط له في إصدار لاحق; راجع الاختلافات عن إضافة VSCode أدناه.",
   "h2_install": "التثبيت",
   "install_marketplace": "من JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, ابحث عن \"AutoJs6\" وثبّته",
-  "install_disk": "من القرص: نزّل `autojs6-jetbrains-plugin-<version>.zip` من GitHub Releases, ثم اختر `Settings` > `Plugins` > أيقونة الترس > `Install Plugin from Disk...`",
+  "install_disk": "من القرص: نزّل `autojs6-jetbrains-plugin-<version>-signed.zip` من GitHub Releases, ثم اختر `Settings` > `Plugins` > أيقونة الترس > `Install Plugin from Disk...`",
   "install_requirements": "المتطلبات: بيئة تطوير مبنية على IntelliJ Platform 2024.2 أو أحدث (IntelliJ IDEA و WebStorm و PyCharm و Android Studio وغيرها), و AutoJs6 6.8.0 أو أحدث على الجهاز",
   "h2_features": "الميزات",
   "feature_connect": "أربع طرق للاتصال: يتصل الجهاز ببيئة التطوير عبر الشبكة المحلية أو بمسح رمز QR, أو تتصل بيئة التطوير بالجهاز عبر الشبكة المحلية (مع الاكتشاف التلقائي) أو عبر ADB; تُؤكَّد الأجهزة غير المعروفة قبل اتصالها, ويمكن إدارة الأجهزة الموثوقة",

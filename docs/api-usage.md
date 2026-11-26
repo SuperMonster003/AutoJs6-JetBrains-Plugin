@@ -8,7 +8,7 @@
 ./gradlew :plugin:printProductsReleases :plugin:verifyPlugin -PverifyMatrix=full
 ```
 
-报告在 `plugin/build/reports/pluginVerifier/<IDE>/report.html`. 首次结果与环境见 `docs/evidence/verify-2026-11-20.md` (`ba92008`); 发布前对最终包的复核见 `docs/evidence/verify-2026-11-23.md` (`a7532b2`, T212), 8 个版本报出的用法与本文件第 2 - 4 节完全相同, Q97 = B (T209) 新用的 `TextConsoleBuilderImpl.setUsePredefinedMessageFilter` 与 `UrlFilter` 是公开 API, 没有报出.
+报告在 `plugin/build/reports/pluginVerifier/<IDE>/report.html`. 首次结果与环境见 `docs/evidence/verify-2026-11-20.md` (`6689950`); 发布前对最终包的复核见 `docs/evidence/verify-2026-11-23.md` (`d17dd85`, T212), 8 个版本报出的用法与本文件第 2 - 4 节完全相同, Q97 = B (T209) 新用的 `TextConsoleBuilderImpl.setUsePredefinedMessageFilter` 与 `UrlFilter` 是公开 API, 没有报出.
 
 ## 1. 原则
 

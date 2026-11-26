@@ -41,7 +41,7 @@
 ******
 
 - Из JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, найдите "AutoJs6" и установите
-- С диска: скачайте `autojs6-jetbrains-plugin-<версия>.zip` из GitHub Releases, затем выберите `Settings` > `Plugins` > значок шестерёнки > `Install Plugin from Disk...`
+- С диска: скачайте `autojs6-jetbrains-plugin-<версия>-signed.zip` из GitHub Releases, затем выберите `Settings` > `Plugins` > значок шестерёнки > `Install Plugin from Disk...`
 - Требования: IDE на базе IntelliJ Platform 2024.2 или новее (IntelliJ IDEA, WebStorm, PyCharm, Android Studio и другие) и AutoJs6 6.8.0 или новее на устройстве
 
 ******

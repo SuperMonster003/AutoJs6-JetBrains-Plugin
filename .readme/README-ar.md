@@ -41,7 +41,7 @@
 ******
 
 - من JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, ابحث عن "AutoJs6" وثبّته
-- من القرص: نزّل `autojs6-jetbrains-plugin-<version>.zip` من GitHub Releases, ثم اختر `Settings` > `Plugins` > أيقونة الترس > `Install Plugin from Disk...`
+- من القرص: نزّل `autojs6-jetbrains-plugin-<version>-signed.zip` من GitHub Releases, ثم اختر `Settings` > `Plugins` > أيقونة الترس > `Install Plugin from Disk...`
 - المتطلبات: بيئة تطوير مبنية على IntelliJ Platform 2024.2 أو أحدث (IntelliJ IDEA و WebStorm و PyCharm و Android Studio وغيرها), و AutoJs6 6.8.0 أو أحدث على الجهاز
 
 ******
