@@ -60,7 +60,7 @@ python -m unittest discover -s .python/tests
 ## 5. 提交与文件边界
 
 - 提交身份用仓库级 `SuperMonster003 <30370009+SuperMonster003@users.noreply.github.com>` (已写入 `.git/config`), 提交前用 `git config user.email` 核对. 提交信息不加 attribution 行.
-- 只在 master 上本地提交; 推送, 建仓, 发布与上架都要维护者逐次指示 (T32).
+- 只在 master 上本地提交; 推送, 建仓, 发布与上架都要维护者逐次指示 (T32). 1.0.0 已于 2026-11-26 发布, 仓库变量 `MARKETPLACE_PUBLISH` 已删: 推送 `v*` tag 会直接上传到 Marketplace 并建 GitHub Release (`docs/releasing.md` 第 6 节).
 - 同一时刻最多两个子会话写本仓库 (T30), 各自只提交自己的文件与自己的 hunk: `plugin` 模块按功能分包 (`connection`, `run`, `log`, `project`, `remotefs`, `extras`), 功能配置写进对应的 `autojs6-*.xml`, bundle 只改自己功能前缀的分段. 共享文件 (`plugin.xml`, `gradle.properties`, 构建脚本, `.changelog/lang_*.json`) 有他人未提交改动时只暂存自己的 hunk.
 - 不改其他仓库: VSCode 扩展, 宿主与命令行仓库在本仓库的条目里只读 (宿主配套属 P7, 由宿主子会话做).
 

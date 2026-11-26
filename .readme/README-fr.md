@@ -27,6 +27,7 @@
   <p>
     <a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/SuperMonster003/AutoJs6-JetBrains-Plugin?color=009688"/></a>
     <a href="https://github.com/SuperMonster003/AutoJs6"><img alt="AutoJs6" src="https://img.shields.io/badge/autojs6-%3E%3D%206.8.0-67a91b"/></a>
+    <a href="https://plugins.jetbrains.com/plugin/36490-autojs6-official"><img alt="JetBrains Marketplace" src="https://img.shields.io/jetbrains/plugin/v/36490?label=marketplace&color=087cfa"/></a>
     <a href="https://plugins.jetbrains.com/docs/intellij/build-number-ranges.html"><img alt="IntelliJ Platform" src="https://img.shields.io/badge/intellij%20platform-%3E%3D%202024.2-eb8031"/></a>
     <a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-534BAE"/></a>
   </p>
@@ -40,8 +41,8 @@
 
 ******
 
-- Depuis JetBrains Marketplace: `Settings` > `Plugins` > `Marketplace`, recherchez "AutoJs6 Official" (éditeur SuperMonster003) et installez-le
-- Depuis le disque: téléchargez `autojs6-jetbrains-plugin-<version>-signed.zip` dans GitHub Releases, puis choisissez `Settings` > `Plugins` > icône d'engrenage > `Install Plugin from Disk...`
+- Depuis [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, recherchez "AutoJs6 Official" (éditeur SuperMonster003) et installez-le
+- Depuis le disque: téléchargez `autojs6-jetbrains-plugin-<version>-signed.zip` dans [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases), puis choisissez `Settings` > `Plugins` > icône d'engrenage > `Install Plugin from Disk...`
 - Prérequis: un IDE basé sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.) et AutoJs6 6.8.0 ou ultérieur sur l'appareil
 
 ******

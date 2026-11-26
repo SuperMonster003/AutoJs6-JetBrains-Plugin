@@ -48,7 +48,7 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 
 ## 5. 首次发布 1.0.0 的顺序
 
-与看板笔记 `jb-p8-release-e4-checklist.md` 第 11 节一致 (那里是摘要). 1.0.0 按伴生包的命令行 1.1.0 路径发布 (Q98 = 先发布, 2026-11-23): 制作时手动输入插件名, 部署时逐行输出加不确定进度; 插件列表与按设备进度条在后续版本 (ROADMAP P10). "谁做" 一栏: "维护者" 是只能由维护者做的 (账号, 证书, 令牌, 上架); "维护者或会话" 是会话在维护者逐次指示后可以代做的. 每一步的命令, 预期结果与出错时的退回, 另见交接清单 (看板笔记 `jb-release-prep-handoff.md`).
+与看板笔记 `jb-p8-release-e4-checklist.md` 第 11 节一致 (那里是摘要). 1.0.0 按伴生包的命令行 1.1.0 路径发布 (Q98 = 先发布, 2026-11-23): 制作时手动输入插件名, 部署时逐行输出加不确定进度; 插件列表与按设备进度条在后续版本 (ROADMAP P10). "谁做" 一栏: "维护者" 是只能由维护者做的 (账号, 证书, 令牌, 上架); "维护者或会话" 是会话在维护者逐次指示后可以代做的. 每一步的命令, 预期结果与出错时的退回, 另见交接清单 (看板笔记 `jb-release-prep-handoff.md`). 1.0.0 已于 2026-11-26 按本节发布 (插件页 https://plugins.jetbrains.com/plugin/36490-autojs6-official, GitHub Release https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases/tag/v1.0.0), 下表保留实际经过.
 
 发布前:
 
@@ -64,15 +64,15 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 | 步 | 做什么 | 谁做 |
 |---|---|---|
 | 5 | 在 Actions 页面手动运行 Release (选 master). 这是 `signPlugin` 与 `verifyPluginSignature` 第一次用正式证书运行. 1.0.0 的第一次手动运行 (45770149421) 在这里失败: IntelliJ Platform Gradle Plugin 2.20.1 的 `verifyPluginSignature` 按项目名与版本拼出输入路径, 没有接在 `signPlugin` 的输出上, Gradle 9 报缺少任务依赖; `plugin/build.gradle.kts` 已显式接上, 本地可以用临时证书演练这一步 (第 7 节). 下载产物里的 `autojs6-jetbrains-plugin-1.0.0-signed.zip`, 在一个 IDE 里用 Settings > Plugins > 齿轮 > Install Plugin from Disk 安装并冒烟 (连接一台设备, 运行一个脚本, 看日志; 也可以用 E4 自动化的 `SmokeUiTest`, 见 `docs/e4-automation.md`, 用 `-Pe4.pluginZip=<签名 zip>` 安装这个签名包). 命令行: `gh workflow run release.yml --ref master`, 下载用 `gh run download <运行 id> -n autojs6-jetbrains-plugin-1.0.0-signed -D <仓库之外的目录>`. 新仓库里只由 tag 与手动触发的工作流, 要等推送一笔改动 `release.yml` 的提交后才出现在 Actions 里 (1.0.0: 前两次推送后 `gh workflow run` 返回 404, 推送 `69756e2` 后才能运行) | 维护者或会话 (手动运行与下载可由会话用 `gh` 代做) |
-| 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 上传时 Marketplace 检查名称是否与已有插件重复: 1.0.0 第一次上传时原名 `AutoJs6` 与第三方插件重名被拒 (`A plugin with the name AutoJs6 already exists on the Marketplace`), 按 ROADMAP Q100 改为 `AutoJs6 Official` 后重新推送, 运行 Release 并冒烟. 审核通常需要几个工作日 | 维护者 |
+| 6 | 在 Marketplace 网站上传这个 zip, 按第 5.1 节填写并补上截图, 提交审核. 描述, change notes 与兼容版本来自 zip 里的 `plugin.xml`, 不必另写. 上传时 Marketplace 检查名称是否与已有插件重复: 1.0.0 第一次上传时原名 `AutoJs6` 与第三方插件重名被拒 (`A plugin with the name AutoJs6 already exists on the Marketplace`), 按 ROADMAP Q100 改为 `AutoJs6 Official` 后重新推送, 运行 Release 并冒烟. 审核通常需要几个工作日 (1.0.0 上传当天就审核通过并公开, Marketplace 插件 id 36490) | 维护者 |
 
 审核通过之后:
 
 | 步 | 做什么 | 谁做 |
 |---|---|---|
 | 7 | 在 IDE 的插件市场里搜索 `AutoJs6 Official` (厂商 SuperMonster003; 市场里另有第三方的 `AutoJs6` 与 `AutoJs6 Connector`), 能搜到并能安装 (P8.6 的验收) | 维护者 |
-| 8 | 打 tag 并推送: `git tag v1.0.0 && git push origin v1.0.0`. 工作流跑全矩阵校验与签名, 跳过上传 (变量为 `false`), 建 GitHub Release (附签名 zip 与 `SHA256SUMS`) | 维护者或会话 |
-| 9 | 删除变量 `MARKETPLACE_PUBLISH` (或设为 `true`), 让之后的 tag 照常上传 | 维护者或会话 |
+| 8 | 打 tag 并推送: `git tag v1.0.0 && git push origin v1.0.0`. 工作流跑全矩阵校验与签名, 跳过上传 (变量为 `false`), 建 GitHub Release (附签名 zip 与 `SHA256SUMS`). 1.0.0: tag 指向 `5bbb177`, 工作流 45850676427 全部通过; 签名构建可复现, Release 里的 zip 与第 5 步下载并上传的逐字节相同 (Marketplace 上的文件略大, 是它另加了自己的签名) | 维护者或会话 |
+| 9 | 删除变量 `MARKETPLACE_PUBLISH` (或设为 `true`), 让之后的 tag 照常上传 (1.0.0: 2026-11-26 已删) | 维护者或会话 |
 | 10 | 发布后: 文档站 (提交 `af535c7f` 与 `9fd3290a`, 都未推送) 的 "在 JetBrains IDE 中使用" 一节随文档站的下一次推送公开; 3-Probe P9 (JetBrains 调试) 可按 `docs/debug-integration.md` 开始 | 维护者 (逐次指示) |
 
 ### 5.1 Marketplace 表单
@@ -108,7 +108,7 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 ## 6. 之后的版本
 
 1. 改 `gradle.properties` 的 `pluginVersion`, changelog 十种语言加新版本 (`released_date` 写发布日期), 运行 `python .python/generate_markdown.py`, 提交并推送.
-2. 打 tag `v<版本>` 并推送. 工作流上传到 Marketplace (更新同样要经审核) 并建 GitHub Release.
+2. 打 tag `v<版本>` 并推送. 工作流上传到 Marketplace (更新同样要经审核) 并建 GitHub Release. 变量 `MARKETPLACE_PUBLISH` 已在 1.0.0 发布后删除, 所以 tag 一推送就会上传; 想先核对签名包时, 先在 Actions 手动运行 Release (同一提交的签名构建与 tag 构建逐字节相同), 下载产物核对后再打 tag.
 3. 上传失败而 Release 未建时, 修正后删掉远端 tag 再打一次; 上传成功而 Release 失败时, 设 `MARKETPLACE_PUBLISH=false` 后重跑该 tag 的工作流 (Re-run all jobs), 再删变量.
 
 ## 7. 本地构建与签名
