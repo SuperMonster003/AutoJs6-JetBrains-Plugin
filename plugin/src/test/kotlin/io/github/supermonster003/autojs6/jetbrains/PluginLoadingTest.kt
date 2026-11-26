@@ -2,8 +2,10 @@ package io.github.supermonster003.autojs6.jetbrains
 
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.ide.plugins.cl.PluginAwareClassLoader
+import com.intellij.openapi.util.IconLoader
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.supermonster003.autojs6.devprotocol.ProtocolDefaults
+import java.awt.GraphicsEnvironment
 
 /**
  * Platform test (P0.1): the descriptor with all xi:include files loads in the test IDE, the bundled
@@ -56,14 +58,24 @@ class PluginLoadingTest : BasePlatformTestCase() {
         assertEquals(2, ProtocolDefaults.PROTOCOL_VERSION)
     }
 
+    /**
+     * In a headless JVM (Linux CI has no display) the platform does not load icons: IconLoader starts deactivated
+     * (`!GraphicsEnvironment.isHeadless()`) and every icon paints the empty 1 x 1 image. The icons are activated for
+     * this check and the previous state is restored, so the sizes below come from the SVG files on every OS.
+     */
     fun testBundleAndIconsResolve() {
         assertEquals("AutoJs6", AutoJs6Bundle.message("toolwindow.stripe.AutoJs6"))
         assertTrue(AutoJs6Bundle.message("connection.handshake.host.too.old", ProtocolDefaults.MIN_HOST_VERSION, "6.7.0", 4900).contains("6.8.0"))
-        for (icon in listOf(AutoJs6Icons.AutoJs6, AutoJs6Icons.Device, AutoJs6Icons.DeviceDisconnected)) {
-            assertEquals(16, icon.iconWidth)
-        }
-        for (icon in listOf(AutoJs6Icons.ToolWindow, AutoJs6Icons.ToolWindowLog)) {
-            assertTrue(icon.iconWidth in setOf(13, 16, 20))
+        IconLoader.activate()
+        try {
+            for ((name, icon) in listOf("AutoJs6" to AutoJs6Icons.AutoJs6, "Device" to AutoJs6Icons.Device, "DeviceDisconnected" to AutoJs6Icons.DeviceDisconnected)) {
+                assertEquals("width of $name", 16, icon.iconWidth)
+            }
+            for ((name, icon) in listOf("ToolWindow" to AutoJs6Icons.ToolWindow, "ToolWindowLog" to AutoJs6Icons.ToolWindowLog)) {
+                assertTrue("width of $name is ${icon.iconWidth}", icon.iconWidth in setOf(13, 16, 20))
+            }
+        } finally {
+            if (GraphicsEnvironment.isHeadless()) IconLoader.deactivate()
         }
     }
 }
