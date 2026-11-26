@@ -3,6 +3,7 @@
 #   variable MARKETPLACE_PUBLISH is 'false'), then a GitHub Release with the signed zip and its SHA256SUMS.
 # - Manual run (workflow_dispatch): the same checks and the signed zip as a workflow artifact, without publishing and
 #   without a GitHub Release. The first Marketplace upload is done by hand with this zip (docs/releasing.md).
+#   Start it with: gh workflow run release.yml --ref master
 name: Release
 
 on:
