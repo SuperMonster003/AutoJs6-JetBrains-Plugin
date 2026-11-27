@@ -15,6 +15,10 @@
           "text": "La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo (recién instalado, primero hay que activarlo en el centro de plugins de AutoJs6); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
+          "category": "hint",
+          "text": "La lista de plugins, el progreso por dispositivo y la cancelación segura de las acciones de paquetes complementarios necesitan la línea de comandos `autojs6-companion` 1.2.0 o posterior (`npm install -g autojs6-companion@latest`); con la línea de comandos 1.1.0, las acciones de paquetes complementarios funcionan como antes (nombres de plugins escritos a mano, sin progreso por dispositivo, cancelar solo deja de esperar)"
+        },
+        {
           "category": "feature",
           "text": "Depurar scripts en el dispositivo: se inicia desde el menú contextual del editor o de la vista de proyecto, la barra de herramientas principal, `Tools` > `AutoJs6`, el botón Debug de las configuraciones de ejecución de AutoJs6 o la nueva configuración de ejecución `AutoJs6 Debug`, con puntos de interrupción (también condicionales y puntos de registro), ejecución paso a paso, pila de llamadas, variables y evaluación; se pueden depurar archivos únicos, proyectos AutoJs6 y archivos del dispositivo, o adjuntarse a un script en ejecución"
         },
@@ -29,6 +33,18 @@
         {
           "category": "feature",
           "text": "Scripts hijos: los scripts iniciados con `engines.execScript` / `execScriptFile` se depuran en la misma sesión, o cada uno en su propia sesión de depuración"
+        },
+        {
+          "category": "feature",
+          "text": "Lista de plugins del índice oficial al crear un paquete complementario: marcar los plugins que se añaden, filtrar por título, nombre o nombre de paquete, y ver la descripción, el nombre de paquete, las ABI y la versión de AutoJs6 requerida del plugin seleccionado; los plugins que no están en la lista se pueden seguir escribiendo en `Other plugins`"
+        },
+        {
+          "category": "feature",
+          "text": "Progreso por dispositivo al desplegar en varios dispositivos: cuántos dispositivos han terminado y el paso en que está cada uno (descarga, instalación, entrega del paquete a AutoJs6, aplicación); al crear un paquete complementario se muestra lo que se descarga y se escribe"
+        },
+        {
+          "category": "improvement",
+          "text": "Mejorada la cancelación del despliegue y de la creación de paquetes complementarios, que pasa a ser una cancelación segura: un despliegue se detiene tras el paso en curso y omite los pasos no empezados, los dispositivos y pasos omitidos se listan en la pestaña `Companion Pack`, y volver a desplegar los completa; una creación cancelada antes de escribir el paquete no deja ningún archivo"
         }
       ]
     },

@@ -15,6 +15,10 @@
           "text": "调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
+          "category": "hint",
+          "text": "伴生包命令的插件列表, 按设备显示的进度与安全取消需要命令行 `autojs6-companion` 1.2.0 或更高版本 (`npm install -g autojs6-companion@latest`); 命令行是 1.1.0 时伴生包命令照旧可用 (手动输入插件名, 不按设备显示进度, 取消时只停止等待)"
+        },
+        {
           "category": "feature",
           "text": "在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本"
         },
@@ -29,6 +33,18 @@
         {
           "category": "feature",
           "text": "子脚本: `engines.execScript` / `execScriptFile` 启动的脚本可以在同一个会话中调试, 也可以每个子脚本单独一个调试会话"
+        },
+        {
+          "category": "feature",
+          "text": "制作伴生包时从官方索引的插件列表中勾选插件, 可按标题, 名称或包名筛选, 并显示所选插件的说明, 包名, ABI 与所需的 AutoJs6 版本; 列表中没有的插件仍可在 `Other plugins` 中输入"
+        },
+        {
+          "category": "feature",
+          "text": "部署到多台设备时按设备显示进度: 已结束的台数, 以及每台设备正在进行的步骤 (下载, 安装, 交给 AutoJs6, 应用); 制作伴生包时显示正在下载与写入的内容"
+        },
+        {
+          "category": "improvement",
+          "text": "部署与制作伴生包时的取消改为安全取消: 部署在当前步骤完成后停止, 没开始的步骤不再进行, 被跳过的设备与步骤列在 `Companion Pack` 标签中, 再部署一次即可补齐; 在写出伴生包之前取消制作时不留下文件"
         }
       ]
     },
