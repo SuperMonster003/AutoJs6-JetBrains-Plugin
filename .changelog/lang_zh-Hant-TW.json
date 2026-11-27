@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "偵錯需要 IDE 中的 LSP4IJ 外掛 0.30.0 或更新版本 (選用相依項目, 缺少時會提示安裝), 以及裝置上的 AutoJs6 6.8.1 或更新版本與 3-Probe Debugger 外掛; Node.js 指令碼的自動附加需要具備 JavaScript 偵錯工具的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "偵錯需要 IDE 中的 LSP4IJ 外掛 0.30.0 或更新版本 (選用相依項目, 缺少時會提示安裝), 以及裝置上的 AutoJs6 6.8.1 或更新版本與 3-Probe Debugger 外掛 (剛安裝的要先在 AutoJs6 的外掛程式中心開啟它的開關); Node.js 指令碼的自動附加需要具備 JavaScript 偵錯工具的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
           "category": "feature",

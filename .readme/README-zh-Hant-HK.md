@@ -169,7 +169,7 @@ F6 系列在 JetBrains IDE 中是重構快捷鍵, 因此默認快捷鍵是兩段
 
 ###### 2026/11/27
 
-* `提示` 調試需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可選依賴, 缺少時會提示安裝), 以及設備上的 AutoJs6 6.8.1 或更高版本與 3-Probe Debugger 插件; Node.js 腳本的自動附加需要帶 JavaScript 調試器的 IDE (WebStorm, IntelliJ IDEA Ultimate)
+* `提示` 調試需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可選依賴, 缺少時會提示安裝), 以及設備上的 AutoJs6 6.8.1 或更高版本與 3-Probe Debugger 插件 (剛安裝的要先在 AutoJs6 的插件中心打開它的開關); Node.js 腳本的自動附加需要帶 JavaScript 調試器的 IDE (WebStorm, IntelliJ IDEA Ultimate)
 * `新增` 在設備上調試腳本: 從編輯器或項目視圖的右鍵菜單, 主工具欄, `Tools` > `AutoJs6`, AutoJs6 運行配置的 Debug 按鈕或新的 `AutoJs6 Debug` 運行配置開始, 支持斷點 (含條件斷點與日誌斷點), 單步, 調用棧, 變量與求值; 可以調試單個文件, AutoJs6 項目與設備文件, 也可以附加到運行中的腳本
 * `新增` 調試通道自動選擇 ADB 轉發, 局域網直連或 AutoJs6 的開發連接隧道; 第一次經局域網調試時在手機上確認, 選擇 "允許並記住" 後配對密鑰保存在 IDE 的密碼存儲中, 在手機上撤銷後自動刪除
 * `新增` Node.js 腳本: 帶 JavaScript 調試器的 IDE 自動附加 "Attach to Node.js/Chrome" 調試會話, 並隨 AutoJs6 調試會話一起結束; 其他 IDE 給出可在 Chrome DevTools 中打開的地址

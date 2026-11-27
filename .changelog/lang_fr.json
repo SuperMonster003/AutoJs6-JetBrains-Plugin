@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil; l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil (fraîchement installé, il doit d'abord être activé dans le centre de plugins d'AutoJs6); l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
           "category": "feature",

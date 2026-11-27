@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "デバッグには IDE の LSP4IJ プラグイン 0.30.0 以降 (任意の依存関係で, ないときはインストールを案内します) と, デバイス上の AutoJs6 6.8.1 以降および 3-Probe Debugger プラグインが必要です. Node.js スクリプトの自動アタッチには JavaScript デバッガーを備えた IDE (WebStorm, IntelliJ IDEA Ultimate) が必要です"
+          "text": "デバッグには IDE の LSP4IJ プラグイン 0.30.0 以降 (任意の依存関係で, ないときはインストールを案内します) と, デバイス上の AutoJs6 6.8.1 以降および 3-Probe Debugger プラグイン (インストールしたばかりのときは, 先に AutoJs6 のプラグインセンターでスイッチをオンにします) が必要です. Node.js スクリプトの自動アタッチには JavaScript デバッガーを備えた IDE (WebStorm, IntelliJ IDEA Ultimate) が必要です"
         },
         {
           "category": "feature",

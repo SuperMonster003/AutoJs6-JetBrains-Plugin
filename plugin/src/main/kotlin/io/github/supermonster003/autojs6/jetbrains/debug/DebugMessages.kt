@@ -51,7 +51,7 @@ object DebugMessages {
             "not_installed" -> AutoJs6Bundle.message("debug.problem.not.installed", deviceName)
             "plugin_disabled" -> AutoJs6Bundle.message("debug.problem.plugin.disabled", deviceName)
             "application_disabled" -> AutoJs6Bundle.message("debug.problem.app.disabled", deviceName)
-            "activation_required" -> AutoJs6Bundle.message("debug.problem.activation.required", deviceName)
+            "activation_required" -> AutoJs6Bundle.message("debug.problem.activation.required", deviceName) + " " + firstOpen()
             "authorization_required" -> AutoJs6Bundle.message("debug.problem.authorization.required", deviceName)
             "incompatible" -> AutoJs6Bundle.message("debug.problem.incompatible", deviceName, problem.pluginVersion.orEmpty())
                 .replace(Regex(" {2,}"), " ")
@@ -64,8 +64,15 @@ object DebugMessages {
             DebugProblem.NoChannel.Kind.NO_DIRECT_ROUTE -> AutoJs6Bundle.message("debug.problem.no.direct.route", deviceName)
             DebugProblem.NoChannel.Kind.NO_WAY -> AutoJs6Bundle.message("debug.problem.no.way", deviceName)
         }
-        is DebugProblem.Unreachable -> AutoJs6Bundle.message("debug.problem.unreachable", deviceName, problem.failures.joinToString("; "))
+        is DebugProblem.Unreachable -> AutoJs6Bundle.message("debug.problem.unreachable", deviceName, problem.failures.joinToString("; ")) + " " + firstOpen()
     }
+
+    /**
+     * The hint for the failures where the phone answers but 3-Probe Debugger does not listen (3-Probe N1): a new install
+     * stays in the Android stopped state until it is opened once; opening the plugin center of AutoJs6 ends that state,
+     * and the switch there has to be on anyway.
+     */
+    fun firstOpen(): String = AutoJs6Bundle.message("debug.problem.first.open")
 
     private fun notification(type: NotificationType, text: String, group: String = ConnectionNotifications.GROUP): Notification =
         NotificationGroupManager.getInstance().getNotificationGroup(group).createNotification(text, type)

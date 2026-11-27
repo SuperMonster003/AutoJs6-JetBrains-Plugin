@@ -17,7 +17,7 @@
 
 ###### 2026/11/27
 
-* `Hint` Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device; the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate)
+* `Hint` Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device (a newly installed one has to be turned on in the plugin center of AutoJs6 first); the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate)
 * `Feature` Debug scripts on the device: start from the context menu of the editor or the Project view, the main toolbar, `Tools` > `AutoJs6`, the Debug button of the AutoJs6 run configurations or the new `AutoJs6 Debug` run configuration, with breakpoints (also conditional breakpoints and log points), stepping, call stack, variables and evaluation; debug single files, AutoJs6 projects and device files, or attach to a running script
 * `Feature` The debug channel is chosen automatically: ADB forward, LAN direct or the development connection tunnel of AutoJs6; the first debug over the LAN is confirmed on the phone, and after "Allow and remember" the pairing key is kept in the password storage of the IDE and removed when the phone revokes the computer
 * `Feature` Node.js scripts: IDEs with the JavaScript debugger attach an "Attach to Node.js/Chrome" debug session automatically, which ends with the AutoJs6 debug session; other IDEs show an address to open in Chrome DevTools

@@ -87,7 +87,7 @@ sealed class DebugProblem(val actions: List<GuidanceAction>) {
             "not_installed" -> "3-Probe Debugger is not installed on $deviceName. Install it from the plugin center of AutoJs6, then try again"
             "plugin_disabled" -> "3-Probe Debugger is turned off in the plugin center of AutoJs6 on $deviceName. Turn it on, then try again"
             "application_disabled" -> "The 3-Probe Debugger app is disabled in the Android settings of $deviceName. Enable it, then try again"
-            "activation_required" -> "3-Probe Debugger on $deviceName has to be activated first: open it once from the plugin center of AutoJs6, then try again"
+            "activation_required" -> "3-Probe Debugger on $deviceName has to be activated first. $FIRST_OPEN"
             "authorization_required" -> "3-Probe Debugger on $deviceName waits for authorization: allow it in the plugin center of AutoJs6, then try again"
             "incompatible" -> "3-Probe Debugger ${pluginVersion.orEmpty()} on $deviceName does not work with this AutoJs6 version. Update AutoJs6 and the plugin, then try again".replace(Regex(" {2,}"), " ")
             else -> "3-Probe Debugger is not available on $deviceName (${reason ?: "unavailable"})"
@@ -99,7 +99,17 @@ sealed class DebugProblem(val actions: List<GuidanceAction>) {
             NoChannel.Kind.NO_DIRECT_ROUTE -> "$deviceName has no direct route for debugging (connected through adb reverse?); use the tunnel or connect over ADB or the LAN"
             NoChannel.Kind.NO_WAY -> "AutoJs6 on $deviceName offers no way to reach its debugger on this connection"
         }
-        is Unreachable -> "Cannot reach 3-Probe Debugger on $deviceName (${failures.joinToString("; ")})"
+        is Unreachable -> "Cannot reach 3-Probe Debugger on $deviceName (${failures.joinToString("; ")}). $FIRST_OPEN"
+    }
+
+    companion object {
+        /**
+         * Added to [PluginUnavailable] `activation_required` and [Unreachable], the failures where the phone answers but
+         * 3-Probe Debugger does not listen (3-Probe N1): a new install stays in the Android stopped state until it is
+         * opened once; opening the plugin center of AutoJs6 ends that state, and the switch there has to be on anyway.
+         */
+        const val FIRST_OPEN: String = "A newly installed 3-Probe Debugger has to be opened once on the device first: " +
+            "open the plugin center of AutoJs6 and turn 3-Probe Debugger on there, then try again"
     }
 }
 

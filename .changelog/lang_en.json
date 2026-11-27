@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device; the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device (a newly installed one has to be turned on in the plugin center of AutoJs6 first); the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
           "category": "feature",

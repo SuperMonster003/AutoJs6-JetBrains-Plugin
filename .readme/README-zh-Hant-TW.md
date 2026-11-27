@@ -169,7 +169,7 @@ F6 系列在 JetBrains IDE 中是重構快速鍵, 因此預設快速鍵是兩段
 
 ###### 2026/11/27
 
-* `提示` 偵錯需要 IDE 中的 LSP4IJ 外掛 0.30.0 或更新版本 (選用相依項目, 缺少時會提示安裝), 以及裝置上的 AutoJs6 6.8.1 或更新版本與 3-Probe Debugger 外掛; Node.js 指令碼的自動附加需要具備 JavaScript 偵錯工具的 IDE (WebStorm, IntelliJ IDEA Ultimate)
+* `提示` 偵錯需要 IDE 中的 LSP4IJ 外掛 0.30.0 或更新版本 (選用相依項目, 缺少時會提示安裝), 以及裝置上的 AutoJs6 6.8.1 或更新版本與 3-Probe Debugger 外掛 (剛安裝的要先在 AutoJs6 的外掛程式中心開啟它的開關); Node.js 指令碼的自動附加需要具備 JavaScript 偵錯工具的 IDE (WebStorm, IntelliJ IDEA Ultimate)
 * `新增` 在裝置上偵錯指令碼: 從編輯器或專案檢視的右鍵選單, 主工具列, `Tools` > `AutoJs6`, AutoJs6 執行設定的 Debug 按鈕或新的 `AutoJs6 Debug` 執行設定開始, 支援中斷點 (含條件中斷點與記錄點), 逐步執行, 呼叫堆疊, 變數與求值; 可以偵錯單一檔案, AutoJs6 專案與裝置檔案, 也可以附加到執行中的指令碼
 * `新增` 偵錯的傳輸方式自動選擇 ADB 轉送, 區域網直連或 AutoJs6 的開發連線通道; 第一次經區域網偵錯時在手機上確認, 選擇 "允許並記住" 後配對金鑰儲存在 IDE 的密碼儲存區中, 在手機上撤銷後自動刪除
 * `新增` Node.js 指令碼: 具備 JavaScript 偵錯工具的 IDE 自動附加 "Attach to Node.js/Chrome" 偵錯工作階段, 並隨 AutoJs6 偵錯工作階段一起結束; 其他 IDE 提供可在 Chrome DevTools 中開啟的位址

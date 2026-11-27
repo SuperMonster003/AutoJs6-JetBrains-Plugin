@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo; adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo (recién instalado, primero hay que activarlo en el centro de plugins de AutoJs6); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
           "category": "feature",

@@ -55,8 +55,11 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
         }
     }
 
-    /** Runs [checks] with 3-Probe Debugger switched on and AutoJs6 connected over ADB, then puts the device back. */
-    protected fun onDevice(checks: (DeviceConnection) -> Unit) {
+    /**
+     * Runs [checks] with 3-Probe Debugger switched on and AutoJs6 connected over ADB, then puts the device back. With
+     * [activate] false, 3-Probe Debugger is left in (or put into) the Android stopped state of a new install (3-Probe N1).
+     */
+    protected fun onDevice(activate: Boolean = true, checks: (DeviceConnection) -> Unit) {
         val serial = serial ?: return
         val adbService = AutoJs6AdbService.getInstance()
         val found = adbService.detect()
@@ -84,8 +87,9 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
         }
         // A new install (or a force-stopped package) is in the stopped state, which AutoJs6 reports as
         // "activation_required" and does not start; the wake activity of the plugin brings it out, like opening it once.
-        val activated = activateProbe()
-        check("3-Probe Debugger activated (not in the stopped state)", activated)
+        val activated = if (activate) activateProbe() else true
+        if (activate) check("3-Probe Debugger activated (not in the stopped state)", activated)
+        if (!activate && !probeStopped()) device.shell("am force-stop $PROBE_PKG")
         if (!activated) {
             if (!installedBefore) uninstallProbe()
             return finish()
@@ -217,12 +221,15 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
 
     private fun probeInstalled(): Boolean = device.shell("pm list packages $PROBE_PKG").lines().any { it.trim() == "package:$PROBE_PKG" }
 
-    private fun probeStopped(): Boolean = device.shell("dumpsys package $PROBE_PKG").lines().any { it.contains(" stopped=true") }
+    protected fun probeStopped(): Boolean = device.shell("dumpsys package $PROBE_PKG").lines().any { it.contains(" stopped=true") }
 
     /**
      * Starts the wake activity of 3-Probe Debugger from AutoJs6 (it needs the plugin permission, which adb shell does not
      * have; the activity finishes at once) and waits until the package is not stopped.
      */
+    /** Runs the device helper script in AutoJs6 (see [E3Device.helper]). */
+    protected fun helper(mode: String, arg: String = "", arg2: String = "", expect: Regex): String? = device.helper(mode, arg, arg2, expect)
+
     private fun activateProbe(): Boolean {
         if (!probeStopped()) return true
         device.helper("plugin-wake", PROBE_PKG, expect = Regex("^(plugin-wake|error)"))

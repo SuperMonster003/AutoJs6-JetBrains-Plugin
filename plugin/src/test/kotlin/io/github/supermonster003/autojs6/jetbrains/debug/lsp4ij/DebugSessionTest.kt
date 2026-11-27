@@ -144,6 +144,20 @@ class DebugSessionTest : DebugTestCase() {
         assertEquals(0, cleanups.get())
     }
 
+    fun testAStoppedDebuggerAsksToOpenItOnce() = withDevices { devices, port ->
+        // 3-Probe N1: a new install is in the Android stopped state, which AutoJs6 reports as "activation_required".
+        val probe = probe()
+        val info = FakeProbe.obj("supported" to true, "available" to false, "reason" to "activation_required", "pluginVersion" to "1.1.0", "state" to "stopped")
+        connect(debugFake("dbg-stopped", "Fake Phone", probe, info), port, devices)
+        useChannel()
+        val file = script("stopped.js", SCRIPT)
+
+        AutoJs6DebugService.getInstance(project).start(DebugSettings(name = "stopped.js", path = file.path))
+        awaitNotification(AutoJs6Bundle.message("debug.problem.activation.required", "Fake Phone") + " " + AutoJs6Bundle.message("debug.problem.first.open"))
+        pause(500)
+        assertTrue(probe.requests.isEmpty())
+    }
+
     fun testAnAppWithoutRemoteDebuggingIsReported() = withDevices { devices, port ->
         val probe = probe()
         connect(debugFake("dbg-packaged", "Fake Phone", probe, JsonObject().apply { addProperty("supported", false) }), port, devices)

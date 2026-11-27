@@ -68,6 +68,14 @@ if (mode === 'state') {
     intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
     context.startActivity(intent);
     out('plugin-wake started');
+} else if (mode === 'plugin-center') {
+    // DebugStoppedProbeRealDeviceE3Test (3-Probe N1): what the hint of the IDE asks for. Opening the plugin center of
+    // AutoJs6 ends the stopped state of a new install; the activity is not exported, so it is started from AutoJs6.
+    let intent = new android.content.Intent();
+    intent.setClassName(context, 'org.autojs.autojs.core.plugin.center.PluginCenterActivity');
+    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+    context.startActivity(intent);
+    out('plugin-center started');
 } else if (mode === 'debug-state' || mode === 'debug-stop') {
     // The debugging service switch of AutoJs6 (DebugAdapterOwner): its state, or switched off (then STOPPED is expected).
     let owner = org.autojs.autojs.app.tool.DebugAdapterOwner.Companion.get(context);

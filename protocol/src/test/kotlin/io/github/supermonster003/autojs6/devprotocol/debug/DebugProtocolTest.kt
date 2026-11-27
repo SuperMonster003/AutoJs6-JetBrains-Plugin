@@ -238,6 +238,12 @@ class DebugProtocolTest {
         val unavailable = problem(setOf(Features.REQUEST, Features.DAP), """{"supported":true,"available":false,"reason":"incompatible","pluginVersion":"1.0.0"}""")
         assertEquals(listOf(GuidanceAction.RETRY, GuidanceAction.AUTOJS6_RELEASES, GuidanceAction.LEARN_MORE), unavailable.actions)
         assertTrue(unavailable.englishText("Pixel").startsWith("3-Probe Debugger 1.0.0 on Pixel does not work"))
+        assertFalse(unavailable.englishText("Pixel").contains(DebugProblem.FIRST_OPEN))
+        // 3-Probe N1: a new install in the stopped state (activation_required) is told how to end that state.
+        val stopped = problem(setOf(Features.REQUEST, Features.DAP), """{"supported":true,"available":false,"reason":"activation_required","state":"stopped"}""")
+        assertEquals("3-Probe Debugger on Pixel has to be activated first. " + DebugProblem.FIRST_OPEN, stopped.englishText("Pixel"))
+        assertEquals("Cannot reach 3-Probe Debugger on Pixel (adb: refused). " + DebugProblem.FIRST_OPEN, DebugProblem.Unreachable(listOf("adb: refused")).englishText("Pixel"))
+        assertFalse(problem(setOf(Features.REQUEST, Features.DAP), """{"supported":true,"available":false,"reason":"plugin_disabled"}""").englishText("Pixel").contains(DebugProblem.FIRST_OPEN))
         assertThrows(DebugProblemException::class.java) { DebugBootstrap.ready(FakeChannel(emptySet(), mutableListOf()), "5.0.0") }
     }
 

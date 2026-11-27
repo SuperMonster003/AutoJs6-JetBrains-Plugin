@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "調試需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可選依賴, 缺少時會提示安裝), 以及設備上的 AutoJs6 6.8.1 或更高版本與 3-Probe Debugger 插件; Node.js 腳本的自動附加需要帶 JavaScript 調試器的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "調試需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可選依賴, 缺少時會提示安裝), 以及設備上的 AutoJs6 6.8.1 或更高版本與 3-Probe Debugger 插件 (剛安裝的要先在 AutoJs6 的插件中心打開它的開關); Node.js 腳本的自動附加需要帶 JavaScript 調試器的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
         },
         {
           "category": "feature",

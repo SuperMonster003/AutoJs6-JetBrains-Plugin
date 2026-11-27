@@ -12,7 +12,7 @@
       "entries": [
         {
           "category": "hint",
-          "text": "디버깅에는 IDE의 LSP4IJ 플러그인 0.30.0 이상 (선택적 의존성, 없으면 설치를 안내함)과 기기의 AutoJs6 6.8.1 이상 및 3-Probe Debugger 플러그인이 필요합니다. Node.js 스크립트의 자동 연결에는 JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)가 필요합니다"
+          "text": "디버깅에는 IDE의 LSP4IJ 플러그인 0.30.0 이상 (선택적 의존성, 없으면 설치를 안내함)과 기기의 AutoJs6 6.8.1 이상 및 3-Probe Debugger 플러그인 (새로 설치한 경우 먼저 AutoJs6의 플러그인 센터에서 스위치를 켜야 함)이 필요합니다. Node.js 스크립트의 자동 연결에는 JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)가 필요합니다"
         },
         {
           "category": "feature",
