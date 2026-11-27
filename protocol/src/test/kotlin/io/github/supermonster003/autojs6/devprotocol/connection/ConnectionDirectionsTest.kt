@@ -19,10 +19,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** P1.5: both directions, addresses (IP, host name, custom port, IPv6), timeouts, port in use, lifecycle events. */
@@ -116,7 +118,7 @@ class ConnectionDirectionsTest {
     }
 
     @Test
-    fun refusedUnknownAndUnreachableTargetsFailWithTypedErrors() {
+    fun refusedAndUnknownTargetsFailWithTypedErrors() {
         val free = ServerSocket(0).use { it.localPort }
         val refused = harness.manager.connect(ConnectionTarget.lan("127.0.0.1", free)).failure()
         assertTrue(refused is DeviceConnectException, "$refused")
@@ -124,12 +126,37 @@ class ConnectionDirectionsTest {
         val unknown = harness.manager.connect(ConnectionTarget.lan("no-such-host.invalid", 7347)).failure()
         assertTrue(unknown is DeviceConnectException, "$unknown")
 
+        assertTrue(harness.manager.connections.isEmpty())
+        assertTrue(harness.uncaught.isEmpty(), "${harness.uncaught}")
+    }
+
+    @Test
+    fun connectTimeoutAppliesWhenTheListenerCannotAcceptAnotherConnection() {
+        val loopback = InetAddress.getByName("127.0.0.1")
         harness.options = harness.options.copy(connectTimeoutMillis = 300)
-        val started = System.nanoTime()
-        // TEST-NET-1 is never routed: either the connect times out or the OS reports it unreachable at once.
-        val unreachable = harness.manager.connect(ConnectionTarget.lan("192.0.2.1", 7347)).failure(5_000)
-        assertTrue(unreachable is DeviceConnectException, "$unreachable")
-        assertTrue((System.nanoTime() - started) / 1_000_000 < 3_000, "the connect timeout applies")
+        ServerSocket(0, 1, loopback).use { listener ->
+            val address = InetSocketAddress(loopback, listener.localPort)
+            val clients = mutableListOf<Socket>()
+            try {
+                // Keep the accept queue full. Its effective length depends on the OS.
+                while (true) {
+                    check(clients.size < 32) { "Could not fill the loopback listen backlog" }
+                    val socket = Socket()
+                    clients += socket
+                    try {
+                        socket.connect(address, 300)
+                    } catch (_: IOException) {
+                        break
+                    }
+                }
+                val started = System.nanoTime()
+                val failure = harness.manager.connect(ConnectionTarget.lan(loopback.hostAddress, listener.localPort)).failure(5_000)
+                assertTrue(failure is DeviceConnectException, "$failure")
+                assertTrue((System.nanoTime() - started) / 1_000_000 < 3_000, "the connect timeout applies")
+            } finally {
+                clients.forEach { it.close() }
+            }
+        }
         assertTrue(harness.manager.connections.isEmpty())
         assertTrue(harness.uncaught.isEmpty(), "${harness.uncaught}")
     }
