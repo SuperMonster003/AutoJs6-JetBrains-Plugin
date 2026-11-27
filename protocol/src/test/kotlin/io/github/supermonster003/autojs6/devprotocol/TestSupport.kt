@@ -15,6 +15,10 @@ import io.github.supermonster003.autojs6.devprotocol.connection.TargetHooks
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.testing.FakeAutoJs6
 import io.github.supermonster003.autojs6.devprotocol.testing.FakePeer
+import java.net.ConnectException
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.Socket
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -146,6 +150,21 @@ class RecordingListener : DeviceManagerListener {
 }
 
 fun await(what: String, timeoutMillis: Long = 5_000, condition: () -> Boolean) = FakeAutoJs6.waitUntil(timeoutMillis, what, condition)
+
+/** Closing a listening socket can race with the thread leaving accept(). */
+fun awaitLoopbackPortClosed(port: Int) {
+    val address = InetSocketAddress("127.0.0.1", port)
+    await("loopback port $port to refuse new connections") {
+        Socket(Proxy.NO_PROXY).use { probe ->
+            try {
+                probe.connect(address, 500)
+                false
+            } catch (_: ConnectException) {
+                true
+            }
+        }
+    }
+}
 
 /** The cause of a failed future, unwrapped. */
 fun <T> CompletableFuture<T>.failure(timeoutMillis: Long = 5_000): Throwable {

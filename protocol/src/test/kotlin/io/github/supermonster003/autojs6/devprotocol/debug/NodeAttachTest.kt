@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.devprotocol.debug
 
 import com.google.gson.JsonParser
 import com.sun.net.httpserver.HttpServer
+import io.github.supermonster003.autojs6.devprotocol.awaitLoopbackPortClosed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -161,7 +162,8 @@ class NodeAttachTest {
                 }
             }
             // An open connection ends when the pipe closes.
-            val open = Socket("127.0.0.1", pipe.port)
+            val port = pipe.port
+            val open = Socket("127.0.0.1", port)
             open.soTimeout = 5_000
             open.getOutputStream().write("x".toByteArray())
             assertEquals('X'.code, open.getInputStream().read())
@@ -174,7 +176,7 @@ class NodeAttachTest {
             }
             assertEquals(-1, end)
             open.close()
-            assertTrue(runCatching { Socket("127.0.0.1", pipe.port).close() }.isFailure, "the port no longer accepts")
+            awaitLoopbackPortClosed(port)
         } finally {
             pipe.close()
             target.close()

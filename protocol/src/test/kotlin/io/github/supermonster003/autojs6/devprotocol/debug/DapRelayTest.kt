@@ -3,6 +3,7 @@ package io.github.supermonster003.autojs6.devprotocol.debug
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import io.github.supermonster003.autojs6.devprotocol.ProtocolRuntime
+import io.github.supermonster003.autojs6.devprotocol.awaitLoopbackPortClosed
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -266,13 +267,7 @@ class DapRelayTest {
         val server = relay({ throw AssertionError("no session expected") }, unclaimedMillis = 200, onFinished = { finished.countDown() })
         assertTrue(finished.await(5, TimeUnit.SECONDS))
         assertEquals(0, server.sessions)
-        val refused = try {
-            Socket("127.0.0.1", server.port).use { it.getInputStream().read() }
-            false
-        } catch (e: IOException) {
-            true
-        }
-        assertTrue(refused)
+        awaitLoopbackPortClosed(server.port)
     }
 
     @Test
