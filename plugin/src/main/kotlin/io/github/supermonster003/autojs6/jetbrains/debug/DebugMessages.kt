@@ -6,13 +6,16 @@ import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
+import com.intellij.xml.util.XmlStringUtil
 import io.github.supermonster003.autojs6.devprotocol.debug.DapTunnel
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugProblem
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugTexts
 import io.github.supermonster003.autojs6.devprotocol.debug.GuidanceAction
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifications
+import java.awt.datatransfer.StringSelection
 
 /** Texts and notifications of debugging (3-Probe P9.2), worded like the VSCode extension (`debug.ts`). */
 object DebugMessages {
@@ -98,4 +101,15 @@ object DebugMessages {
     fun pairingHint(text: String): Notification = notification(NotificationType.INFORMATION, text, ConnectionNotifications.PAIRING_GROUP)
 
     fun notify(project: Project?, notification: Notification) = show(project, notification)
+
+    /** A warning with a Copy action for [copied] (the Chrome DevTools address of a Node.js launch, 3-Probe P9.3). */
+    fun copyable(project: Project?, text: String, copied: String) {
+        val notification = notification(NotificationType.WARNING, XmlStringUtil.escapeString(text))
+        notification.addAction(
+            NotificationAction.createSimple(AutoJs6Bundle.message("debug.node.devtools.copy")) {
+                CopyPasteManager.getInstance().setContents(StringSelection(copied))
+            },
+        )
+        show(project, notification)
+    }
 }

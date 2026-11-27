@@ -139,9 +139,10 @@ abstract class DebugTestCase : RunTestCase() {
 
     /**
      * Sessions reach 3-Probe Debugger over loopback TCP to the port `debug.start` named (instead of ADB / LAN / tunnel);
-     * [lan] makes the channel a LAN one (pairing, Q122 B), with [host] for the pairing identity.
+     * [lan] makes the channel a LAN one (pairing, Q122 B), with [host] for the pairing identity; [relayRouter] makes the
+     * local ports of other ports on the phone (the Node Inspector relay, 3-Probe P9.3).
      */
-    protected fun useChannel(lan: Boolean = false, host: String? = null) {
+    protected fun useChannel(lan: Boolean = false, host: String? = null, relayRouter: ((Int) -> AutoJs6DebugSession.RelayRoute)? = null) {
         AutoJs6DebugSession.testChannel = { device, ready ->
             if (lan) DebugPairing.identity(device.deviceId, host)?.let { identities.add(it) }
             AutoJs6DebugSession.DebugChannel(
@@ -151,6 +152,7 @@ abstract class DebugTestCase : RunTestCase() {
                 childSessions = true,
                 opener = { TcpUpstream.connect("127.0.0.1", ready.dapPort) },
                 cleanup = { cleanups.incrementAndGet() },
+                relayRouter = relayRouter,
             )
         }
     }

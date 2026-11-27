@@ -39,8 +39,8 @@ class DebugScriptAction : DumbAwareAction() {
     }
 
     companion object {
-        /** The script to debug: exactly one Rhino script in the context, `null` otherwise. */
+        /** The script to debug: exactly one Rhino or Node.js script in the context (3-Probe P9.3), `null` otherwise. */
         fun script(e: AnActionEvent, project: Project): VirtualFile? =
-            AutoJs6RunAction.files(e, project).singleOrNull()?.takeIf { DebugConfigs.scriptKindOf(it.name).isRhino }
+            AutoJs6RunAction.files(e, project).singleOrNull()?.takeIf { DebugConfigs.scriptKindOf(it.name).isDebuggable }
     }
 }

@@ -6,6 +6,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugConfigs
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugTransport
+import io.github.supermonster003.autojs6.devprotocol.debug.ScriptKind
 import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Project
 import io.github.supermonster003.autojs6.jetbrains.remotefs.copies.RemoteCopy
 import io.github.supermonster003.autojs6.jetbrains.run.TargetMode
@@ -79,6 +80,21 @@ class DebugSpec(val settings: DebugSettings, val source: DebugSource, val device
     val terminateOnDisconnect: Boolean get() = settings.terminateOnDisconnect ?: (request == DebugRequest.LAUNCH)
 
     /**
+     * A launch of a Node.js script or project (3-Probe P9.3): 3-Probe Debugger runs it under the Node.js inspector and
+     * the JavaScript debugger of the IDE attaches ([NodeInspectorAttach]). Such a launch always stops at the first line
+     * (T157, T303): the JavaScript debugger places the breakpoints in that pause and goes on unless [settings] asks for
+     * `stopOnEntry`.
+     */
+    val nodeLaunch: Boolean by lazy {
+        when (source) {
+            is DebugSource.Script -> DebugConfigs.scriptKindOf(source.file.name) == ScriptKind.NODE
+            is DebugSource.DeviceFile -> DebugConfigs.scriptKindOf(source.file.name) == ScriptKind.NODE
+            is DebugSource.Project -> AutoJs6DebugService.isNodeProject(source.project)
+            is DebugSource.Attach -> false
+        }
+    }
+
+    /**
      * The appendix D arguments known before the session is prepared (LSP4IJ asks for them before the relay exists).
      * The relay completes the `launch` / `attach` with the source (T301 j).
      */
@@ -87,7 +103,7 @@ class DebugSpec(val settings: DebugSettings, val source: DebugSource, val device
         addProperty("request", request.wire)
         addProperty("name", settings.name)
         if (request == DebugRequest.LAUNCH) {
-            addProperty("stopOnEntry", settings.stopOnEntry)
+            addProperty("stopOnEntry", settings.stopOnEntry || nodeLaunch)
         } else {
             val attach = source as DebugSource.Attach
             attach.targetId?.let { addProperty("targetId", it) }

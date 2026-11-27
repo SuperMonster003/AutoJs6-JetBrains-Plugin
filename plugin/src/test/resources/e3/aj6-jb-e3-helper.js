@@ -59,6 +59,15 @@ if (mode === 'state') {
         else if (arg2 !== '') store.setEnabled(context, arg, arg2 === 'true');
         out('plugin-restore saved=' + prefs.contains(key) + ' enabled=' + store.isEnabled(context, arg, false));
     }
+} else if (mode === 'plugin-wake') {
+    // DebugRealDeviceE3Test: a new install is in the stopped state, which AutoJs6 reports as "activation_required".
+    // Its wake activity (arg: package) needs org.autojs.permission.PLUGIN, which AutoJs6 holds and adb shell does not.
+    let intent = new android.content.Intent('org.autojs.plugin.action.WAKE');
+    intent.addCategory(android.content.Intent.CATEGORY_DEFAULT);
+    intent.setPackage(arg);
+    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+    context.startActivity(intent);
+    out('plugin-wake started');
 } else if (mode === 'debug-state' || mode === 'debug-stop') {
     // The debugging service switch of AutoJs6 (DebugAdapterOwner): its state, or switched off (then STOPPED is expected).
     let owner = org.autojs.autojs.app.tool.DebugAdapterOwner.Companion.get(context);

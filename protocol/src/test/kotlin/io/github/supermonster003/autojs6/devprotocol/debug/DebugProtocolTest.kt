@@ -162,6 +162,9 @@ class DebugProtocolTest {
         for ((name, kind) in kinds) assertEquals(kind, DebugConfigs.scriptKindOf(name), name)
         assertTrue(ScriptKind.TYPESCRIPT.isRhino)
         assertFalse(ScriptKind.NODE.isRhino)
+        assertTrue(ScriptKind.NODE.isDebuggable)
+        assertTrue(ScriptKind.JAVASCRIPT.isDebuggable)
+        assertFalse(ScriptKind.UNSUPPORTED.isDebuggable)
     }
 
     @Test

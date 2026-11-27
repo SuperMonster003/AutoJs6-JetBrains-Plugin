@@ -13,6 +13,8 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.vfs.VirtualFile
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.debug.DapPathRewriter
 import io.github.supermonster003.autojs6.devprotocol.debug.DapRelayRefusedException
@@ -29,6 +31,9 @@ import io.github.supermonster003.autojs6.devprotocol.debug.DebugPaths
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugProblem
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugProblemException
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugReady
+import io.github.supermonster003.autojs6.devprotocol.debug.NodeAttach
+import io.github.supermonster003.autojs6.devprotocol.debug.NodeInspectorEvent
+import io.github.supermonster003.autojs6.devprotocol.debug.TcpPipe
 import io.github.supermonster003.autojs6.devprotocol.debug.TcpUpstream
 import io.github.supermonster003.autojs6.devprotocol.debug.TunnelUpstream
 import io.github.supermonster003.autojs6.devprotocol.message.Features
@@ -77,9 +82,12 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val rewriter: DapPathRewriter,
     )
 
+    /** A local port to the phone made by [DebugChannel.relayPort], and how to undo it. */
+    class RelayRoute(val port: Int, val cleanup: () -> Unit = {})
+
     /**
      * A way to 3-Probe Debugger: every [open] gives a new upstream (the main session takes the first one, child
-     * sessions open more). [close] undoes what the channel set up (the ADB forward, T301 f).
+     * sessions open more). [close] undoes what the channel set up (the ADB forward, T301 f) and the relay routes.
      */
     class DebugChannel(
         val kind: String,
@@ -91,10 +99,31 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val childSessions: Boolean,
         private val opener: () -> DapUpstream,
         private val cleanup: () -> Unit = {},
+        /** Makes the local port of another port on the phone (the Node Inspector relay, 3-Probe P9.3). */
+        private val relayRouter: ((Int) -> RelayRoute)? = null,
     ) {
         private val closed = AtomicBoolean()
+        private val routes = HashMap<Int, RelayRoute>()
 
         fun open(): DapUpstream = opener()
+
+        /**
+         * The local port that reaches [remotePort] on the phone the way this channel does (T157): an ADB forward, a
+         * pipe to the LAN address, or one of them for a tunnel (it carries only DAP). Made once per remote port (may
+         * block, background thread) and undone by [close].
+         */
+        fun relayPort(remotePort: Int): Int {
+            val router = relayRouter ?: throw IllegalStateException("no relay route on the $kind channel")
+            synchronized(routes) {
+                if (closed.get()) throw CancellationException()
+                routes[remotePort]?.let { return it.port }
+            }
+            // Made outside the lock: the router may ask the person (which ADB device), and close() must not wait.
+            val route = router(remotePort)
+            val kept = synchronized(routes) { if (closed.get()) null else routes.getOrPut(remotePort) { route } }
+            if (kept !== route) undo(route)
+            return kept?.port ?: throw CancellationException()
+        }
 
         fun close() {
             if (!closed.compareAndSet(false, true)) return
@@ -102,6 +131,16 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                 cleanup()
             } catch (e: Exception) {
                 LOG.debug("closing the $kind channel failed", e)
+            }
+            val made = synchronized(routes) { routes.values.toList().also { routes.clear() } }
+            for (route in made) undo(route)
+        }
+
+        private fun undo(route: RelayRoute) {
+            try {
+                route.cleanup()
+            } catch (e: Exception) {
+                LOG.debug("closing a relay route of the $kind channel failed", e)
             }
         }
     }
@@ -125,6 +164,9 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
 
     @Volatile
     private var relay: DapRelayServer? = null
+
+    /** The Node.js attach sessions of Node.js launches (3-Probe P9.3). */
+    private val nodeAttach = NodeInspectorAttach(project)
 
     private class PairingHint(val timer: ScheduledFuture<*>?) {
         @Volatile
@@ -228,6 +270,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                 childSessions = true,
                 opener = { TcpUpstream.connect("127.0.0.1", port, DebugMessages.relayTexts, ::relayLog) },
                 cleanup = { adb.removeForward(plan.serial, port) },
+                relayRouter = { remote -> adbRoute(plan.serial, remote) },
             )
         }
         is DebugChannelPlan.Lan -> DebugChannel(
@@ -241,6 +284,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                     timeoutMillis = if (last) TcpUpstream.CONNECT_TIMEOUT_MILLIS else LAN_PROBE_TIMEOUT_MILLIS,
                 )
             },
+            relayRouter = { remote -> pipeRoute(plan.host, remote) },
         )
         DebugChannelPlan.Tunnel -> DebugChannel(
             kind = plan.kind,
@@ -248,7 +292,60 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
             lan = false,
             childSessions = DebugBootstrap.childSessionsAllowed(plan),
             opener = { TunnelUpstream(device, ApplicationInfo.getInstance().fullApplicationName, DebugMessages.relayTexts, ::relayLog) },
+            relayRouter = ::tunnelRoute,
         )
+    }
+
+    /* Relay routes (3-Probe P9.3, T157): how this computer reaches the Node Inspector relay of 3-Probe Debugger. */
+
+    private fun adbRoute(serial: String, remotePort: Int): RelayRoute {
+        val adb = AutoJs6AdbService.getInstance().adb
+        val port = adb.forwardAnyPort(serial, remotePort)
+        return RelayRoute(port) { adb.removeForward(serial, port) }
+    }
+
+    /** A LAN address goes through a pipe on 127.0.0.1, like the VSCode extension (gap G5). */
+    private fun pipeRoute(host: String, remotePort: Int): RelayRoute {
+        val pipe = TcpPipe.open(host, remotePort, ::relayLog)
+        return RelayRoute(pipe.port) { pipe.close() }
+    }
+
+    /**
+     * The tunnel carries only DAP (VSCode `relayAddress`): the relay is reached over the ADB serial of the device (a
+     * device in client mode over `adb reverse` has none of its own, see [clientModeSerial]) or over its LAN address.
+     */
+    private fun tunnelRoute(remotePort: Int): RelayRoute {
+        if (!device.isAttached) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
+        val serial = device.target?.adbSerial ?: clientModeSerial()
+        if (serial != null) return adbRoute(serial, remotePort)
+        if (!DebugBootstrap.isLoopback(device.remoteAddress)) return pipeRoute(device.remoteAddress, remotePort)
+        throw ExecutionException(AutoJs6Bundle.message("debug.node.no.relay.route", deviceName))
+    }
+
+    /** The ADB serial of a device in client mode: the one online ADB device, or the one the person picks. */
+    private fun clientModeSerial(): String? {
+        if (!DebugBootstrap.isLoopback(device.remoteAddress)) return null
+        val online = try {
+            AutoJs6AdbService.getInstance().adb.listDevices(true).filter { it.isOnline }
+        } catch (e: Exception) {
+            LOG.info("listing the ADB devices failed: ${e.javaClass.simpleName}")
+            return null
+        }
+        if (online.size <= 1) return online.firstOrNull()?.serial
+        var picked: String? = null
+        ApplicationManager.getApplication().invokeAndWait {
+            val names = online.map { it.displayName }.toTypedArray()
+            val index = Messages.showChooseDialog(
+                project,
+                AutoJs6Bundle.message("debug.node.adb.pick", deviceName),
+                AutoJs6Bundle.message("debug.node.adb.pick.title"),
+                null,
+                names,
+                names[0],
+            )
+            picked = online.getOrNull(index)?.serial
+        }
+        return picked
     }
 
     /** Completes the arguments with the source (VSCode `applySource`, T221). */
@@ -450,6 +547,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
     }
 
     private fun finish() {
+        nodeAttach.stopAll()
         val prepared = prepared
         if (prepared != null) {
             if (upstreamClaimed.compareAndSet(false, true)) prepared.upstream.close()
@@ -519,6 +617,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
 
         override fun observe(message: JsonObject) {
             if (Dap.isResponse(message)) Dap.requestSeq(message)?.let { answered(it) }
+            NodeAttach.event(message)?.let { event ->
+                // Off the relay thread: the route may run adb or ask the person.
+                ApplicationManager.getApplication().executeOnPooledThread { nodeInspector(index, prepared, event) }
+            }
         }
 
         override fun toClient(message: JsonObject) {
@@ -528,6 +630,48 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         override fun onEnd() {
             for (seq in pairingHints.keys.toList()) answered(seq)
         }
+    }
+
+    /* The Node.js attach (3-Probe P9.3). */
+
+    /**
+     * A Node.js launch waits for a CDP debugger at the Node Inspector relay (`autojs6.nodeInspector`, T115): attach the
+     * JavaScript debugger of the IDE through the route of this session's channel (T157).
+     */
+    private fun nodeInspector(index: Int, prepared: Prepared, event: NodeInspectorEvent) {
+        if (cancelled || project.isDisposed) return
+        try {
+            if (event.port <= 0) throw ExecutionException(AutoJs6Bundle.message("debug.node.no.relay.port"))
+            val localPort = prepared.channel.relayPort(event.port)
+            val entry = if (index == 0) localEntry() else null
+            val mapping = entry?.let { (path, _) -> event.entryUrl?.let { NodeAttach.mapping(path, it, event.remoteRoot) } }
+            LOG.info("the Node.js relay of session $index is at local port $localPort (mapping ${if (mapping != null) "to the remote root" else "by name"})")
+            nodeAttach.attach(
+                NodeInspectorAttach.Target(
+                    port = localPort,
+                    name = event.name ?: spec.settings.name,
+                    mapping = mapping,
+                    entry = entry?.second,
+                    stopOnEntry = index == 0 && spec.settings.stopOnEntry,
+                    waitMillis = event.waitForFrontendTimeoutMs,
+                ),
+            )
+        } catch (e: CancellationException) {
+            // The session ended meanwhile.
+        } catch (e: Exception) {
+            if (cancelled) return
+            LOG.info("the Node.js attach failed: ${e.javaClass.simpleName}")
+            DebugMessages.error(project, AutoJs6Bundle.message("debug.node.attach.failed", describe(e)))
+        }
+    }
+
+    /** The local entry of the main session (its path and file): the script, the local copy, the project's main file. */
+    private fun localEntry(): Pair<String, VirtualFile?>? = when (val source = spec.source) {
+        is DebugSource.Script -> source.file.toNioPath().toString() to source.file
+        is DebugSource.DeviceFile -> source.file.toNioPath().toString() to source.file
+        is DebugSource.Project -> source.project.path.resolve(source.project.config.main).toString() to
+            ReadAction.compute<VirtualFile?, RuntimeException> { source.project.mainFile() }
+        is DebugSource.Attach -> null
     }
 
     private fun showHint(seq: Long, hint: PairingHint) {
@@ -555,7 +699,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         if (e is CancellationException || cancelled) return null
         val text = describe(e)
         val actions = (e as? DebugProblemException)?.problem?.actions.orEmpty()
-        LOG.info("the session did not start: ${e.javaClass.simpleName}")
+        LOG.info("the session did not start: ${e.javaClass.simpleName}" + ((e as? DebugProblemException)?.let { " (${it.message})" } ?: ""))
         DebugMessages.error(project, text, actions) {
             ApplicationManager.getApplication().invokeLater(
                 { AutoJs6DebugService.getInstance(project).start(spec.settings, device.takeIf { it.isAttached }) },

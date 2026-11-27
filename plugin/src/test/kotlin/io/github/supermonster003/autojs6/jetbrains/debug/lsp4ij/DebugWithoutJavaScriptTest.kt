@@ -1,14 +1,25 @@
 package io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij
 
+import com.intellij.xml.util.XmlStringUtil
 import com.redhat.devtools.lsp4ij.dap.DebugAdapterManager
+import com.sun.net.httpserver.HttpServer
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugConfigs
+import io.github.supermonster003.autojs6.devprotocol.debug.NodeAttach
+import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
+import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupport.waitUntil
+import io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugSession
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugSettings
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugTestCase
+import io.github.supermonster003.autojs6.jetbrains.debug.FakeProbe
 import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 3-Probe P9.2 item 3 in an IDE without the JavaScript debugger (task `testWithoutJavaScript`, the JavaScript plugin
- * disabled, LSP4IJ present): breakpoints are LSP4IJ's DAP line breakpoints (T222), and a session stops at one.
+ * disabled, LSP4IJ present): breakpoints are LSP4IJ's DAP line breakpoints (T222), and a session stops at one; a
+ * Node.js launch gets the Chrome DevTools address instead of an attach (3-Probe P9.3).
  */
 class DebugWithoutJavaScriptTest : DebugTestCase() {
 
@@ -33,6 +44,51 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
 
         stopAndAwait(tracked)
         assertEquals(emptyList<String>(), dialogs)
+    }
+
+    fun testANodeLaunchOffersTheChromeDevToolsAddress() = withDevices { devices, port ->
+        // The Inspector behind the relay route: only `/json/list` is asked.
+        val inspector = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        val devtools = "devtools://devtools/bundled/js_app.html?experiments=true&v8only=true&ws=127.0.0.1:${inspector.address.port}/9f1c"
+        inspector.createContext("/json/list") { exchange ->
+            val body = """[{"id":"9f1c","devtoolsFrontendUrl":"$devtools","webSocketDebuggerUrl":"ws://127.0.0.1:${inspector.address.port}/9f1c"}]"""
+                .toByteArray(Charsets.UTF_8)
+            exchange.sendResponseHeaders(200, body.size.toLong())
+            exchange.responseBody.use { it.write(body) }
+        }
+        inspector.start()
+        try {
+            val probe = probe()
+            connect(debugFake("dbg-node-devtools", "Fake Phone", probe), port, devices)
+            val remotePorts = ArrayList<Int>()
+            val undone = AtomicInteger()
+            useChannel(relayRouter = { remote ->
+                synchronized(remotePorts) { remotePorts += remote }
+                AutoJs6DebugSession.RelayRoute(inspector.address.port) { undone.incrementAndGet() }
+            })
+            val file = script("server.node.js", "console.log('server');\n")
+
+            val parent = startDebug(DebugSettings(name = "server.node.js", path = file.path))
+            waitUntil("the launch", 20_000) { probe.requests("launch").isNotEmpty() }
+            probe.event(
+                NodeAttach.EVENT,
+                FakeProbe.obj(
+                    "port" to 8348, "targetId" to "node:1", "name" to "server.node.js", "entryUrl" to "file:///data/s/server.node.js",
+                    "remoteRoot" to "/data/s", "waitForFrontendTimeoutMs" to 30_000,
+                ),
+            )
+            val text = AutoJs6Bundle.message("debug.node.devtools", "server.node.js", devtools) + " " +
+                AutoJs6Bundle.message("debug.node.devtools.wait", 30)
+            val notification = awaitNotification(XmlStringUtil.escapeString(text))
+            assertEquals(listOf(AutoJs6Bundle.message("debug.node.devtools.copy")), notification.actions.map { it.templateText })
+            assertEquals(listOf(8348), synchronized(remotePorts) { remotePorts.toList() })
+
+            stopAndAwait(parent)
+            waitUntil("the relay route to be undone", 10_000) { undone.get() == 1 }
+            assertEquals(emptyList<String>(), dialogs)
+        } finally {
+            inspector.stop(0)
+        }
     }
 
     companion object {

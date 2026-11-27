@@ -13,7 +13,9 @@ import org.eclipse.lsp4j.jsonrpc.services.JsonNotification
  * - `continued` resumes the IDE's view (Q143 B): 3-Probe sends it when a thread runs again without a request from the IDE
  *   (another client, `pause` timeouts, evaluation that resumes); LSP4IJ 0.30 ignores the event and would keep showing
  *   the old frames.
- * - `autojs6.nodeInspector` is accepted and ignored here: Node.js auto-attach is 3-Probe P9.3.
+ * - `autojs6.nodeInspector` is accepted and ignored here (LSP4IJ would complain about an unknown notification): the
+ *   relay hook of [io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugSession] attaches the JavaScript
+ *   debugger (3-Probe P9.3).
  */
 class AutoJs6DapClient(
     private val process: DAPDebugProcess,
@@ -32,6 +34,6 @@ class AutoJs6DapClient(
     @Suppress("unused", "UNUSED_PARAMETER")
     @JsonNotification("autojs6.nodeInspector")
     fun nodeInspector(body: Any?) {
-        // 3-Probe P9.3.
+        // Handled by the relay hook (3-Probe P9.3).
     }
 }

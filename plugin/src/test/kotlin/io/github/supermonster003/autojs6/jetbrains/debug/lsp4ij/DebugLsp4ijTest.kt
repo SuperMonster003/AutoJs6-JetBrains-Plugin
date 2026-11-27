@@ -127,13 +127,6 @@ class DebugLsp4ijTest : DebugTestCase() {
         copy.checkConfiguration()
     }
 
-    fun testNodeScriptsAreRefused() = withDevices { devices, port ->
-        connect(fake("dbg-node", "Fake Phone"), port, devices)
-        val file = script("server.node.js", "")
-        AutoJs6DebugService.getInstance(project).start(DebugSettings(name = "server.node.js", path = file.path))
-        awaitNotification(AutoJs6Bundle.message("debug.node.unsupported", "server.node.js"))
-    }
-
     fun testAnOldLsp4ijAsksForAnUpdate() {
         Lsp4ijSupport.stateOverride = { Lsp4ijSupport.State.TOO_OLD }
         AutoJs6DebugService.getInstance(project).start(DebugSettings(name = "main.js", path = "/nowhere/main.js"))

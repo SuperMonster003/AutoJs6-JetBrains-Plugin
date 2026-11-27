@@ -82,6 +82,14 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
             if (!installedBefore) uninstallProbe()
             return finish()
         }
+        // A new install (or a force-stopped package) is in the stopped state, which AutoJs6 reports as
+        // "activation_required" and does not start; the wake activity of the plugin brings it out, like opening it once.
+        val activated = activateProbe()
+        check("3-Probe Debugger activated (not in the stopped state)", activated)
+        if (!activated) {
+            if (!installedBefore) uninstallProbe()
+            return finish()
+        }
         val serverBefore = before.contains(" server=true")
         val normallyBefore = Regex(" normally=(\\w+)").find(before)?.groupValues?.get(1) ?: "true"
         val discoveryBefore = Regex(" discovery=(\\w+)").find(before)?.groupValues?.get(1) ?: "true"
@@ -120,13 +128,17 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
                 check("3-Probe Debugger uninstalled again", !probeInstalled())
             }
             check("ADB: no forward to the debugging port left", dapForwards() == 0, "${dapForwards()} forward(s)")
+            check("ADB: no forward to the Node Inspector relay left", forwards(NODE_RELAY_PORT) == 0, "${forwards(NODE_RELAY_PORT)} forward(s)")
         }
         finish()
     }
 
     /** ADB forwards of the device to the debugging port of 3-Probe Debugger (T301: one per session, none after it). */
-    protected fun dapForwards(): Int = adb.exec("forward", "--list", timeoutMillis = 30_000).stdout.lines()
-        .count { it.startsWith("${device.serial} ") && it.trim().endsWith("tcp:$DAP_PORT") }
+    protected fun dapForwards(): Int = forwards(DAP_PORT)
+
+    /** ADB forwards of the device to [remotePort] (the Node Inspector relay of a Node.js launch, 3-Probe P9.3). */
+    protected fun forwards(remotePort: Int): Int = adb.exec("forward", "--list", timeoutMillis = 30_000).stdout.lines()
+        .count { it.startsWith("${device.serial} ") && it.trim().endsWith("tcp:$remotePort") }
 
     /** Pushes [text] to the device as [name] below a directory of the run and returns its device path. */
     protected fun push(name: String, text: String): String {
@@ -205,6 +217,23 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
 
     private fun probeInstalled(): Boolean = device.shell("pm list packages $PROBE_PKG").lines().any { it.trim() == "package:$PROBE_PKG" }
 
+    private fun probeStopped(): Boolean = device.shell("dumpsys package $PROBE_PKG").lines().any { it.contains(" stopped=true") }
+
+    /**
+     * Starts the wake activity of 3-Probe Debugger from AutoJs6 (it needs the plugin permission, which adb shell does not
+     * have; the activity finishes at once) and waits until the package is not stopped.
+     */
+    private fun activateProbe(): Boolean {
+        if (!probeStopped()) return true
+        device.helper("plugin-wake", PROBE_PKG, expect = Regex("^(plugin-wake|error)"))
+        return try {
+            waitUntil("3-Probe Debugger out of the stopped state", 20_000) { !probeStopped() }
+            true
+        } catch (e: AssertionError) {
+            false
+        }
+    }
+
     private fun uninstallProbe() {
         adb.exec("-s", device.serial, "uninstall", PROBE_PKG, timeoutMillis = 120_000)
     }
@@ -234,6 +263,7 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
     companion object {
         const val PROBE_PKG = "io.github.supermonster003.autojs6.plugin.three.probe.debugger"
         const val DAP_PORT = 8347
+        const val NODE_RELAY_PORT = 8348
         const val PUSH_ROOT = "/sdcard/Download"
 
         /** 0-based lines of [SCRIPT]: the line after `b = b + a;` (a = 20, b = 42) and the body of the loop. */

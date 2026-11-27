@@ -16,6 +16,9 @@ enum class ScriptKind {
 
     /** Rhino scripts (JavaScript and TypeScript), debugged through 3-Probe Debugger's DAP server (3-Probe P9.2). */
     val isRhino: Boolean get() = this == JAVASCRIPT || this == TYPESCRIPT
+
+    /** Scripts a debug session launches: Rhino ones, and Node.js ones through the Node.js inspector (3-Probe P9.3). */
+    val isDebuggable: Boolean get() = this != UNSUPPORTED
 }
 
 /** `transport` of appendix D (3-Probe D11). */

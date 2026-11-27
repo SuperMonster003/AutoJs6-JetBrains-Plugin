@@ -68,7 +68,10 @@ class AutoJs6DebugService(private val project: Project) {
         return DebugSpec(settings, source, device)
     }
 
-    /** What to debug (T156 file name rules: Rhino JavaScript and TypeScript only; Node.js is P9.3). */
+    /**
+     * What to debug (T156 file name rules): Rhino JavaScript and TypeScript, and Node.js scripts and projects, which the
+     * JavaScript debugger of the IDE attaches to (3-Probe P9.3, [NodeInspectorAttach]).
+     */
     fun source(settings: DebugSettings): DebugSource {
         if (settings.request == DebugRequest.ATTACH) {
             val targetId = settings.targetId?.trim()?.takeIf { it.isNotEmpty() }
@@ -88,14 +91,11 @@ class AutoJs6DebugService(private val project: Project) {
             } catch (e: InvalidProjectException) {
                 throw ExecutionException(e.message ?: e.javaClass.simpleName)
             }
-            if (isNodeProject(autoJs6)) throw ExecutionException(AutoJs6Bundle.message("debug.node.unsupported", autoJs6.name))
             AutoJs6Projects.saveDocuments(autoJs6)
             return DebugSource.Project(autoJs6)
         }
         if (file.isDirectory) throw ExecutionException(AutoJs6Bundle.message("run.error.directory", file.presentableUrl))
-        val kind = DebugConfigs.scriptKindOf(file.name)
-        if (kind == ScriptKind.NODE) throw ExecutionException(AutoJs6Bundle.message("debug.node.unsupported", file.name))
-        if (!kind.isRhino) throw ExecutionException(AutoJs6Bundle.message("debug.not.debuggable", file.name))
+        if (!DebugConfigs.scriptKindOf(file.name).isDebuggable) throw ExecutionException(AutoJs6Bundle.message("debug.not.debuggable", file.name))
         saveDocument(file)
         RemoteFiles.copyOf(file, create = false)?.let { (_, copy) -> return DebugSource.DeviceFile(file, copy) }
         return DebugSource.Script(file)
@@ -103,7 +103,7 @@ class AutoJs6DebugService(private val project: Project) {
 
     /** The script of the selected editor ("the current file" of a configuration without a path, T301 o). */
     fun currentScript(): VirtualFile? = FileEditorManager.getInstance(project).selectedFiles.firstOrNull {
-        ScriptSources.isScript(it) && DebugConfigs.scriptKindOf(it.name) != ScriptKind.UNSUPPORTED
+        ScriptSources.isScript(it) && DebugConfigs.scriptKindOf(it.name).isDebuggable
     }
 
     /**
@@ -158,7 +158,7 @@ class AutoJs6DebugService(private val project: Project) {
 
         /**
          * A Node.js project (`"type": "node"` in `project.json`, or a Node.js main file) is debugged through the Node.js
-         * inspector, which is P9.3; until then it is refused with a message.
+         * inspector: the JavaScript debugger of the IDE attaches to it (3-Probe P9.3).
          */
         fun isNodeProject(project: AutoJs6Project): Boolean {
             val type = try {
