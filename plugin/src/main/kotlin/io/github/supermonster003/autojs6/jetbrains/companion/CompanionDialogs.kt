@@ -374,9 +374,15 @@ class MakeDialog(private val project: Project, private val offer: MakeCatalog = 
 
     /** Shows the plugins that match the filter, keeping what is checked (also the plugins the filter hides). */
     private fun fillList() {
+        val selected = pluginList.selectedIndex.takeIf { it >= 0 }?.let { pluginList.getItemAt(it) }
+        val visible = catalogPlugins.filter { CompanionOptions.matchesFilter(it, filter.text) }
         pluginList.clear()
-        catalogPlugins.filter { CompanionOptions.matchesFilter(it, filter.text) }.forEach { pluginList.addItem(it, CompanionMessages.catalogItem(it), it.name in checked) }
-        if (pluginList.itemsCount > 0) pluginList.selectedIndex = 0
+        visible.forEach { pluginList.addItem(it, CompanionMessages.catalogItem(it), it.name in checked) }
+        if (visible.isNotEmpty()) {
+            val index = visible.indexOf(selected).coerceAtLeast(0)
+            pluginList.selectedIndex = index
+            pluginList.ensureIndexIsVisible(index)
+        }
         updateCount()
         showDetail()
     }

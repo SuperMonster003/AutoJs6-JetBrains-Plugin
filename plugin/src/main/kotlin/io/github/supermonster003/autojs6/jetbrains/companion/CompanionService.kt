@@ -12,6 +12,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.openapi.wm.StatusBar
 import io.github.supermonster003.autojs6.devprotocol.adb.AdbDevice
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle.message
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6AdbService
@@ -180,7 +181,7 @@ class CompanionService(private val project: Project) {
             password = onEdt { ui.askPassword(file, facts) } ?: return Result(Status.CANCELLED, inspect = report)
         }
         // P10.2 / P10.5: with the command line 1.2.0 the progress follows the devices and cancelling is the safe cancel.
-        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = true, subject = file.fileName.toString()) }
+        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = true, cancellingText = message("companion.progress.cancelling.deploy")) }
         val running = start(s, cli, CompanionOptions.deployArgs(choices, adb, tracking?.format?.arguments ?: CompanionOptions.JSON_OUTPUT), password, tracking)
         return waitOrDetach(s, running) { run ->
             val deployed = showDeploy(run, s.cancelRequested)
@@ -210,7 +211,7 @@ class CompanionService(private val project: Project) {
         // The save dialog has asked before replacing the file (T169), so the command line may overwrite it.
         val force = Files.exists(target)
         output.show()
-        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = false, subject = target.fileName.toString()) }
+        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = false, cancellingText = message("companion.progress.cancelling.make", target.fileName.toString())) }
         val built = start(s, cli, CompanionOptions.buildArgs(choices, target.toString(), force, tracking?.format?.arguments ?: CompanionOptions.JSON_OUTPUT), null, tracking)
         return waitOrDetach(s, built) { run ->
             if (run?.exit == CompanionExit.CANCELLED && s.cancelRequested) {
@@ -345,12 +346,13 @@ class CompanionService(private val project: Project) {
         val view = tracking.progress.view()
         val fraction = view.fraction
         if (tracking.deploy && fraction != null) {
-            // T206: an indeterminate indicator ignores the fraction.
+            // Set the mode first (T206). The IDE's Processes popup also paints an exact zero as indeterminate.
+            // A positive value below the smallest possible device share keeps the bar at its starting edge.
             indicator.isIndeterminate = false
-            indicator.fraction = fraction
+            indicator.fraction = fraction.coerceAtLeast(Math.ulp(1.0))
         }
         when {
-            s.cancelRequested -> indicator.text = message(if (tracking.deploy) "companion.progress.cancelling.deploy" else "companion.progress.cancelling.make", tracking.subject)
+            s.cancelRequested -> indicator.text = tracking.cancellingText
             tracking.deploy && view.total > 0 -> indicator.text = message("companion.progress.devices", view.ended, view.total)
         }
         view.stage?.let { stage ->
@@ -406,6 +408,8 @@ class CompanionService(private val project: Project) {
         }
         s.cancelRequested = true
         output.print(message(if (tracking.deploy) "companion.cancel.requested.deploy" else "companion.cancel.requested.make"), CompanionOutput.Kind.SYSTEM)
+        // A click on the IDE's Cancel button can freeze the task details at the platform's own "Stopping" title.
+        StatusBar.Info.set(tracking.cancellingText, project, CANCEL_STATUS_REQUESTOR)
         showProgress(s, tracking)
         return true
     }
@@ -442,8 +446,8 @@ class CompanionService(private val project: Project) {
         return session.done
     }
 
-    /** How a deploy or build with `--events` shows its progress (P10.2) and stops on cancel (P10.5); [subject] names it. */
-    private class Tracking(val format: CompanionProgressFormat, val deploy: Boolean, val subject: String) {
+    /** How a deploy or build with `--events` shows its progress (P10.2) and stops on cancel (P10.5). */
+    private class Tracking(val format: CompanionProgressFormat, val deploy: Boolean, val cancellingText: String) {
         val progress = CompanionProgress()
     }
 
@@ -481,6 +485,7 @@ class CompanionService(private val project: Project) {
         fun finish(result: Result?) {
             result ?: return
             if (done.isDone) return
+            if (cancelRequested && !project.isDisposed) StatusBar.Info.set(null, project, CANCEL_STATUS_REQUESTOR)
             cli.end()
             done.complete(result)
         }
@@ -509,6 +514,7 @@ class CompanionService(private val project: Project) {
     companion object {
         private val LOG = logger<CompanionService>()
         private const val WAIT_STEP_MILLIS = 100L
+        private const val CANCEL_STATUS_REQUESTOR = "AutoJs6.Companion"
 
         /** The exit statuses with which deploy writes its report. */
         private val DEPLOY_REPORTED = setOf(CompanionExit.OK, CompanionExit.DEPLOY_FAILED, CompanionExit.DEPLOY_INCOMPLETE, CompanionExit.CANCELLED).map { it.code }.toSet()

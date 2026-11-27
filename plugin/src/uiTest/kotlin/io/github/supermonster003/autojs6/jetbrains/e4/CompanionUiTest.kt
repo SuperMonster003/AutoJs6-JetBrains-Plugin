@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.jetbrains.e4
 
 import com.intellij.driver.client.Driver
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -18,7 +19,7 @@ class CompanionUiTest {
     private val lang = E4.language
     private val t = E4Bundle(lang)
     private val ide = E4.ideInfo()
-    private val report = E4Report("companion-$lang-${ide.productCode}-${ide.buildNumber}")
+    private val report = E4Report("companion-$lang-${E4.theme}-${ide.productCode}-${ide.buildNumber}")
     private val pictures = E4.out.resolve("companion-$lang-${E4.theme}")
     private val a = E4Device(System.getProperty("e4.serial") ?: "QV710AF65F")
     private val b = E4Device(System.getProperty("e4.serial2") ?: "BH900DK9EL")
@@ -55,10 +56,10 @@ class CompanionUiTest {
             noCommandLine()
             settingsGroup()
             menus()
-            if (E4.theme == "dark") return@session
-            inspect()
+            if (E4.theme == "dark" && !cliEvents) return@session
+            if (E4.theme != "dark") inspect()
             deployDialog()
-            oldHost()
+            if (E4.theme != "dark") oldHost()
             make()
         }
         report.check("8.0", "no plugin warning or error in idea.log", problems.isEmpty(), problems.take(5))
@@ -69,6 +70,112 @@ class CompanionUiTest {
         probe("showToolWindow", mapOf("id" to "AutoJs6 Log"))
         runCatching { probe("selectContent", mapOf("id" to "AutoJs6 Log", "name" to tab)) }
         return probe("consoles", mapOf("window" to "tw:AutoJs6 Log", "full" to true)).arr().joinToString("\n") { it.str("text") ?: "" }
+    }
+
+    /** P10.3 visual check with a real install. The caller supplies a pack and two disposable Android emulators. */
+    @Test
+    @EnabledIfSystemProperty(named = "e4.deployPack", matches = ".+")
+    fun deployOnEmulators() {
+        val devices = listOf(a, b)
+        require(devices.map { it.serial }.distinct().size == 2 && devices.all { Regex("emulator-[0-9]+").matches(it.serial) }) { "This deploy needs two distinct emulator serials" }
+        for (device in devices) {
+            check(waitFor(180_000, 1000) { device.shell("getprop sys.boot_completed").trim() == "1" } == true) { "${device.serial} did not finish booting" }
+            require(device.shell("getprop ro.boot.qemu").trim() == "1" || device.shell("getprop ro.kernel.qemu").trim() == "1") { "${device.serial} is not an emulator" }
+        }
+        val pack = project.resolve("p10.aj6pack")
+        Files.copy(Paths.get(System.getProperty("e4.deployPack")), pack, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        val context = E4.context("e4-companion-deploy", project, settings = mapOf("companionPath" to cli, "companionNodePath" to node))
+        val evidence = E4Report("companion-deploy-$lang-${E4.theme}-${ide.buildNumber}")
+        val problems = E4.session(context) {
+            waitSmart()
+            val title = t("companion.task.deploy", pack.fileName.toString())
+            fun task() = probe("tasks").arr().firstOrNull { it.str("title") == title }
+            fun paint(window: String, name: String) = probe("paint", mapOf("window" to window, "path" to pic(name)))
+            fun cancelButton() = probe("texts", mapOf("window" to "popup")).arr()
+                .firstOrNull { it.str("k") == "inplaceButton" && it.str("t")?.contains("cancel", ignoreCase = true) == true }?.str("t")
+            fun barAt(percent: Int) = waitFor(8_000, 100) {
+                probe("texts", mapOf("window" to "popup")).arr().firstOrNull {
+                    it.str("k") == "progressBar" && !it.obj().get("indeterminate").asBoolean &&
+                        kotlin.math.abs(it.obj().get("percent").asDouble - percent) <= 1.0
+                }
+            }
+
+            startDeploy(pack, setOf(a.serial))
+            val installing = "${a.serial}: ${t("companion.progress.installing", "AutoJs6")}"
+            check(waitFor(120_000) { task()?.takeIf { it.str("text2") == installing } } != null) { "No AutoJs6 install on ${a.serial}" }
+            probe("action", mapOf("id" to "ShowProcessWindow"))
+            val cancel = waitFor(8_000) { cancelButton() } ?: error("No Cancel button in the Processes popup")
+            check(barAt(0) != null) { "The Processes popup still shows indeterminate progress during installation" }
+            paint("popup", "8.6-install")
+            probe("click", mapOf("window" to "popup", "text" to cancel))
+            check(waitFor(10_000) { task()?.takeIf { it.str("text") == t("companion.progress.cancelling.deploy") } } != null) { "No stopping message" }
+            val stopping = t("companion.progress.cancelling.deploy")
+            check(waitFor(5_000, 100) { probe("statusInfo").takeUnless { it.isJsonNull }?.asString == stopping } == true) { "No status bar explanation after Cancel" }
+            val native = probeUntil(5_000, "texts", mapOf("window" to "popup")) { rows ->
+                rows.arr().any { it.str("k") == "progressBar" && !it.obj().get("e").asBoolean }
+            }.arr()
+            check(native.any { it.str("k") == "progressBar" && !it.obj().get("e").asBoolean }) { "The native task did not enter its stopping state" }
+            native.firstOrNull { it.str("k") == "progressText" && it.str("t") == stopping }?.let {
+                check(it.obj().get("fits").asBoolean) { "Clipped stopping message in the Processes popup" }
+            }
+            paint("popup", "8.6-cancel-install")
+            paint("statusBar", "8.6-cancel-status")
+            val undone = t("companion.deploy.cancelled.title")
+            val plugin = t("companion.deploy.cancelled.plugin", "pinyin4j")
+            val output = waitFor(180_000, 500) {
+                logText().lineSequence().dropWhile { undone !in it }.drop(1).firstOrNull { a.serial in it && plugin in it }
+            }
+            check(output != null) { "No cancelled Pinyin4j install under '$undone'" }
+            check(waitFor(5_000) { probe("statusInfo").let { it.isJsonNull || it.asString != stopping } } == true) { "Stopping status left after the deployment ended" }
+            paint("tw:AutoJs6 Log", "8.6-cancel-output")
+            evidence.check("M4", "Cancel in the Processes popup stops after the install and lists the skipped items", true, output)
+
+            // As in the device E3, wait for the freshly installed host's provider before testing the IDE's progress.
+            for (device in devices) {
+                check(waitFor(180_000, 2_000) { device.shell("content call --uri content://org.autojs.autojs6.companion --method status").contains("\"contract\"") } == true) {
+                    "Companion entry on ${device.serial} did not answer"
+                }
+            }
+            startDeploy(pack, setOf(a.serial, b.serial))
+            check(waitFor(60_000) { task()?.takeIf { it.str("text") == t("companion.progress.devices", 0, 2) } } != null) { "No two-device progress" }
+            if (runCatching { cancelButton() }.getOrNull() == null) probe("action", mapOf("id" to "ShowProcessWindow"))
+            check(barAt(0) != null) { "No determinate bar at 0/2" }
+            paint("popup", "8.6-start")
+            val halfway = waitFor(240_000, 150) {
+                task()?.takeIf { it.str("text") == t("companion.progress.devices", 1, 2) && it.obj().get("fraction").asDouble == 0.5 }
+            }
+            check(halfway != null) { "Did not observe the step from one to two devices" }
+            check(barAt(50) != null) { "The Processes popup did not draw half progress" }
+            paint("popup", "8.6-half")
+            val done = t("companion.notify.deploy.done", 2)
+            val result = waitFor(240_000) {
+                probe("notifications").arr().mapNotNull { it.str("content") }.firstOrNull {
+                    it == done || it.startsWith(t.prefix("companion.notify.deploy.failed")) || it.startsWith(t.prefix("companion.notify.deploy.incomplete"))
+                }
+            }
+            check(result == done) { "Deployment result: $result / ${logText().takeLast(500)}" }
+            evidence.check("M3", "Two emulators finish the deployment, with the progress at 1/2 between them", true, halfway)
+        }
+        evidence.check("8.0", "no plugin warning or error in idea.log", problems.isEmpty(), problems.take(5))
+        evidence.assertAll()
+    }
+
+    private fun Driver.startDeploy(pack: Path, serials: Set<String>) {
+        probe("projectView", mapOf("select" to pack))
+        probe("action", mapOf("id" to "AutoJs6.Companion.Deploy", "target" to "projectView", "place" to "ProjectViewPopup"))
+        val title = t("companion.devices.title")
+        val window = mapOf("window" to "dialog:$title")
+        fun serial(label: String) = label.substringAfterLast('(').removeSuffix(")")
+        val rows = probeUntil(30_000, "checkList", window) { it.arr().size() > 0 }.arr()
+        for (row in rows) {
+            val label = row.str("t") ?: error("Missing device label")
+            if (row.obj().get("checked").asBoolean != (serial(label) in serials)) probe("checkList", window + ("toggle" to label))
+        }
+        val checked = probe("checkList", window).arr().filter { it.obj().get("checked").asBoolean }.map { serial(it.str("t")!!) }
+        check(checked.toSet() == serials) { "Expected $serials, checked $checked" }
+        probe("closeDialog", window + ("ok" to true))
+        val deploy = dialogTitle(t("companion.deploy.title", ""), title)
+        probe("click", mapOf("window" to "dialog:$deploy", "text" to t("companion.deploy.ok")))
     }
 
     /** 8.9 (before the command line is set): any companion action says so, with Open Settings. */
@@ -232,8 +339,12 @@ class CompanionUiTest {
             val events = cliEvents
             val endedTexts = (0..1).map { t("companion.progress.devices", it, 1) }
             val stage = if (events) waitFor(20_000) {
-                probe("tasks").arr().firstOrNull { (it.str("title") ?: "").contains(deploying) && it.obj()?.get("indeterminate")?.asBoolean == false && (it.str("text2") ?: "").startsWith("${a.serial}: ") }
+                probe("tasks").arr().firstOrNull { (it.str("title") ?: "").contains(deploying) && !it.obj().get("indeterminate").asBoolean && (it.str("text2") ?: "").startsWith("${a.serial}: ") }
             } else null
+            if (stage != null) {
+                probe("action", mapOf("id" to "ShowProcessWindow"))
+                probe("paint", mapOf("window" to "frame", "path" to pic("8.6-progress")))
+            }
             probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
             val busy = waitFor(10_000) { probe("notifications").arr().firstOrNull { it.str("content") == t("companion.notify.busy") } }
             // The cancel reaches the task only while the dry run still runs; when it had already ended there is nothing to
@@ -241,7 +352,8 @@ class CompanionUiTest {
             val hit = probe("tasks", mapOf("cancel" to deploying)).arr().any { listOf("text", "text2", "title").any { k -> (it.str(k) ?: "").contains(deploying) } }
             // 1.2.0 (P10.5): the safe cancel, the task says it is stopping and keeps running to the last line of the command
             // line (not seen when the steps left had all begun and the line came at once). 1.1.0: stopped waiting.
-            val stopping = if (events && hit) waitFor(10_000) { probe("tasks").arr().firstOrNull { (it.str("text") ?: "") == t("companion.progress.cancelling.deploy", full.fileName.toString()) } } else null
+            val stopping = if (events && hit) waitFor(10_000) { probe("tasks").arr().firstOrNull { it.str("title") == deploying && it.str("text") == t("companion.progress.cancelling.deploy") } } else null
+            if (stopping != null) probe("paint", mapOf("window" to "frame", "path" to pic("8.6-stopping")))
             val noteText = if (events) t("companion.cancel.requested.deploy") else t("companion.cancel.note")
             val note = if (hit) waitFor(15_000) { logText().takeIf { it.contains(noteText.take(30)) } } else null
             val dry = t("companion.notify.dry", 1).take(10)
@@ -288,6 +400,39 @@ class CompanionUiTest {
     }
 
     /**
+     * Checks two catalog plugins, hides both with the filter, then shows them again. Leave only Pinyin4j checked for
+     * the pack made by 8.7. Paint the normal, folded dialog while the two checks and the selected plugin are visible.
+     */
+    private fun Driver.checkCatalog(window: String) {
+        val target = mapOf("window" to window)
+        fun rows() = probe("checkList", target).arr().toList()
+        fun filter(text: String) = probe("setField", target + mapOf("index" to 0, "text" to text))
+        fun toggle(name: String) = probe("checkList", target + ("toggle" to "($name "))
+        val total = rows().size
+        filter("pinyin")
+        val matches = rows()
+        check(total > 20 && matches.size in 2 until total) { "Catalog has $total entries, filter returned ${matches.size}" }
+        toggle("pinyin")
+        toggle("pinyin4j")
+        val checked = rows().filter { it.obj().get("checked").asBoolean }.mapNotNull { it.str("t") }.toSet()
+        val count = t("companion.make.plugins.count", 2, total)
+        val details = probe("texts", target).texts()
+        check(checked.size == 2 && count in details && details.any { "io.github.supermonster003.autojs6.plugin.pinyin4j" in it }) { "Checked $checked, expected '$count' and the Pinyin4j facts" }
+        probe("paint", target + ("path" to pic("8.7-make-list")))
+        filter("")
+        check(probe("texts", target).texts().any { "io.github.supermonster003.autojs6.plugin.pinyin4j" in it }) { "Clearing the filter moved the selection away from Pinyin4j" }
+        probe("paint", target + ("path" to pic("8.7-make-list-restored")))
+        filter("no-such-p10-plugin")
+        check(rows().isEmpty() && count in probe("texts", target).texts()) { "Filtering hid the checked count" }
+        filter("")
+        val restored = rows()
+        check(restored.size == total && restored.filter { it.obj().get("checked").asBoolean }.mapNotNull { it.str("t") }.toSet() == checked) { "Clearing the filter lost a check" }
+        toggle("pinyin")
+        check(t("companion.make.plugins.count", 1, total) in probe("texts", target).texts()) { "Unchecking Pinyin did not update the count" }
+        report.note("8.7 list: $total plugins, ${matches.size} after filtering, both checks restored, then one left for the pack")
+    }
+
+    /**
      * 8.7: Make: options collapsed, the plugins on top, saving over an existing file asks first, then an inspect runs. With
      * the command line 1.2.0 (P10.1, P10.3) the plugins are a list of the official index: the filter narrows it, Pinyin4j is
      * checked in it (the count and the facts of the selected plugin follow); with 1.1.0 the name is typed with its comment.
@@ -302,31 +447,18 @@ class CompanionUiTest {
             val texts = probeUntil(60_000, "texts", mapOf("window" to "dialog:$title")) { r -> r.texts().any { it == t("companion.make.ok") } }.texts()
             probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make")))
             val listed = texts.any { it == t("companion.make.plugins.more") }
+            check(listed == cliEvents) { "Command line $cliVersion, catalog shown: $listed" }
             // Folded: the plugins on top (the list and "Other plugins", or the names and their comment), the other options under "Options".
             val pluginsOnTop = if (listed) texts.any { it.startsWith(t("companion.make.plugins.more.comment").take(20)) } else texts.any { it.startsWith(t("companion.make.plugins.comment").take(20)) }
             val collapsed = texts.contains(t("companion.deploy.options")) && texts.none { it == t("companion.make.abis") } && pluginsOnTop
+            if (listed) checkCatalog("dialog:$title")
             probe("expandGroups", mapOf("window" to "dialog:$title", "text" to t("companion.deploy.options")))
             Thread.sleep(800)
             val expanded = probe("texts", mapOf("window" to "dialog:$title")).texts()
             probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make-options")))
             val items = listOf("abis", "settings.file", "permissions", "files.dir", "host.apk", "name.label").filter { key -> t("companion.make.$key") !in expanded }
             report.note("8.7 collapsed $collapsed; missing after expanding: $items; plugin list $listed")
-            if (listed) {
-                // The list: every plugin of the index, the filter narrows it, a click checks Pinyin4j, the count and the facts follow.
-                val all = probe("checkList", mapOf("window" to "dialog:$title")).arr().toList()
-                probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin"))
-                Thread.sleep(600)
-                val filtered = probe("checkList", mapOf("window" to "dialog:$title")).arr().toList()
-                probe("checkList", mapOf("window" to "dialog:$title", "toggle" to "(pinyin4j "))
-                Thread.sleep(600)
-                val after = probe("texts", mapOf("window" to "dialog:$title")).texts()
-                probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make-list")))
-                val count = after.firstOrNull { it.startsWith(t("companion.make.plugins.count", 1, "@@").substringBefore("@@")) }
-                val facts = after.any { it.contains("io.github.supermonster003.autojs6.plugin.pinyin4j") }
-                report.note("8.7 list: ${all.size} plugins, ${filtered.size} after the filter 'pinyin'; count \"$count\"; facts $facts")
-                all.size > 20 && filtered.isNotEmpty() && filtered.size < all.size && count == t("companion.make.plugins.count", 1, all.size) && facts ||
-                    throw AssertionError("list ${all.size} / filtered ${filtered.size} / count $count / facts $facts")
-            } else {
+            if (!listed) {
                 probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin4j"))
             }
             runCatching { probe("check", mapOf("window" to "dialog:$title", "text" to t("companion.make.manifest.only"), "selected" to true)) }

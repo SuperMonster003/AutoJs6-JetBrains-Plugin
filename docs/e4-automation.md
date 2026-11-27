@@ -37,6 +37,7 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
 | `e4.scenes` | 全部 | 只画这几张截图, 例如 `4,5` |
 | `e4.portOffset` | `0` | 设备服务端口 6347 与 HTTP 桥接端口 10347 都加上这个数. 同时跑两套时使用 |
 | `e4.companion`, `e4.node` | 命令行仓库的 `dist/cli.js`, `C:/Program Files/nodejs/node.exe` | 伴生包命令行 (第 8 节) |
+| `e4.deployPack` | - | 仅用于 `CompanionUiTest.deployOnEmulators`. 指向含宿主与 Pinyin4j 安装包的本地伴生包, `e4.serial` 与 `e4.serial2` 都须指定为可丢弃的模拟器. 第一台从未装宿主的状态开始, 以便在安装时点击取消. 第二台预装 AutoJs6 6.8.1+, 再次部署前会等待两台的伴生包入口就绪. |
 | `e4.starterVersion` | `263.7307.200` | Starter / Driver 的版本 |
 | `e4.bare` | - | `true` 时 `SmokeUiTest.bareExit` 也运行: 同一 IDE 不装插件只装探针, 打开再关闭, 用来判断 IDE 退出时的失败是不是插件造成的 |
 
@@ -55,7 +56,8 @@ BUILD_GATE_LOCAL=1 D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugi
 | `ProjectUiTest` | 5.1 - 5.9 | 1 台 |
 | `RemoteFsUiTest` | 6.1 - 6.27 (6.19 拖放除外) | 1 台 |
 | `ExtrasUiTest` | 7.1 - 7.6 (7.5 的三套 Linux 方案经 `keymap.current.os.only=false` 在 Windows 上同样加载, T208; 另开一次不装插件的 IDE 核对 Show Coverage Data 恢复 Ctrl+Alt+6) | 1 台 |
-| `CompanionUiTest` | 8.1 - 8.9 | 2 台, 第二台是 6.8.0 (8.8) |
+| `CompanionUiTest.companion` | 8.1 - 8.9. 命令行 1.2.0 起, 暗色也核对部署演练与制作列表的筛选, 勾选和焦点 | 演练用 6.8.1+, 亮色的 8.8 另用一台 6.8.0 |
+| `CompanionUiTest.deployOnEmulators` | P10.3. 在 IDE 的后台任务弹窗取消安装, 查看逐台列出的未完成项, 再部署到两台设备并核对半程进度 | 两台可丢弃的模拟器, 使用 `e4.deployPack` 启用. 两次都是实际部署. |
 | `ScreenshotsUiTest` | 10 (8 张, 亮 / 暗各一次) | 2 台, 都经局域网连接 |
 | `IconsUiTest` | 新界面侧边栏 `AutoJs6` 与 `AutoJs6 Log` 按钮的图标 (T207): 探针 `stripeIcons` 画出每个按钮的图标并数像素, 不少于 Project 按钮的一半 | 无 |
 

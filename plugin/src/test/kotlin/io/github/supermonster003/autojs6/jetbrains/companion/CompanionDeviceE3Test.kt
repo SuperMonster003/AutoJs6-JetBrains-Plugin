@@ -238,7 +238,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             "exit ${deployed.exitCode} in ${(System.currentTimeMillis() - started) / 1000} s, ${deployed.deploy?.summary}, " +
                 reports.joinToString { "${it.serial}: ${it.status} host ${it.host?.outcome} plugins ${it.plugins.joinToString { p -> p.outcome }} error ${it.error?.step} ${it.error?.message}" })
         val ended = (0..2).map { message("companion.progress.devices", it, 2) }
-        check("progress-devices-ended", containsInOrder(both.texts, ended) && containsInOrder(both.fractions.distinct(), listOf(0.0, 0.5, 1.0)) && !both.isIndeterminate,
+        check("progress-devices-ended", containsInOrder(both.texts, ended) && containsInOrder(both.fractions.distinct(), listOf(Math.ulp(1.0), 0.5, 1.0)) && !both.isIndeterminate,
             "texts ${both.texts.distinct()}, fractions ${both.fractions.distinct()}")
         for (d in devices) {
             val stages = both.texts2.filter { it.startsWith("${d.serial}: ") }.map { it.removePrefix("${d.serial}: ") }.distinct()
@@ -273,7 +273,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             one?.status == "cancelled" && cancelled.deploy?.summary?.cancelled == 1,
             "stage at cancel \"${cancelIndicator.texts2.lastOrNull { it.contains(prefixOf("companion.progress.installing")) }}\", status ${cancelled.status}, exit ${cancelled.exitCode}, " +
                 "device ${one?.status}, host ${one?.host?.outcome}, plugins ${one?.plugins?.joinToString { it.outcome }}, undone ${one?.undone}, ${cancelled.deploy?.summary}")
-        check("deploy-cancel-shown", cancelIndicator.texts.any { it == message("companion.progress.cancelling.deploy", embedded.fileName.toString()) } &&
+        check("deploy-cancel-shown", cancelIndicator.texts.any { it == message("companion.progress.cancelling.deploy") } &&
             cancelIndicator.texts2.contains("${a.serial}: ${message("companion.progress.cancelled")}") &&
             deployPrinted.contains(message("companion.cancel.requested.deploy")) && deployPrinted.contains(message("companion.deploy.cancelled.title")),
             "texts ${cancelIndicator.texts.distinct()}, last stage ${cancelIndicator.texts2.lastOrNull()}")

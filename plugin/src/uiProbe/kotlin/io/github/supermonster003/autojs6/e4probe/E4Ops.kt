@@ -257,6 +257,7 @@ internal object E4Ops {
             E4Windows.descendants(root).firstOrNull { c ->
                 c.isShowing && when (c) {
                     is AbstractButton -> E4Windows.plainText(c.text) == text || c.accessibleContext?.accessibleName == text
+                    is com.intellij.ui.InplaceButton -> c.toolTipText == text || c.accessibleContext?.accessibleName == text
                     // `contains`: toolbar buttons whose text names the configuration (Rerun 'main.js').
                     is com.intellij.openapi.actionSystem.impl.ActionButton -> c.presentation.text == text || c.accessibleContext?.accessibleName == text ||
                         (args.bool("contains") == true && c.presentation.text?.contains(text) == true)
@@ -280,6 +281,7 @@ internal object E4Ops {
         E4Probe.later {
             when (found) {
                 is AbstractButton -> found.doClick()
+                is com.intellij.ui.InplaceButton -> found.doClick()
                 is com.intellij.openapi.actionSystem.impl.ActionButton -> found.click()
                 is com.intellij.ui.components.labels.LinkLabel<*> -> found.doClick()
                 is com.intellij.ui.HyperlinkLabel -> found.doClick()

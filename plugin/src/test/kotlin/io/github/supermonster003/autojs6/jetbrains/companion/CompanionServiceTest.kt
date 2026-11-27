@@ -592,7 +592,7 @@ class CompanionServiceTest : BasePlatformTestCase() {
         assertFalse(result.cancelRequested)
         val deploy = cli.calls.last()
         assertEquals(listOf("deploy", file.toString(), "-s", "emulator-5554", "-s", "emulator-5556", "--adb", ADB, "--events"), deploy.args)
-        assertEquals(listOf(0.0, 0.5, 1.0), indicator.fractions.distinct())
+        assertEquals(listOf(Math.ulp(1.0), 0.5, 1.0), indicator.fractions.distinct())
         assertFalse(indicator.isIndeterminate)
         assertTrue(indicator.texts.toString(), containsInOrder(indicator.texts, message("companion.progress.devices", 0, 2), message("companion.progress.devices", 1, 2), message("companion.progress.devices", 2, 2)))
         assertTrue(
@@ -726,7 +726,7 @@ class CompanionServiceTest : BasePlatformTestCase() {
             ),
             CompanionExit.CANCELLED.code,
         )
-        val cancelling = message("companion.progress.cancelling.deploy", "lab.aj6pack")
+        val cancelling = message("companion.progress.cancelling.deploy")
         waitUntil("the cancelled device") { indicator.texts2.contains("emulator-5556: " + message("companion.progress.cancelled")) }
         assertEquals(cancelling, indicator.text)
         assertEquals(1.0, indicator.fraction, 0.0)

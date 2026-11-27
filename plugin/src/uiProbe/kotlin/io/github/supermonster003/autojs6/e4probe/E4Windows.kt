@@ -262,6 +262,13 @@ internal object E4Windows {
             }
             is JToggleButton -> entry(out, if (c is javax.swing.JRadioButton) "radio" else "check", c.text, c, mapOf("selected" to c.isSelected))
             is AbstractButton -> entry(out, "button", c.text ?: c.accessibleContext?.accessibleName, c)
+            is com.intellij.ui.InplaceButton -> entry(out, "inplaceButton", c.toolTipText ?: c.accessibleContext?.accessibleName, c)
+            is javax.swing.JProgressBar -> entry(out, "progressBar", c.string, c, mapOf("indeterminate" to c.isIndeterminate, "percent" to c.percentComplete * 100))
+            is com.intellij.openapi.wm.impl.status.TextPanel -> {
+                val value = c.text.orEmpty()
+                val fits = c.getFontMetrics(c.font).stringWidth(value) <= c.width - c.insets.left - c.insets.right
+                entry(out, "progressText", value, c, mapOf("fits" to fits))
+            }
             is ActionButton -> {
                 val p = c.presentation
                 entry(out, "actionButton", p.text ?: c.accessibleContext?.accessibleName, c, mapOf("enabled" to p.isEnabled, "visible" to p.isVisible))
