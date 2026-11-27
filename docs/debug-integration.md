@@ -56,3 +56,23 @@
 - 平台测试基类 `run.RunTestCase` (假设备与通知收集) 与 `connection.ConnectionTestSupport` (空闲端口, `waitUntil`, 独立的 `AutoJs6DeviceService`) 可复用; 假设备在 `protocol` 的 test fixtures (`testFixtures(project(":protocol"))`).
 - 真机测试照现有 E3 的写法: 环境变量门控 (例如 `AUTOJS6_E3_SERIAL`), 设备脚本只打印每项 PASS / FAIL, 结束时把设备恢复原状 (`run.RunE3Test`, `project.ProjectRealDeviceE3Test`, `e2e.DeviceMatrixE3Test`).
 - 构建一律经构建闸门 (`.claude/rules/build-gate.md`); 不要运行 `runIde`.
+
+## 8. 1.1.0 的实现 (3-Probe P9.2 - P9.4)
+
+上面 1 - 7 节是接入前的约定; 1.1.0 按它实现了调试, 后续维护以本节与源码为准.
+
+| 内容 | 位置 |
+|---|---|
+| 调试入口 (运行配置的 Debug 按钮, 动作 Debug AutoJs6 Script), 不装 LSP4IJ 时提示如何安装 | `autojs6-debug.xml` (由 `plugin.xml` 包含), `debug.AutoJs6DebugRunner`, `debug.DebugScriptAction`, `debug.Lsp4ijSupport` (版本与可选插件的检测) |
+| LSP4IJ 一侧 (调试运行配置, DAP 客户端) | `autojs6-lsp4ij.xml`, 包 `debug.lsp4ij` |
+| 会话, 通道与设备选择 | `debug.AutoJs6DebugService`, `debug.AutoJs6DebugSession`, `debug.DebugDevicePicker`; 局域网配对密钥存 PasswordSafe (`debug.DebugSettings`) |
+| 不依赖平台的部分 (DAP 帧, 三种通道, 配对, 路径, 启动参数) | `protocol` 模块的 `debug` 包 (`DapRelay`, `DapTunnel`, `DapWire`, `DebugBootstrap`, `DebugConfigs`, `DebugPairing`, `DebugPaths`) |
+| Node.js 自动附加 (P9.3) | `debug.NodeInspectorAttach` (平台一侧), `AutoJs6DebugSession` 的中继路由 (`adbRoute` / `pipeRoute` / `tunnelRoute`), `protocol` 的 `debug.NodeAttach` (事件解析与路径映射) 与 `debug.TcpPipe` (127.0.0.1 上转发到设备局域网地址的端口) |
+
+Node.js 自动附加:
+
+- 收到 3-Probe 的 `autojs6.nodeInspector` 事件后, 装有 JavaScript Debugger 插件的 IDE 用反射创建并启动一个 Chromium 远程调试配置 (`ChromiumRemoteDebugType`): 主机 127.0.0.1, 端口是到设备 8348 的本地端口 (ADB 通道用 `adb forward tcp:0`; 局域网通道经 `TcpPipe`; 开发连接隧道只传 DAP, 所以先用设备的 ADB 序列号, 设备以客户端模式经 `adb reverse` 连入时用唯一在线或由用户选择的 ADB 设备, 再不行用设备的局域网地址, 都没有时提示改用 ADB 或打开 3-Probe 的局域网监听), 把 `entryUrl` 所在目录 (`file://` 加解码后的远程目录) 与设备文件的本地副本映射到本地文件, 在入口第一行下临时断点 (只在调试配置要求 stopOnEntry 时保留), 附加会话随父会话结束. 本插件不声明对 JavaScript Debugger 的依赖, 只在运行时检测, 所以没有编译期的类引用.
+- 没有 JavaScript Debugger 时提示不支持, 并给出可以在 Chrome DevTools 里打开的地址.
+- 测试: `DebugNodeAttachTest` (平台测试, 假的 Inspector 端点), `protocol` 的 `NodeAttachTest`, 真机 `DebugRealDeviceE3Test` 的 Node.js 一项.
+
+Plugin Verifier 的两种环境 (P9.4): 默认 (`-PverifyOptional=with`) 在线解析 LSP4IJ, 校验的 IDE 自带 JavaScript 与 JavaScript Debugger; `-PverifyOptional=without` 离线运行 (不解析 LSP4IJ), 2025.2 及以前改用 IntelliJ IDEA Community (没有 JavaScript 与 JavaScript Debugger). 两份工作流的每个校验分组都跑这两种环境, 本地用法见 `docs/releasing.md` 第 7 节.

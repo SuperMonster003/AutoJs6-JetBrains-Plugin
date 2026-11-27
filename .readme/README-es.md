@@ -33,7 +33,7 @@
   </p>
 </div>
 
-> **Estado**: la versión 1.0.0 ofrece todas las funciones de la extensión de VSCode excepto la depuración, prevista para una versión posterior; consulte las diferencias con la extensión de VSCode más abajo.
+> **Estado**: la versión 1.1.0 ofrece todas las funciones de la extensión de VSCode, incluida la depuración de scripts en el dispositivo (requiere el plugin LSP4IJ); consulte las diferencias con la extensión de VSCode más abajo.
 
 ******
 
@@ -43,7 +43,7 @@
 
 - Desde [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, busque "AutoJs6 Official" (proveedor SuperMonster003) e instálelo
 - Desde el disco: descargue `autojs6-jetbrains-plugin-<versión>-signed.zip` de [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases) y elija `Settings` > `Plugins` > icono de engranaje > `Install Plugin from Disk...`
-- Requisitos: un IDE basado en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros) y AutoJs6 6.8.0 o posterior en el dispositivo
+- Requisitos: un IDE basado en IntelliJ Platform 2024.2 o posterior (IntelliJ IDEA, WebStorm, PyCharm, Android Studio y otros) y AutoJs6 6.8.0 o posterior en el dispositivo; para la depuración, consulte la sección Depurar scripts más abajo
 
 ******
 
@@ -53,6 +53,7 @@
 
 - Cuatro formas de conexión: el dispositivo se conecta al IDE por la red local o escaneando un código QR, o el IDE se conecta al dispositivo por la red local (con detección) o por ADB; los dispositivos desconocidos se confirman antes de conectarse y los dispositivos de confianza se pueden administrar
 - Ejecutar, volver a ejecutar y detener scripts y proyectos, con las configuraciones de ejecución `AutoJs6 Script` y `AutoJs6 Project` y un selector de dispositivo de destino en la barra de herramientas (todos los dispositivos o uno solo)
+- Depurar scripts en el dispositivo: puntos de interrupción (también condicionales y puntos de registro), ejecución paso a paso, pila de llamadas, variables y evaluación, para scripts JavaScript, TypeScript y Node.js (requiere el plugin LSP4IJ, y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo)
 - Registros de los dispositivos en la ventana de herramientas `AutoJs6 Log`, una pestaña por dispositivo, coloreados y filtrados por nivel, con enlaces `archivo:línea` en los que se puede hacer clic
 - Proyectos nuevos a partir de la plantilla de AutoJs6, guardado incremental de proyectos, resincronización completa, obtención de cambios del dispositivo con vista previa de diferencias y sincronización opcional al guardar
 - Explorar, abrir, editar, subir (también arrastrando y soltando), descargar, renombrar y eliminar archivos del dispositivo
@@ -74,6 +75,24 @@
 6. En los proyectos con un `project.json` de AutoJs6, el plugin adjunta los archivos de declaraciones de AutoJs6 (el paquete npm `@sm003/autojs6-dts`) como biblioteca de JavaScript, así que las API como `auto` e `images` se autocompletan sin instalar paquetes npm (requiere compatibilidad con JavaScript, como en IntelliJ IDEA Ultimate y WebStorm). Un proyecto que tiene `node_modules/@sm003/autojs6-dts` usa su propia copia. En `Settings` > `Tools` > `AutoJs6` > `Declarations` puede elegir si el proyecto los usa, ver qué copia y versión se usan y buscar actualizaciones (solo se descargan tras su confirmación); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` cambia la opción rápidamente
 7. Al editar el `project.json` de un proyecto de AutoJs6 hay autocompletado de los campos, sus descripciones (en el idioma de la interfaz) y comprobación de tipos
 8. `Tools` > `AutoJs6` también tiene `Select Device...` (muestra los dispositivos conectados y lo que se puede hacer con ellos), `New AutoJs6 Script File` (crea un archivo temporal de JavaScript, también en `File` > `New`) y `View Online Documentation`. La barra de herramientas flotante de la esquina superior derecha de los editores de scripts tiene los mismos 8 botones que la barra de título de la extensión de VSCode (conectar, ejecutar, detener, detener todo, guardar, ejecutar proyecto, guardar proyecto, nuevo proyecto)
+
+******
+
+### Depurar scripts
+
+******
+
+La depuración la realiza el plugin 3-Probe Debugger en el dispositivo; en el IDE, el plugin LSP4IJ la muestra en la ventana de herramientas Debug. El dispositivo necesita AutoJs6 6.8.1 o posterior.
+
+- Preparación: instale el plugin LSP4IJ 0.30.0 o posterior en el IDE (una dependencia opcional de este plugin; si falta, está deshabilitado o es demasiado antiguo, la primera depuración ofrece instalarlo, habilitarlo o actualizarlo); instale y habilite el plugin 3-Probe Debugger en el Centro de plugins de AutoJs6. Los scripts TypeScript también necesitan el plugin TypeScript, y los scripts Node.js el plugin de entorno de ejecución Node.js 2.2.0 o posterior
+- Iniciar: abra un script y elija `Debug on AutoJs6` en el menú contextual `AutoJs6` del editor o de la vista de proyecto, en la barra de herramientas principal o en `Tools` > `AutoJs6`; también puede pulsar el botón Debug de una configuración de ejecución `AutoJs6 Script` o `AutoJs6 Project`, o crear una configuración de ejecución `AutoJs6 Debug` (pausa en la primera línea, canal, scripts hijos, omitir los módulos internos de AutoJs6, terminar el script al desconectar, etc.). El dispositivo de destino sigue el selector de la barra de herramientas principal; con varios dispositivos conectados y ninguno seleccionado, se le pregunta en cuál depurar
+- Qué se depura: un archivo único envía el texto del editor al iniciar (los cambios sin guardar se guardan antes), y el archivo no necesita existir en el dispositivo; un proyecto (carpeta con `project.json`) se guarda primero en el dispositivo, como con `Save AutoJs6 Project to Device`, y luego se depura la copia del dispositivo, y los puntos de interrupción (también en módulos cargados con `require`) se corresponden con los archivos locales; un archivo del dispositivo abierto desde `Device Files` admite puntos de interrupción y se depura directamente
+- Puntos de interrupción: los IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate) usan puntos de interrupción de línea de JavaScript, y los demás IDE los puntos de interrupción DAP de LSP4IJ; en ambos casos funcionan los puntos de interrupción condicionales, los puntos de registro (sin pausa, solo salida), las variables y la evaluación en la ventana de herramientas Debug
+- Canales (elegidos automáticamente de forma predeterminada): en un dispositivo conectado por ADB, el puerto de depuración se reenvía automáticamente (`adb forward`, puerto del dispositivo `8347`); a un dispositivo conectado por la red local se accede en `<dirección del teléfono>:8347`, lo que requiere poner "Escucha en" en "Red local (todas las interfaces)" en los ajustes de 3-Probe Debugger; cuando ninguno de los dos está disponible, los mensajes de depuración viajan por el túnel de la conexión de desarrollo existente de AutoJs6, sin puertos adicionales. `Channel` en una configuración de ejecución `AutoJs6 Debug` lo limita a solo TCP o solo el túnel
+- Emparejamiento en la red local: la primera vez que un equipo depura por la red local, 3-Probe Debugger pregunta en el teléfono si permitirlo, y el IDE le pide que confirme en el teléfono. Tras "Permitir y recordar", la clave de emparejamiento que entrega el teléfono se guarda en el almacén de contraseñas del IDE (Password Safe), y el teléfono no vuelve a preguntar, aunque cambie la dirección del equipo; "Solo esta vez" permite solo esta sesión y "Denegar" la termina. Cuando se revoca el equipo en el teléfono, el IDE elimina la clave guardada y el teléfono vuelve a preguntar la próxima vez
+- Scripts Node.js (por ejemplo `.node.js`, `.mjs`, `.cjs`) y proyectos Node.js: tras iniciar, los IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate) se adjuntan automáticamente con una sesión de depuración "Attach to Node.js/Chrome"; los puntos de interrupción, el paso a paso, la pila de llamadas y las variables funcionan como con un programa Node.js en el equipo, y la sesión termina con la sesión de depuración de AutoJs6. Los demás IDE no pueden adjuntarse y muestran una dirección para abrir en Chrome DevTools (con un botón para copiarla). Por ADB, el puerto de retransmisión Node.js `8348` se reenvía automáticamente; sin ADB, el equipo accede al puerto `8348` del teléfono por la red local, por lo que "Escucha en" debe ser la red local; solo con el túnel no es posible adjuntarse
+- Scripts hijos: los scripts iniciados con `engines.execScript` / `execScriptFile` se depuran de forma predeterminada en la misma sesión; con la opción de dar a cada script hijo su propia sesión de depuración en una configuración de ejecución `AutoJs6 Debug`, cada script hijo tiene su propia sesión (por ADB o la red local, no por el túnel)
+- Adjuntar a un script en ejecución: llame a `debugging.waitForAttach()` en el script para esperar a un depurador y luego inicie una configuración de ejecución `AutoJs6 Debug` con `Request` en `Attach` (por ID o nombre del script, o esperando al próximo script que se inicie)
 
 ******
 
@@ -133,7 +152,7 @@ Para usar el mapa de teclas de VSCode, elija `AutoJs6 (VSCode)` en `Settings` > 
 - adb no se incluye: el plugin usa un adb instalado o descarga platform-tools de Google tras su confirmación
 - AutoJs6 6.8.0 sigue mostrando el plugin como un cliente de VSCode; las versiones más recientes de AutoJs6 muestran el nombre del IDE
 - Las acciones de paquetes complementarios necesitan la línea de comandos `autojs6-companion`, que se instala aparte (la extensión de VSCode incluye la biblioteca), y su salida va a la pestaña `Companion Pack` de `AutoJs6 Log` en lugar de a un panel de salida propio; en la 1.0.0, al crear un paquete los nombres de los plugins se escriben a mano en lugar de elegirse de una lista del índice oficial, y el despliegue no muestra el progreso por dispositivo (ambas cosas están previstas para una versión posterior)
-- La depuración (puntos de interrupción) no está incluida en la 1.0.0; está prevista para una versión posterior
+- La depuración requiere el plugin LSP4IJ, que se instala aparte; no hay puntos de interrupción de datos ni un comando para olvidar una clave de emparejamiento (el IDE la elimina cuando el teléfono revoca el equipo); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript, y los demás IDE usan Chrome DevTools en su lugar
 - Añadidos que no tiene la extensión de VSCode: configuraciones de ejecución y selector de dispositivo de destino, filtrado de registros por nivel con enlaces `archivo:línea` en los que se puede hacer clic, sincronización al guardar, nodo `AutoJs6 Devices` de la vista de proyecto y subida arrastrando y soltando, archivos de declaraciones adjuntos sin npm, y autocompletado y validación de `project.json`
 
 ******
@@ -142,9 +161,19 @@ Para usar el mapa de teclas de VSCode, elija `AutoJs6 (VSCode)` en `Settings` > 
 
 ******
 
-El plugin no recopila telemetría. Solo accede a la red para las conexiones con dispositivos, la detección en la red local (mDNS) y las descargas que usted confirma (adb, actualizaciones de los archivos de declaraciones). La línea de comandos de paquetes complementarios `autojs6-companion` accede al índice oficial de plugins y descarga plugins cuando usted comprueba, despliega o crea un paquete. De forma predeterminada, el puente de comandos HTTP local solo acepta peticiones de este equipo (`127.0.0.1`).
+El plugin no recopila telemetría. Solo accede a la red para las conexiones con dispositivos, la detección en la red local (mDNS), la depuración (conexiones con 3-Probe Debugger en el dispositivo) y las descargas que usted confirma (adb, actualizaciones de los archivos de declaraciones); las claves de emparejamiento de la depuración en la red local solo se guardan en el almacén de contraseñas del IDE. La línea de comandos de paquetes complementarios `autojs6-companion` accede al índice oficial de plugins y descarga plugins cuando usted comprueba, despliega o crea un paquete. De forma predeterminada, el puente de comandos HTTP local solo acepta peticiones de este equipo (`127.0.0.1`).
 
 ## Registro de cambios
+
+### v1.1.0
+
+###### 2026/11/27
+
+* `Sugerencia` La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo; adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)
+* `Nuevo` Depurar scripts en el dispositivo: se inicia desde el menú contextual del editor o de la vista de proyecto, la barra de herramientas principal, `Tools` > `AutoJs6`, el botón Debug de las configuraciones de ejecución de AutoJs6 o la nueva configuración de ejecución `AutoJs6 Debug`, con puntos de interrupción (también condicionales y puntos de registro), ejecución paso a paso, pila de llamadas, variables y evaluación; se pueden depurar archivos únicos, proyectos AutoJs6 y archivos del dispositivo, o adjuntarse a un script en ejecución
+* `Nuevo` El canal de depuración se elige automáticamente: reenvío por ADB, red local directa o el túnel de la conexión de desarrollo de AutoJs6; la primera depuración por la red local se confirma en el teléfono, y tras "Permitir y recordar" la clave de emparejamiento se guarda en el almacén de contraseñas del IDE y se elimina cuando el teléfono revoca el equipo
+* `Nuevo` Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración "Attach to Node.js/Chrome", que termina con la sesión de depuración de AutoJs6; los demás IDE muestran una dirección para abrir en Chrome DevTools
+* `Nuevo` Scripts hijos: los scripts iniciados con `engines.execScript` / `execScriptFile` se depuran en la misma sesión, o cada uno en su propia sesión de depuración
 
 ### v1.0.0
 

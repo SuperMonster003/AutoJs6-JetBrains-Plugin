@@ -8,7 +8,6 @@ import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.ui.JBIntSpinner
-import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBRadioButton
 import com.intellij.ui.components.JBTextField
@@ -19,6 +18,7 @@ import io.github.supermonster003.autojs6.devprotocol.debug.DebugTransport
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6TargetDeviceService
 import io.github.supermonster003.autojs6.jetbrains.connection.actions.TargetDeviceComboAction
+import io.github.supermonster003.autojs6.jetbrains.connection.ui.TextListRenderer
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugRequest
 import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunConfigurationEditor
 import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunService
@@ -47,7 +47,7 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
     }
 
     private val request = ComboBox(DebugRequest.entries.toTypedArray()).apply {
-        renderer = SimpleListCellRenderer.create("") { AutoJs6Bundle.message(if (it == DebugRequest.ATTACH) "debug.editor.request.attach" else "debug.editor.request.launch") }
+        renderer = TextListRenderer<DebugRequest>({ AutoJs6Bundle.message(if (it == DebugRequest.ATTACH) "debug.editor.request.attach" else "debug.editor.request.launch") })
     }
     private val pathField = TextFieldWithBrowseButton()
     private val isProject = JBCheckBox(AutoJs6Bundle.message("debug.editor.project"))
@@ -61,10 +61,10 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
     private val debugChildScripts = JBCheckBox(AutoJs6Bundle.message("debug.editor.child.scripts"))
     private val childSessions = JBCheckBox(AutoJs6Bundle.message("debug.editor.child.sessions"))
     private val transport = ComboBox(DebugTransport.entries.toTypedArray()).apply {
-        renderer = SimpleListCellRenderer.create("") { AutoJs6Bundle.message("debug.editor.transport.${it.wire}") }
+        renderer = TextListRenderer<DebugTransport>({ AutoJs6Bundle.message("debug.editor.transport.${it.wire}") })
     }
     private val terminate = ComboBox(Terminate.entries.toTypedArray()).apply {
-        renderer = SimpleListCellRenderer.create("") { AutoJs6Bundle.message(it.key) }
+        renderer = TextListRenderer<Terminate>({ AutoJs6Bundle.message(it.key) })
     }
     private val follow = JBRadioButton()
     private val device = JBRadioButton(AutoJs6Bundle.message("run.editor.target.device"))

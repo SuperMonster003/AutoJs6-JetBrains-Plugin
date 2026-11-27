@@ -111,6 +111,41 @@ val verifyUntil = providers.gradleProperty("verifyUntil")
 // Plugin Verifier's own cache (extracted plugins, temporary files) defaults to ~/.pluginVerifier, about 15 GB for the 8 IDEs
 // of the full matrix; it lives in the build directory instead, or in -PpluginVerifierHome=<dir> (T187).
 val pluginVerifierHome = providers.gradleProperty("pluginVerifierHome")
+// 3-Probe P9.4: the optional dependencies of debugging. -PverifyOptional=with (default): Plugin Verifier resolves LSP4IJ
+// from Marketplace, and the IDEs (IntelliJ IDEA Ultimate up to 2025.2, the unified IntelliJ IDEA from 2025.3) bundle
+// JavaScript and the JavaScript Debugger. -PverifyOptional=without: the verifier runs offline with a cache of its own
+// (`<home>-without`), so LSP4IJ is not resolved, and up to 2025.2 IntelliJ IDEA Community (no JavaScript, no JavaScript
+// Debugger) takes the place of Ultimate; every IntelliJ IDEA from 2025.3 bundles JavaScript. The JavaScript Debugger is
+// reached by reflection only (NodeInspectorAttach).
+val verifyOptional = providers.gradleProperty("verifyOptional").getOrElse("with")
+val verifyWithoutOptional = when (verifyOptional) {
+    "with" -> false
+    "without" -> true
+    else -> error("verifyOptional must be with or without, got $verifyOptional")
+}
+val verifyTypes = listOf(
+    if (verifyWithoutOptional) IntelliJPlatformType.IntellijIdeaCommunity else IntelliJPlatformType.IntellijIdeaUltimate,
+    IntelliJPlatformType.IntellijIdea,
+)
+// The full matrix without the optional dependencies, as (type, since-build, until-build): IntelliJ IDEA Community up to
+// 2025.2 (252), the unified IntelliJ IDEA from 2025.3 (253). The unified type also matches the older Ultimate releases,
+// so its range starts at 253; otherwise a group of two major versions would verify four IDEs on one runner (T187).
+val lastCommunityMajor = 252
+val verifyRangesWithoutOptional: List<Triple<IntelliJPlatformType, String, String?>> = run {
+    val since = verifySince.orElse(sinceBuildProperty).get()
+    val until = verifyUntil.orNull
+    val sinceMajor = checkNotNull(since.substringBefore('.').toIntOrNull()) { "verifySince must start with a major version, got $since" }
+    val untilMajor = until?.substringBefore('.')?.toIntOrNull()
+    buildList {
+        if (sinceMajor <= lastCommunityMajor) {
+            val communityUntil = if (untilMajor == null || untilMajor > lastCommunityMajor) "$lastCommunityMajor.*" else until
+            add(Triple(IntelliJPlatformType.IntellijIdeaCommunity, since, communityUntil))
+        }
+        if (untilMajor == null || untilMajor > lastCommunityMajor) {
+            add(Triple(IntelliJPlatformType.IntellijIdea, if (sinceMajor > lastCommunityMajor) since else "${lastCommunityMajor + 1}", until))
+        }
+    }
+}
 
 intellijPlatform {
     // Sandbox and distribution name: autojs6-jetbrains-plugin-<version>.zip (ROADMAP section 4).
@@ -138,15 +173,30 @@ intellijPlatform {
         ides {
             when (verifyMatrix) {
                 // Before publishing (P8.1): the newest release of every major version since since-build.
-                "full" -> select {
-                    types = listOf(IntelliJPlatformType.IntellijIdeaUltimate, IntelliJPlatformType.IntellijIdea)
-                    channels = listOf(ProductRelease.Channel.RELEASE)
-                    sinceBuild = verifySince.orElse(sinceBuildProperty)
-                    untilBuild = verifyUntil
+                "full" -> if (verifyWithoutOptional) {
+                    verifyRangesWithoutOptional.forEach { (type, since, until) ->
+                        select {
+                            types = listOf(type)
+                            channels = listOf(ProductRelease.Channel.RELEASE)
+                            sinceBuild = since
+                            untilBuild = provider { until }
+                        }
+                    }
+                } else {
+                    select {
+                        types = verifyTypes
+                        channels = listOf(ProductRelease.Channel.RELEASE)
+                        sinceBuild = verifySince.orElse(sinceBuildProperty)
+                        untilBuild = verifyUntil
+                    }
                 }
                 // Daily (P0.2): the lowest supported release (the compile target) and the newest release.
                 "daily" -> {
-                    current()
+                    if (verifyWithoutOptional) {
+                        create(IntelliJPlatformType.IntellijIdeaCommunity, providers.gradleProperty("platformVersion"))
+                    } else {
+                        current()
+                    }
                     latest {
                         types = listOf(IntelliJPlatformType.IntellijIdea)
                         channels = listOf(ProductRelease.Channel.RELEASE)
@@ -161,17 +211,28 @@ intellijPlatform {
 tasks {
     printProductsReleases {
         // Lists the "full" matrix without downloading anything: ./gradlew :plugin:printProductsReleases
-        types = listOf(IntelliJPlatformType.IntellijIdeaUltimate, IntelliJPlatformType.IntellijIdea)
         channels = listOf(ProductRelease.Channel.RELEASE)
-        sinceBuild = verifySince.orElse(sinceBuildProperty)
-        untilBuild = verifyUntil
+        // Without the optional dependencies one task can list only one range: exact for every group of the workflows
+        // (each lies on one side of 2025.3); an ungrouped list also shows the Ultimate releases before 2025.3, which
+        // verifyPlugin skips there.
+        val single = verifyRangesWithoutOptional.singleOrNull()
+        if (verifyWithoutOptional && single != null) {
+            types = listOf(single.first)
+            sinceBuild = single.second
+            untilBuild = provider { single.third }
+        } else {
+            types = verifyTypes
+            sinceBuild = verifySince.orElse(sinceBuildProperty)
+            untilBuild = verifyUntil
+        }
     }
 
     verifyPlugin {
-        systemProperty(
-            "plugin.verifier.home.dir",
-            pluginVerifierHome.orNull ?: layout.buildDirectory.dir("pluginVerifier").get().asFile.absolutePath,
-        )
+        offline = verifyWithoutOptional
+        // Offline, the verifier still resolves the plugins in its cache, so `without` gets a cache of its own: with the
+        // one of a `with` run it verified against the cached LSP4IJ. On CI every job starts with an empty build directory.
+        val verifierHome = pluginVerifierHome.orNull ?: layout.buildDirectory.dir("pluginVerifier").get().asFile.absolutePath
+        systemProperty("plugin.verifier.home.dir", if (verifyWithoutOptional) "$verifierHome-without" else verifierHome)
     }
 
     // IntelliJ Platform Gradle Plugin 2.20.1 builds the input path of verifyPluginSignature from the project name and

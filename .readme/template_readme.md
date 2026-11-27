@@ -44,6 +44,7 @@
 
 - {{ feature_connect }}
 - {{ feature_run }}
+- {{ feature_debug }}
 - {{ feature_log }}
 - {{ feature_project }}
 - {{ feature_files }}
@@ -65,6 +66,24 @@
 6. {{ usage_declarations }}
 7. {{ usage_project_json }}
 8. {{ usage_more_actions }}
+
+******
+
+### {{ h2_debugging }}
+
+******
+
+{{ debug_intro }}
+
+- {{ debug_requirements }}
+- {{ debug_start }}
+- {{ debug_sources }}
+- {{ debug_breakpoints }}
+- {{ debug_channels }}
+- {{ debug_pairing }}
+- {{ debug_node }}
+- {{ debug_children }}
+- {{ debug_attach }}
 
 ******
 

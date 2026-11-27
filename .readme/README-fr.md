@@ -33,7 +33,7 @@
   </p>
 </div>
 
-> **État**: la version 1.0.0 offre toutes les fonctionnalités de l'extension VSCode sauf le débogage, prévu pour une version ultérieure; voir les différences avec l'extension VSCode plus bas.
+> **État**: la version 1.1.0 offre toutes les fonctionnalités de l'extension VSCode, y compris le débogage des scripts sur l'appareil (nécessite le plugin LSP4IJ); voir les différences avec l'extension VSCode plus bas.
 
 ******
 
@@ -43,7 +43,7 @@
 
 - Depuis [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, recherchez "AutoJs6 Official" (éditeur SuperMonster003) et installez-le
 - Depuis le disque: téléchargez `autojs6-jetbrains-plugin-<version>-signed.zip` dans [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases), puis choisissez `Settings` > `Plugins` > icône d'engrenage > `Install Plugin from Disk...`
-- Prérequis: un IDE basé sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.) et AutoJs6 6.8.0 ou ultérieur sur l'appareil
+- Prérequis: un IDE basé sur l'IntelliJ Platform 2024.2 ou ultérieure (IntelliJ IDEA, WebStorm, PyCharm, Android Studio, etc.) et AutoJs6 6.8.0 ou ultérieur sur l'appareil; pour le débogage, voir la section Déboguer des scripts plus bas
 
 ******
 
@@ -53,6 +53,7 @@
 
 - Quatre modes de connexion: l'appareil se connecte à l'IDE par le réseau local ou en scannant un code QR, ou l'IDE se connecte à l'appareil par le réseau local (avec découverte) ou par ADB; les appareils inconnus sont confirmés avant la connexion et les appareils de confiance peuvent être gérés
 - Exécuter, relancer et arrêter des scripts et des projets, avec les configurations d'exécution `AutoJs6 Script` et `AutoJs6 Project` et un sélecteur d'appareil cible dans la barre d'outils (tous les appareils ou un seul)
+- Déboguer les scripts sur l'appareil: points d'arrêt (y compris conditionnels et points de journalisation), exécution pas à pas, pile d'appels, variables et évaluation, pour les scripts JavaScript, TypeScript et Node.js (nécessite le plugin LSP4IJ, ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil)
 - Journaux des appareils dans la fenêtre d'outils `AutoJs6 Log`, un onglet par appareil, colorés et filtrés par niveau, avec des liens `fichier:ligne` cliquables
 - Nouveaux projets à partir du modèle AutoJs6, enregistrement incrémental des projets, resynchronisation complète, récupération des modifications de l'appareil avec aperçu des différences, et synchronisation facultative à l'enregistrement
 - Parcourir, ouvrir, modifier, téléverser (aussi par glisser-déposer), télécharger, renommer et supprimer les fichiers de l'appareil
@@ -74,6 +75,24 @@
 6. Dans les projets qui ont un `project.json` AutoJs6, le plugin attache les fichiers de déclaration AutoJs6 (le paquet npm `@sm003/autojs6-dts`) comme bibliothèque JavaScript, si bien que les API comme `auto` et `images` sont complétées sans installer de paquets npm (nécessite la prise en charge de JavaScript, comme dans IntelliJ IDEA Ultimate et WebStorm). Un projet qui a `node_modules/@sm003/autojs6-dts` utilise sa propre copie. Dans `Settings` > `Tools` > `AutoJs6` > `Declarations`, vous pouvez choisir si le projet les utilise, voir la copie et la version utilisées, et rechercher des mises à jour (téléchargées seulement après votre confirmation); `Tools` > `AutoJs6` > `Mount AutoJs6 Declarations in This Project` permet de basculer rapidement
 7. L'édition du `project.json` d'un projet AutoJs6 propose la complétion des champs, leurs descriptions (dans la langue de l'interface) et la vérification des types
 8. `Tools` > `AutoJs6` contient aussi `Select Device...` (liste les appareils connectés et ce qu'on peut en faire), `New AutoJs6 Script File` (crée un fichier JavaScript temporaire, aussi dans `File` > `New`) et `View Online Documentation`. La barre d'outils flottante en haut à droite des éditeurs de scripts a les mêmes 8 boutons que la barre de titre de l'extension VSCode (connecter, exécuter, arrêter, tout arrêter, enregistrer, exécuter le projet, enregistrer le projet, nouveau projet)
+
+******
+
+### Déboguer des scripts
+
+******
+
+Le débogage est assuré par le plugin 3-Probe Debugger sur l'appareil; dans l'IDE, le plugin LSP4IJ l'affiche dans la fenêtre d'outils Debug. L'appareil doit disposer d'AutoJs6 6.8.1 ou ultérieur.
+
+- Préparation: installez le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (une dépendance facultative de ce plugin; s'il manque, est désactivé ou trop ancien, le premier débogage propose de l'installer, de l'activer ou de le mettre à jour); installez et activez le plugin 3-Probe Debugger dans le Centre des plugins d'AutoJs6. Les scripts TypeScript nécessitent aussi le plugin TypeScript, les scripts Node.js le plugin d'exécution Node.js 2.2.0 ou ultérieur
+- Démarrer: ouvrez un script et choisissez `Debug on AutoJs6` dans le menu contextuel `AutoJs6` de l'éditeur ou de la vue du projet, dans la barre d'outils principale ou dans `Tools` > `AutoJs6`; vous pouvez aussi cliquer sur le bouton Debug d'une configuration d'exécution `AutoJs6 Script` ou `AutoJs6 Project`, ou créer une configuration d'exécution `AutoJs6 Debug` (pause à la première ligne, canal, scripts enfants, exclusion des modules internes d'AutoJs6, arrêt du script à la déconnexion, etc.). L'appareil cible suit le sélecteur de la barre d'outils principale; si plusieurs appareils sont connectés sans qu'aucun soit sélectionné, l'IDE demande sur lequel déboguer
+- Ce qui est débogué: un fichier unique envoie le texte de l'éditeur avec le lancement (les modifications non enregistrées sont d'abord enregistrées), et le fichier n'a pas besoin d'exister sur l'appareil; un projet (dossier contenant `project.json`) est d'abord enregistré sur l'appareil, comme avec `Save AutoJs6 Project to Device`, puis la copie sur l'appareil est déboguée, et les points d'arrêt (y compris dans les modules chargés par `require`) correspondent aux fichiers locaux; un fichier de l'appareil ouvert depuis `Device Files` peut recevoir des points d'arrêt et être débogué directement
+- Points d'arrêt: les IDE dotés du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate) utilisent les points d'arrêt de ligne JavaScript, les autres IDE les points d'arrêt DAP de LSP4IJ; dans les deux cas, les points d'arrêt conditionnels, les points de journalisation (sans pause, sortie seulement), les variables et l'évaluation dans la fenêtre d'outils Debug fonctionnent
+- Canaux (choisis automatiquement par défaut): pour un appareil connecté par ADB, le port de débogage est redirigé automatiquement (`adb forward`, port de l'appareil `8347`); un appareil connecté par le réseau local est joint à `<adresse du téléphone>:8347`, ce qui demande de régler "Écoute sur" sur "Réseau local (toutes les interfaces)" dans les paramètres de 3-Probe Debugger; quand aucun des deux n'est disponible, les messages de débogage passent par le tunnel de la connexion de développement existante d'AutoJs6, sans port supplémentaire. `Channel` dans une configuration d'exécution `AutoJs6 Debug` limite le choix au TCP seul ou au tunnel seul
+- Appairage en réseau local: la première fois qu'un ordinateur débogue par le réseau local, 3-Probe Debugger demande sur le téléphone s'il faut l'autoriser, et l'IDE vous invite à confirmer sur le téléphone. Après "Autoriser et mémoriser", la clé d'appairage remise par le téléphone est conservée dans le stockage des mots de passe de l'IDE (Password Safe), et le téléphone ne demande plus, même si l'adresse de l'ordinateur change; "Cette fois seulement" n'autorise que cette session, "Refuser" y met fin. Quand l'ordinateur est révoqué sur le téléphone, l'IDE supprime la clé enregistrée et le téléphone demande de nouveau la fois suivante
+- Scripts Node.js (par exemple `.node.js`, `.mjs`, `.cjs`) et projets Node.js: après le lancement, les IDE dotés du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate) s'attachent automatiquement avec une session de débogage "Attach to Node.js/Chrome"; points d'arrêt, pas à pas, pile d'appels et variables fonctionnent comme pour un programme Node.js sur l'ordinateur, et la session se termine avec la session de débogage AutoJs6. Les autres IDE ne peuvent pas s'attacher et affichent une adresse à ouvrir dans Chrome DevTools (avec un bouton de copie). Par ADB, le port relais Node.js `8348` est redirigé automatiquement; sans ADB, l'ordinateur joint le port `8348` du téléphone par le réseau local, donc "Écoute sur" doit être le réseau local; le tunnel seul ne permet pas de s'attacher
+- Scripts enfants: les scripts lancés par `engines.execScript` / `execScriptFile` sont débogués par défaut dans la même session; avec l'option qui donne à chaque script enfant sa propre session de débogage dans une configuration d'exécution `AutoJs6 Debug`, chaque script enfant a sa propre session (par ADB ou le réseau local, pas par le tunnel)
+- S'attacher à un script en cours: appelez `debugging.waitForAttach()` dans le script pour attendre un débogueur, puis lancez une configuration d'exécution `AutoJs6 Debug` dont `Request` vaut `Attach` (correspondance par ID ou nom du script, ou attente du prochain script lancé)
 
 ******
 
@@ -133,7 +152,7 @@ Pour utiliser le keymap VSCode, choisissez `AutoJs6 (VSCode)` dans `Settings` > 
 - adb n'est pas inclus: le plugin utilise un adb installé, ou télécharge platform-tools de Google après votre confirmation
 - AutoJs6 6.8.0 affiche encore le plugin comme un client VSCode; les versions plus récentes d'AutoJs6 affichent le nom de l'IDE
 - Les actions des packs compagnons nécessitent la ligne de commande `autojs6-companion`, à installer séparément (l'extension VSCode intègre la bibliothèque), et leur sortie va dans l'onglet `Companion Pack` de `AutoJs6 Log` plutôt que dans un panneau de sortie dédié; dans la 1.0.0, la création demande de saisir les noms des plugins au lieu de les choisir dans une liste de l'index officiel, et le déploiement n'affiche pas de progression par appareil (les deux sont prévus pour une version ultérieure)
-- Le débogage (points d'arrêt) n'est pas inclus dans la 1.0.0; il est prévu pour une version ultérieure
+- Le débogage nécessite le plugin LSP4IJ, installé séparément; il n'y a pas de points d'arrêt de données ni de commande pour oublier une clé d'appairage (l'IDE la supprime quand le téléphone révoque l'ordinateur); l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript, les autres IDE utilisent Chrome DevTools à la place
 - Ajouts absents de l'extension VSCode: configurations d'exécution et sélecteur d'appareil cible, filtrage des journaux par niveau avec liens `fichier:ligne` cliquables, synchronisation à l'enregistrement, nœud `AutoJs6 Devices` de la vue du projet et envoi par glisser-déposer, fichiers de déclaration attachés sans npm, complétion et validation de `project.json`
 
 ******
@@ -142,9 +161,19 @@ Pour utiliser le keymap VSCode, choisissez `AutoJs6 (VSCode)` dans `Settings` > 
 
 ******
 
-Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les connexions aux appareils, la découverte sur le réseau local (mDNS) et les téléchargements que vous confirmez (adb, mises à jour des fichiers de déclaration). La ligne de commande des packs compagnons `autojs6-companion` accède à l'index officiel des plugins et télécharge des plugins lorsque vous vérifiez, déployez ou créez un pack. Par défaut, le pont de commandes HTTP local n'accepte que les requêtes de cet ordinateur (`127.0.0.1`).
+Le plugin ne collecte aucune télémétrie. Il n'accède au réseau que pour les connexions aux appareils, la découverte sur le réseau local (mDNS), le débogage (connexions à 3-Probe Debugger sur l'appareil) et les téléchargements que vous confirmez (adb, mises à jour des fichiers de déclaration); les clés d'appairage du débogage en réseau local sont conservées uniquement dans le stockage des mots de passe de l'IDE. La ligne de commande des packs compagnons `autojs6-companion` accède à l'index officiel des plugins et télécharge des plugins lorsque vous vérifiez, déployez ou créez un pack. Par défaut, le pont de commandes HTTP local n'accepte que les requêtes de cet ordinateur (`127.0.0.1`).
 
 ## Journal des modifications
+
+### v1.1.0
+
+###### 2026/11/27
+
+* `Astuce` Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil; l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate)
+* `Fonctionnalité` Déboguer les scripts sur l'appareil: démarrez depuis le menu contextuel de l'éditeur ou de la vue du projet, la barre d'outils principale, `Tools` > `AutoJs6`, le bouton Debug des configurations d'exécution AutoJs6 ou la nouvelle configuration d'exécution `AutoJs6 Debug`, avec points d'arrêt (y compris conditionnels et points de journalisation), exécution pas à pas, pile d'appels, variables et évaluation; déboguez des fichiers uniques, des projets AutoJs6 et des fichiers de l'appareil, ou attachez-vous à un script en cours
+* `Fonctionnalité` Le canal de débogage est choisi automatiquement: redirection ADB, réseau local direct ou tunnel de la connexion de développement d'AutoJs6; le premier débogage par le réseau local se confirme sur le téléphone, et après "Autoriser et mémoriser" la clé d'appairage est conservée dans le stockage des mots de passe de l'IDE, puis supprimée quand le téléphone révoque l'ordinateur
+* `Fonctionnalité` Scripts Node.js: les IDE dotés du débogueur JavaScript attachent automatiquement une session de débogage "Attach to Node.js/Chrome", qui se termine avec la session de débogage AutoJs6; les autres IDE affichent une adresse à ouvrir dans Chrome DevTools
+* `Fonctionnalité` Scripts enfants: les scripts lancés par `engines.execScript` / `execScriptFile` sont débogués dans la même session, ou chacun dans sa propre session de débogage
 
 ### v1.0.0
 

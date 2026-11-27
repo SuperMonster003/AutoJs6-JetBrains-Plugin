@@ -156,7 +156,9 @@ class NodeInspectorAttach(private val project: Project) {
                     .build(
                         ProgramRunner.Callback { descriptor ->
                             val created = manager.debugSessions.filter { it !in before }
-                            started(created.firstOrNull { it.runContentDescriptor === descriptor } ?: created.firstOrNull { it.sessionName == configuration.name }, breakpoint)
+                            // By the console, not XDebugSession.getRunContentDescriptor: deprecated since 261 (P9.4).
+                            val byConsole = descriptor.executionConsole?.let { manager.getDebugSession(it) }?.takeIf { it in created }
+                            started(byConsole ?: created.firstOrNull { it.sessionName == configuration.name }, breakpoint)
                         },
                     )
                 environment.runner.execute(environment)

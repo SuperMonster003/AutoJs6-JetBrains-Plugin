@@ -12,6 +12,7 @@ import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.updateSettings.impl.pluginsAdvertisement.installAndEnable
+import com.intellij.xdebugger.XDebuggerUtil
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
 import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionNotifications
 
@@ -27,7 +28,6 @@ object Lsp4ijSupport {
 
     const val PLUGIN_ID: String = "com.redhat.devtools.lsp4ij"
     const val MIN_VERSION: String = "0.30.0"
-    const val JAVASCRIPT_DEBUGGER_ID: String = "JavaScriptDebugger"
 
     /** A class of every LSP4IJ release, loaded by its plugin class loader in an IDE. */
     private const val PROBE_CLASS = "com.redhat.devtools.lsp4ij.LanguageServerManager"
@@ -90,12 +90,11 @@ object Lsp4ijSupport {
     /**
      * `true` when the IDE has the JavaScript debugger loaded: line breakpoints are then its JavaScript ones (T222). Loaded,
      * not "installed and not disabled": with the JavaScript plugin disabled the debugger is not loaded either, but it is
-     * not in the disabled list itself.
+     * not in the disabled list itself. Told by its line breakpoint type being registered, the same lookup as
+     * [NodeInspectorAttach] (`PluginManagerCore.getLoadedPlugins` is internal API since 2026.3, T48).
      */
-    fun hasJavaScriptDebugger(): Boolean {
-        val id = PluginId.getId(JAVASCRIPT_DEBUGGER_ID)
-        return PluginManagerCore.loadedPlugins.any { it.pluginId == id }
-    }
+    fun hasJavaScriptDebugger(): Boolean =
+        XDebuggerUtil.getInstance().lineBreakpointTypes.any { it.id == NodeInspectorAttach.JAVASCRIPT_BREAKPOINT_TYPE }
 
     fun message(state: State): String = when (state) {
         State.READY -> ""

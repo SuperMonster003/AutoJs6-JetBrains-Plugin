@@ -13,6 +13,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ar.md)
 
+# v1.1.0
+
+###### 2026/11/27
+
+* `ヒント` デバッグには IDE の LSP4IJ プラグイン 0.30.0 以降 (任意の依存関係で, ないときはインストールを案内します) と, デバイス上の AutoJs6 6.8.1 以降および 3-Probe Debugger プラグインが必要です. Node.js スクリプトの自動アタッチには JavaScript デバッガーを備えた IDE (WebStorm, IntelliJ IDEA Ultimate) が必要です
+* `新機能` デバイス上でのスクリプトのデバッグ: エディターまたはプロジェクトビューのコンテキストメニュー, メインツールバー, `Tools` > `AutoJs6`, AutoJs6 の実行構成の Debug ボタン, 新しい実行構成 `AutoJs6 Debug` から開始し, ブレークポイント (条件付きブレークポイントとログポイントを含む), ステップ実行, コールスタック, 変数, 式の評価を使えます. 単一のファイル, AutoJs6 プロジェクト, デバイスのファイルをデバッグでき, 実行中のスクリプトにアタッチすることもできます
+* `新機能` デバッグのチャンネルは ADB の転送, LAN での直接接続, AutoJs6 の開発接続トンネルから自動で選ばれます. 初めて LAN でデバッグするときはスマートフォンで確認し, "許可して記憶" を選ぶとペアリングキーが IDE のパスワード保存領域に保存され, スマートフォンで取り消すと自動で削除されます
+* `新機能` Node.js のスクリプト: JavaScript デバッガーを備えた IDE は "Attach to Node.js/Chrome" のデバッグセッションで自動的にアタッチし, このセッションは AutoJs6 のデバッグセッションと一緒に終了します. その他の IDE は Chrome DevTools で開くアドレスを表示します
+* `新機能` 子スクリプト: `engines.execScript` / `execScriptFile` で起動したスクリプトは, 同じセッションでも, 子スクリプトごとの専用のデバッグセッションでもデバッグできます
+
 # v1.0.0
 
 ###### 2026/11/26

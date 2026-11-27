@@ -1,5 +1,6 @@
 # Release (P8.5, D12, T32; docs/releasing.md).
-# - Tag v<pluginVersion>: full Plugin Verifier matrix (in groups of major versions), build and tests, signPlugin, publishPlugin (unless the repository
+# - Tag v<pluginVersion>: full Plugin Verifier matrix (in groups of major versions, with and without the optional
+#   dependencies), build and tests, signPlugin, publishPlugin (unless the repository
 #   variable MARKETPLACE_PUBLISH is 'false'), then a GitHub Release with the signed zip and its SHA256SUMS.
 # - Manual run (workflow_dispatch): the same checks and the signed zip as a workflow artifact, without publishing and
 #   without a GitHub Release. The first Marketplace upload is done by hand with this zip (docs/releasing.md).
@@ -55,7 +56,7 @@ jobs:
           python -m unittest discover -s .python/tests
 
   verify:
-    name: Plugin Verifier (${{ matrix.group.name }})
+    name: Plugin Verifier (${{ matrix.group.name }}, ${{ matrix.optional }} optional dependencies)
     needs: [ check ]
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -63,8 +64,10 @@ jobs:
       fail-fast: false
       # Every verified IDE takes 5 - 6 GB on the runner (download and extraction) plus Plugin Verifier's cache, so the
       # full matrix runs in groups of at most two major versions, one runner each (T187). The last group is open-ended:
-      # split it when it reaches three versions (docs/releasing.md section 1).
+      # split it when it reaches three versions (docs/releasing.md section 1). Each group runs twice (3-Probe P9.4): with
+      # the optional dependencies (LSP4IJ, JavaScript, JavaScript Debugger) and without them (-PverifyOptional=without).
       matrix:
+        optional: [ with, without ]
         group:
           - { name: '2024.2 - 2024.3', args: '-PverifySince=242 -PverifyUntil=243.*' }
           - { name: '2025.1 - 2025.2', args: '-PverifySince=251 -PverifyUntil=252.*' }
@@ -93,7 +96,7 @@ jobs:
           cache-read-only: true
 
       - name: Run IntelliJ Plugin Verifier on the newest release of each major version in the group
-        run: ./gradlew :plugin:printProductsReleases :plugin:verifyPlugin -PverifyMatrix=full ${{ matrix.group.args }}
+        run: ./gradlew :plugin:printProductsReleases :plugin:verifyPlugin -PverifyMatrix=full -PverifyOptional=${{ matrix.optional }} ${{ matrix.group.args }}
 
       - name: Upload Plugin Verifier reports
         if: ${{ always() }}

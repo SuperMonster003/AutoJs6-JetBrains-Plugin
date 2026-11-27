@@ -6,10 +6,12 @@
 
 | 触发 | 做的事 |
 |---|---|
-| 推送 tag `v<版本>` | 核对 tag 等于 `gradle.properties` 的 `pluginVersion`; `generate_markdown.py --check` 与 `.python/tests`; Plugin Verifier 全矩阵 (242 起每个大版本的最新正式版, `-PverifyMatrix=full`, 按大版本分 4 组在 4 台 runner 上并行, 见下); `./gradlew build` (全部单测与平台测试), `verifyPluginProjectConfiguration`, `signPlugin`, `verifyPluginSignature`; `publishPlugin` 上传到 Marketplace (仓库变量 `MARKETPLACE_PUBLISH` 为 `false` 时跳过); 建 GitHub Release, 附签名后的 `autojs6-jetbrains-plugin-<版本>-signed.zip` 与 `SHA256SUMS`, 说明取自英文 changelog 的该版本条目 |
+| 推送 tag `v<版本>` | 核对 tag 等于 `gradle.properties` 的 `pluginVersion`; `generate_markdown.py --check` 与 `.python/tests`; Plugin Verifier 全矩阵 (242 起每个大版本的最新正式版, `-PverifyMatrix=full`, 按大版本分 4 组, 每组再分有无可选依赖两种环境, 共 8 台 runner 并行, 见下); `./gradlew build` (全部单测与平台测试), `verifyPluginProjectConfiguration`, `signPlugin`, `verifyPluginSignature`; `publishPlugin` 上传到 Marketplace (仓库变量 `MARKETPLACE_PUBLISH` 为 `false` 时跳过); 建 GitHub Release, 附签名后的 `autojs6-jetbrains-plugin-<版本>-signed.zip` 与 `SHA256SUMS`, 说明取自英文 changelog 的该版本条目 |
 | 手动运行 (Actions 页面的 Run workflow, 选 master) | 同样的核对, 校验, 测试与签名, 签名 zip 作为工作流产物 (artifact) 保存; 不上传 Marketplace, 不建 Release. 用于首次手动上传与发布前的演练 |
 
 全矩阵分组的原因: 每个被校验的 IDE 在 runner 上要占 5 - 6 GB (下载与解压), 再加 Plugin Verifier 自己的缓存 (8 个版本约 15 GB), 一台 runner 放不下. 所以 `release.yml` (以及 `build.yml` 手动选 `full` 时) 用 `-PverifySince` / `-PverifyUntil` 把大版本分成 4 组, 每组最多两个版本 (T187): 242 - 243, 251 - 252, 253 - 261, 262 及以后. 最后一组不设上限, 新的大版本会自动落进去; 它有三个版本时, 在两份工作流里把它拆成两组.
+
+两种环境 (1.1.0 起, 3-Probe P9.4): 调试经可选依赖 LSP4IJ 实现, Node.js 自动附加要 JavaScript Debugger, 所以每组都在两种环境下校验 (工作流矩阵的 `optional` 维度). `with` (默认): Plugin Verifier 从 Marketplace 解析 LSP4IJ, 被校验的 IDE 自带 JavaScript 与 JavaScript Debugger. `without` (`-PverifyOptional=without`): Plugin Verifier 离线运行, 不解析 LSP4IJ; 2025.2 及以前改用 IntelliJ IDEA Community (没有 JavaScript 与 JavaScript Debugger), 2025.3 起 IntelliJ IDEA 合为一个发行版, 都自带 JavaScript, 只少 LSP4IJ. 统一版的类型也匹配 2025.3 以前的 Ultimate, `without` 只从 253 起选它 (`plugin/build.gradle.kts` 的 `verifyRangesWithoutOptional`), 所以每组校验的 IDE 数与 `with` 相同, 不会多占 runner 的磁盘. JavaScript Debugger 只经反射使用, 本插件不声明对它的依赖. 日常校验 (`build.yml` 的 daily) 同样两种环境各一台 runner.
 
 任何一步失败都不会上传, 也不会建 Release. Marketplace 不接受重复的版本号: 某个版本已经上传过 (例如首次手动上传的 1.0.0) 时, 打这个版本的 tag 之前先把仓库变量 `MARKETPLACE_PUBLISH` 设为 `false`, 之后删掉它, 让后续版本的 tag 照常上传.
 
@@ -115,5 +117,6 @@ openssl req -key private.pem -new -x509 -days 3650 -out chain.crt
 
 - 构建: `./gradlew :plugin:buildPlugin` (经构建闸门), 产物 `plugin/build/distributions/autojs6-jetbrains-plugin-<版本>.zip`, 可直接从磁盘安装 (未签名的 zip 也能安装, IDE 只在 Marketplace 渠道检查签名).
 - 本地校验: 日常的 `verifyPlugin` 只跑 242 与最新版; 全矩阵 `-PverifyMatrix=full` 可以加 `-PverifySince=<大版本>` 与 `-PverifyUntil=<大版本>.*` 只跑其中一段 (例如 `-PverifySince=262 -PverifyUntil=263.*`); `:plugin:printProductsReleases` 带同样的参数可以先列出会校验哪些版本 (不下载). Plugin Verifier 的缓存放在 `plugin/build/pluginVerifier` (随 `clean` 删除), 不再是默认的用户目录 `~/.pluginVerifier`; 要放到别处时加 `-PpluginVerifierHome=<目录>` (T187). 本机跑全矩阵约需 15 GB 缓存, 另加 Gradle 缓存里每个 IDE 4 - 5 GB 的解压目录.
+- 没有可选依赖的环境: 上一条的命令加 `-PverifyOptional=without` (离线, 不解析 LSP4IJ; 2025.2 及以前用 IntelliJ IDEA Community; 缓存目录是 Plugin Verifier 缓存目录加 `-without` 后缀, 因为离线时校验器仍会用缓存里 `with` 下载过的 LSP4IJ), 日常与全矩阵都适用, `printProductsReleases` 加它会列出 Community 的版本. 发布前两种环境都要通过, 第 1 节的工作流会自动跑.
 - 本地签名 (可选, 需要第 2 节的文件): 在当前 shell 设 `CERTIFICATE_CHAIN="$(cat chain.crt)"`, `PRIVATE_KEY="$(cat private.pem)"`, `PRIVATE_KEY_PASSWORD=<口令>` 后运行 `./gradlew :plugin:signPlugin :plugin:verifyPluginSignature`, 产物是同目录的 `-signed.zip`. 不要把这些值写进 `gradle.properties` 或任何受版本控制的文件.
 - 用临时证书演练签名 (不需要正式证书): 在仓库之外的目录运行 `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out key.pem` 与 `openssl req -key key.pem -new -x509 -days 2 -subj "/CN=local signing test" -out chain.crt` (私钥不加密, 不设 `PRIVATE_KEY_PASSWORD`; Git Bash 里第二条前加 `MSYS_NO_PATHCONV=1`), 再像上一条那样设两个环境变量, 运行 release.yml 的同一条命令 `./gradlew build :plugin:verifyPluginProjectConfiguration :plugin:signPlugin :plugin:verifyPluginSignature`. 2026-11-26 用它确认了 `verifyPluginSignature` 的依赖修正 (本机约 4 分钟). 这样签出的 zip 不能上传, 用完连同临时证书一起删除.

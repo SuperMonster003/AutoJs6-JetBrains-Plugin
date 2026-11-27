@@ -9,12 +9,15 @@ import com.intellij.ide.passwordSafe.PasswordSafe
 import com.intellij.notification.Notification
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.ComboBox
+import com.intellij.openapi.ui.DialogBuilder
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.panel
 import io.github.supermonster003.autojs6.devprotocol.connection.DeviceConnection
 import io.github.supermonster003.autojs6.devprotocol.debug.DapPathRewriter
 import io.github.supermonster003.autojs6.devprotocol.debug.DapRelayRefusedException
@@ -334,16 +337,15 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         if (online.size <= 1) return online.firstOrNull()?.serial
         var picked: String? = null
         ApplicationManager.getApplication().invokeAndWait {
-            val names = online.map { it.displayName }.toTypedArray()
-            val index = Messages.showChooseDialog(
-                project,
-                AutoJs6Bundle.message("debug.node.adb.pick", deviceName),
-                AutoJs6Bundle.message("debug.node.adb.pick.title"),
-                null,
-                names,
-                names[0],
-            )
-            picked = online.getOrNull(index)?.serial
+            // Not Messages.showChooseDialog: deprecated since 242 (the verifier's full matrix, P9.4).
+            val choice = ComboBox(online.map { it.displayName }.toTypedArray())
+            val content = panel {
+                row { label(AutoJs6Bundle.message("debug.node.adb.pick", deviceName)) }
+                row { cell(choice).align(AlignX.FILL) }
+            }
+            val builder = DialogBuilder(project).title(AutoJs6Bundle.message("debug.node.adb.pick.title")).centerPanel(content)
+            builder.setPreferredFocusComponent(choice)
+            if (builder.showAndGet()) picked = online.getOrNull(choice.selectedIndex)?.serial
         }
         return picked
     }
@@ -455,10 +457,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         }
     }
 
-    private fun isUnsaved(source: DebugSource.DeviceFile): Boolean = ReadAction.compute<Boolean, RuntimeException> {
+    private fun isUnsaved(source: DebugSource.DeviceFile): Boolean = ApplicationManager.getApplication().runReadAction(Computable {
         val manager = FileDocumentManager.getInstance()
         manager.getCachedDocument(source.file)?.let { manager.isDocumentUnsaved(it) } ?: false
-    }
+    })
 
     private fun copiesOf(source: DebugSource.DeviceFile?): RemoteCopies =
         (source?.let { RemoteFiles.copyOf(it.file, create = false)?.first } ?: RemoteFiles.app()).copies
@@ -670,7 +672,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         is DebugSource.Script -> source.file.toNioPath().toString() to source.file
         is DebugSource.DeviceFile -> source.file.toNioPath().toString() to source.file
         is DebugSource.Project -> source.project.path.resolve(source.project.config.main).toString() to
-            ReadAction.compute<VirtualFile?, RuntimeException> { source.project.mainFile() }
+            ApplicationManager.getApplication().runReadAction(Computable<VirtualFile?> { source.project.mainFile() })
         is DebugSource.Attach -> null
     }
 

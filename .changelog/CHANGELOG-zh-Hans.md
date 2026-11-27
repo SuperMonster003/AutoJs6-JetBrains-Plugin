@@ -13,6 +13,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ar.md)
 
+# v1.1.0
+
+###### 2026/11/27
+
+* `提示` 调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件; Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate)
+* `新增` 在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本
+* `新增` 调试通道自动选择 ADB 转发, 局域网直连或 AutoJs6 的开发连接隧道; 第一次经局域网调试时在手机上确认, 选择 "允许并记住" 后配对密钥保存在 IDE 的密码存储中, 在手机上撤销后自动删除
+* `新增` Node.js 脚本: 带 JavaScript 调试器的 IDE 自动附加 "Attach to Node.js/Chrome" 调试会话, 并随 AutoJs6 调试会话一起结束; 其他 IDE 给出可在 Chrome DevTools 中打开的地址
+* `新增` 子脚本: `engines.execScript` / `execScriptFile` 启动的脚本可以在同一个会话中调试, 也可以每个子脚本单独一个调试会话
+
 # v1.0.0
 
 ###### 2026/11/26

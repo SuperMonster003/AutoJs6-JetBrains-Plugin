@@ -70,15 +70,17 @@ jobs:
             plugin/build/reports/tests
 
   verify:
-    name: Plugin Verifier (${{ matrix.group.name }})
+    name: Plugin Verifier (${{ matrix.group.name }}, ${{ matrix.optional }} optional dependencies)
     needs: [ build ]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       # daily: one runner. full: the groups of release.yml, at most two major versions per runner, because every IDE
-      # takes 5 - 6 GB there plus Plugin Verifier's cache (T187).
+      # takes 5 - 6 GB there plus Plugin Verifier's cache (T187). Each runs with and without the optional dependencies
+      # (LSP4IJ, JavaScript, JavaScript Debugger; 3-Probe P9.4).
       matrix:
+        optional: [ with, without ]
         group: ${{ fromJSON(inputs.verify_matrix == 'full' && '[{"name":"full, 2024.2 - 2024.3","args":"-PverifyMatrix=full -PverifySince=242 -PverifyUntil=243.*"},{"name":"full, 2025.1 - 2025.2","args":"-PverifyMatrix=full -PverifySince=251 -PverifyUntil=252.*"},{"name":"full, 2025.3 - 2026.1","args":"-PverifyMatrix=full -PverifySince=253 -PverifyUntil=261.*"},{"name":"full, 2026.2 and later","args":"-PverifyMatrix=full -PverifySince=262"}]' || '[{"name":"daily","args":"-PverifyMatrix=daily"}]') }}
     steps:
       # Free the runner's preinstalled tool caches first.
@@ -103,7 +105,7 @@ jobs:
           cache-read-only: true
 
       - name: Run IntelliJ Plugin Verifier
-        run: ./gradlew :plugin:verifyPlugin ${{ matrix.group.args }}
+        run: ./gradlew :plugin:verifyPlugin -PverifyOptional=${{ matrix.optional }} ${{ matrix.group.args }}
 
       - name: Upload Plugin Verifier reports
         if: ${{ always() }}

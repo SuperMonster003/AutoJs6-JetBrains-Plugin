@@ -13,6 +13,16 @@
 - [Русский [ru]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/blob/master/.changelog/CHANGELOG-ar.md)
 
+# v1.1.0
+
+###### 2026/11/27
+
+* `Sugerencia` La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo; adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)
+* `Nuevo` Depurar scripts en el dispositivo: se inicia desde el menú contextual del editor o de la vista de proyecto, la barra de herramientas principal, `Tools` > `AutoJs6`, el botón Debug de las configuraciones de ejecución de AutoJs6 o la nueva configuración de ejecución `AutoJs6 Debug`, con puntos de interrupción (también condicionales y puntos de registro), ejecución paso a paso, pila de llamadas, variables y evaluación; se pueden depurar archivos únicos, proyectos AutoJs6 y archivos del dispositivo, o adjuntarse a un script en ejecución
+* `Nuevo` El canal de depuración se elige automáticamente: reenvío por ADB, red local directa o el túnel de la conexión de desarrollo de AutoJs6; la primera depuración por la red local se confirma en el teléfono, y tras "Permitir y recordar" la clave de emparejamiento se guarda en el almacén de contraseñas del IDE y se elimina cuando el teléfono revoca el equipo
+* `Nuevo` Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración "Attach to Node.js/Chrome", que termina con la sesión de depuración de AutoJs6; los demás IDE muestran una dirección para abrir en Chrome DevTools
+* `Nuevo` Scripts hijos: los scripts iniciados con `engines.execScript` / `execScriptFile` se depuran en la misma sesión, o cada uno en su propia sesión de depuración
+
 # v1.0.0
 
 ###### 2026/11/26

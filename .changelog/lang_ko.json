@@ -7,6 +7,31 @@
     "dependency": "의존성"
   },
   "$data": {
+    "v1.1.0": {
+      "released_date": "2026/11/27",
+      "entries": [
+        {
+          "category": "hint",
+          "text": "디버깅에는 IDE의 LSP4IJ 플러그인 0.30.0 이상 (선택적 의존성, 없으면 설치를 안내함)과 기기의 AutoJs6 6.8.1 이상 및 3-Probe Debugger 플러그인이 필요합니다. Node.js 스크립트의 자동 연결에는 JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)가 필요합니다"
+        },
+        {
+          "category": "feature",
+          "text": "기기에서 스크립트 디버깅: 편집기나 프로젝트 보기의 컨텍스트 메뉴, 메인 도구 모음, `Tools` > `AutoJs6`, AutoJs6 실행 구성의 Debug 버튼 또는 새 실행 구성 `AutoJs6 Debug`에서 시작하며, 중단점 (조건부 중단점과 로그 지점 포함), 단계 실행, 호출 스택, 변수와 식 평가를 지원합니다. 단일 파일, AutoJs6 프로젝트, 기기 파일을 디버깅하거나 실행 중인 스크립트에 연결할 수 있습니다"
+        },
+        {
+          "category": "feature",
+          "text": "디버그 채널은 ADB 전달, LAN 직접 연결, AutoJs6의 개발 연결 터널 중에서 자동으로 선택됩니다. 처음 LAN으로 디버깅할 때 휴대폰에서 확인하며, \"허용 및 기억\"을 선택하면 페어링 키가 IDE의 비밀번호 저장소에 저장되고 휴대폰에서 취소하면 자동으로 삭제됩니다"
+        },
+        {
+          "category": "feature",
+          "text": "Node.js 스크립트: JavaScript 디버거가 있는 IDE는 \"Attach to Node.js/Chrome\" 디버그 세션으로 자동 연결하며, 이 세션은 AutoJs6 디버그 세션과 함께 종료됩니다. 다른 IDE는 Chrome DevTools에서 열 수 있는 주소를 보여 줍니다"
+        },
+        {
+          "category": "feature",
+          "text": "하위 스크립트: `engines.execScript` / `execScriptFile`로 시작한 스크립트를 같은 세션에서 디버깅하거나 하위 스크립트마다 별도의 디버그 세션에서 디버깅할 수 있습니다"
+        }
+      ]
+    },
     "v1.0.0": {
       "released_date": "2026/11/26",
       "entries": [
