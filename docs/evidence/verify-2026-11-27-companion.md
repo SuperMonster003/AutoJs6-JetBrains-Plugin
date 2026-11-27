@@ -1,5 +1,7 @@
 # Plugin Verifier 全矩阵 (1.1.0 候选, 补伴生包后, 两种环境, 2026-11-27)
 
+当前验收包见[第 4 节](#final-candidate). 第 1 至 3 节保留首次伴生包候选的记录.
+
 ROADMAP P10.4 (Q102 = 伴生包补齐并入 1.1.0): 1.1.0 的调试部分由 3-Probe P9.4 打过候选并校验 (`verify-2026-11-27.md`, `f032696`). P10 在同一版本上加了伴生包的插件列表, 按设备进度与安全取消 (`cfbd567`), 所以对最终代码重打候选 zip, 按同样的分段与两种环境重跑全矩阵. 做法与环境的说明见 `verify-2026-11-27.md` 第 1 节与 `docs/releasing.md`, 这里只写这一次的结果.
 
 ## 1. 候选与环境
@@ -35,3 +37,17 @@ ROADMAP P10.4 (Q102 = 伴生包补齐并入 1.1.0): 1.1.0 的调试部分由 3-P
 
 - Plugin Verifier 的缓存 `E:/.cache/jb-p10-verifier` 跑完是 3.3 GB, `-without` 是 0; 两个目录在会话结束时删除.
 - 被校验的 IDE 已在 Gradle 缓存里 (3-Probe 当天下载), 这次没有新下载. C 盘全程 20 GB (本机下限 10 GB), E 盘在 89 - 96 GB 之间 (同时还有其他会话在用), 其中 3.3 GB 是上面的 Plugin Verifier 缓存.
+
+<a id="final-candidate"></a>
+
+## 4. P10.3 验收后的最终候选
+
+`plugin/build/distributions/autojs6-jetbrains-plugin-1.1.0.zip` 由 `4e1197e` 构建, 5137035 字节, SHA-256 `b60a513b1e90e53571d09535db4e9242091c4ccb01410ac23a1e0e9e532f1715`. ZIP 的 CRC 与包内描述符已核对, 插件 ID 为 `io.github.supermonster003.autojs6.jetbrains`, 版本 1.1.0, since-build 242.
+
+- 本机 `build :plugin:verifyPluginProjectConfiguration` 通过. 常规平台测试 309 项 (跳过 4 个环境门控的真实 CLI 用例), 禁用 JavaScript 5 项, 禁用 LSP4IJ 295 项 (同样跳过 4 项), 均无失败. 真实 CLI 另跑 4 / 4. 工作机繁忙时, Node.js 启动与远程文件删除通知的两个计时用例曾超时, 本机的完整插件测试全部通过. [设备与界面复验](companion-e3-2026-11-27.md#p10-visual)
+- 本机 VPN 接受了发往 TEST-NET-1 的 TCP 连接, 使旧协议测试实际走到了握手超时. `2c5241a` 将建连超时用例改用本机回环监听队列. 协议测试 143 项, 工作机全部通过, 本机通过 142 项并跳过 1 项 (该环境无法创建符号链接). 该提交只改测试, 插件 zip 哈希相同.
+- `generate_markdown.py --check` 核对 10 种语言, 21 个文件, Python 单测 13 / 13 通过.
+
+**Plugin Verifier 结果为 16 / 16 Compatible.** 逐个核对了 8 个大版本 (242, 243, 251, 252, 253, 261, 262, 263) 的两份 `verification-verdict.txt` 与 `dependencies.txt`. IDE 的具体 build 与第 2 节相同. 8 份 `with` 报告均解析到 LSP4IJ 0.30.1, 8 份 `without` 报告均记为可选依赖不可用. 各版本的弃用与实验性 API 用法数与第 2 节逐格一致.
+
+每次运行前核对上述 ZIP 的 SHA-256, 使用第 1 节的分段命令. `with` 五段依次用时 1m24s, 2m23s, 9m51s, 8m10s, 12m05s. `without` 四段依次用时 34s, 42s, 54s, 1m12s. 另在隔离检出中复制同一 ZIP, 使用独立空缓存与 `-x :plugin:buildPlugin` 复核离线矩阵, 同样全部 Compatible.

@@ -145,9 +145,28 @@ PASS [8.0] no plugin warning or error in idea.log | []
 - 8.1 写死了命令行版本 "1.1.0"; 改为先运行 `--version` 取得版本再核对.
 - 8.6 按第一次取样时进度是否确定来判断走 1.2.0 还是 1.1.0 的核对; 而 1.2.0 时在命令行的第一行读到之前进度本来就是不确定的 ("Waiting for autojs6-companion"), 于是误走了 1.1.0 的核对. 改为按命令行版本判断, 并等到进度变为确定 (已结束 0 / 1 台, 阶段 "QV710AF65F: preparing"); 取消没赶上 (演练已结束) 时不要求取消的那一行.
 
-探针画的 `8.7-make-list` (列表, 筛选 "pinyin", 勾选 Pinyin4j 后的计数与说明) 已看过, 英文亮色下没有截断; 暗色, 中文与动态观感仍在手测清单里.
+探针画的 `8.7-make-list` (列表, 筛选 "pinyin", 勾选 Pinyin4j 后的计数与说明) 已看过, 英文亮色下没有截断. 其余观感项的结果见第 4 节.
+
+<a id="p10-visual"></a>
+
+## 4. P10.3 界面验收与修正后的候选
+
+维护者于 2026-11-27 确认观感通过. 最终候选由 `4e1197e` 构建, 5137035 字节, SHA-256 `b60a513b1e90e53571d09535db4e9242091c4ccb01410ac23a1e0e9e532f1715`. 下列界面来自 IntelliJ IDEA 2026.3 (IU-263.7307.200), 命令行 1.2.0. IDE 本身使用英文, 插件界面按场景切换中英文.
+
+| 项 | 实测 |
+|---|---|
+| M1 / M2 / M5 制作 | 官方索引有 75 项. 筛选 `pinyin` 得到两项, 勾选两项后清空筛选, 计数仍是 2, Pinyin4j 仍在视野内并显示其包名与说明. 筛选到零项再清空, 两个勾选仍在. [英文亮色](companion-ui-2026-11-27/make-en-light.png) / [中文暗色](companion-ui-2026-11-27/make-zh-dark.png) / [清空筛选后](companion-ui-2026-11-27/make-cleared-zh-dark.png) |
+| M3 部署 | 两台 API 33 模拟器实际部署. E4 直接读取后台任务弹窗里的 Swing 进度条并检查绘制状态. 已结束 0 / 2 台时是确定进度, 1 / 2 台时填充一半, 最后收到部署到 2 台设备的成功通知. [按原时间间隔录制的弹窗](companion-ui-2026-11-27/deploy-zh-dark.gif) / [半程截图](companion-ui-2026-11-27/half-zh-dark.png) |
+| M4 / M5 取消 | 在安装 AutoJs6 时点击弹窗自己的取消按钮. IDEA 进入原生 Stopping 状态并收起取消图标. 插件发出一次安全取消, 在伴生包输出说明会等当前步骤完成. 安装完成后, 单独列出这台设备跳过的 Pinyin4j, 所有文件访问权限与应用文件步骤. [原生停止状态](companion-ui-2026-11-27/cancel-button-zh-dark.png) / [中文输出](companion-ui-2026-11-27/cancel-output-zh-dark.png) |
+
+窗口中发现了只读 `ProgressIndicator` 数值时看不到的两个问题. IDEA 2026.3 会把恰为 0 的进度画成滚动条, 即使 `isIndeterminate` 已设为 false. 现在设备计数仍从零开始, 传给 IDE 的初值取一个小于一台设备所能占比例的正数. 完成一台后的 0.5 和最后的 1.0 都按实际台数计算. 取消时, 窄弹窗的说明行重复显示了标题中的包名, 导致等待原因被截断. 现已缩短中英文说明, 并在安全取消期间将说明发布到 IDE 状态栏, 结束即清除. 在实点原生按钮时, 这个版本的 IDE 会接管任务标题并停止刷新详情, 状态栏布局也由 IDE 决定. [原说明](companion-ui-2026-11-27/stopping-before-zh-dark.png) / [通过指标取消时的修正结果](companion-ui-2026-11-27/stopping-zh-dark.png)
+
+`CompanionUiTest.deployOnEmulators` 在独立的 `emulator-5934` 和 `emulator-5936` 上通过 M3, M4 和插件日志检查. 伴生包内含 AutoJs6 6.8.1 (6642), Pinyin4j 1.4.1 (43) 与一个测试文件. 两台都使用只读的 AVD_API_33 副本. 实点取消与双设备实际部署只在这两台上进行. XQ-AT72 用于常规 `CompanionUiTest.companion` 的演练.
+
+最终 zip 的常规 `CompanionUiTest.companion` 共 42 项检查通过. 英文亮色与中文亮色各 13 / 13, 英文暗色与中文暗色各 8 / 8, 四次的插件日志检查均通过. 中文亮色的首次运行中, 用于 8.8 的外部模拟器离线. 在本轮专用模拟器上装回 AutoJs6 6.8.0 后重跑, 13 项全部通过. 两台专用模拟器在各自的最后一项检查后关闭.
+
+同一提交在独立检出中重跑 `CompanionDeviceE3Test.testListMakeTwoDevicesAndSafeCancel`, 上述两台模拟器 20 / 20 通过, `CompanionRealCliTest` 使用真实 1.2.0 和官方索引, 4 / 4 通过. 设备计数依次为 0 / 2, 1 / 2, 2 / 2. 制作和部署两条安全取消路径均通过, 随后重新部署成功. 先前共享检出中的设备断言也全部通过, 但工作机回传测试结果期间 Gradle 生成 HTML 报告失败. 以独立检出的成功构建为准.
 
 ## 不在本报告里
 
 - 单测 (假命令行) 与真命令行冒烟: `CompanionCoreTest`, `CompanionProgressTest`, `CompanionServiceTest`, `CompanionActionsTest`, `CompanionRealCliTest` (结果见 ROADMAP P10.1 / P10.2 / P10.5 的结果行).
-- 进度条与列表的观感: 维护者手测清单 `D:/idea-projects/.claude/boards/notes/jetbrains/jb-p10-companion-manual-checklist.md` (5 项, 约 10 分钟).
