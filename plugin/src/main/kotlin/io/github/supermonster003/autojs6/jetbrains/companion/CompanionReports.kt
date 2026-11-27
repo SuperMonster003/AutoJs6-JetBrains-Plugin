@@ -6,10 +6,10 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 /**
- * The JSON of `inspect --json`, `deploy --json` and `build --json` (command line 1.1.0). Only the fields the plugin
- * shows are read; a missing field takes its empty value, so that later versions of the command line, which only add
- * fields, still read. The messages and hints in the reports are the English texts of the command line and are shown as
- * they are.
+ * The JSON of `inspect --json`, `deploy --json` and `build --json` (command line 1.1.0), and of `plugins --json` and
+ * the lines of `--events` (1.2.0, P10). Only the fields the plugin shows are read; a missing field takes its empty
+ * value, so that later versions of the command line, which only add fields, still read. The messages and hints in the
+ * reports are the English texts of the command line and are shown as they are.
  */
 class CompanionReportException(message: String) : Exception(message)
 
@@ -74,7 +74,7 @@ data class DeviceReport(
     val model: String,
     val sdk: Int,
     val release: String,
-    /** `done`, `incomplete`, `failed` or `planned`. */
+    /** `done`, `incomplete`, `failed`, `planned`, or `cancelled` (1.2.0, only after a cancel was asked for). */
     val status: String,
     val error: StepError?,
     val undone: List<String>,
@@ -88,7 +88,8 @@ data class DeviceReport(
     val files: List<FileResult> = emptyList(),
 )
 
-data class DeploySummary(val devices: Int, val done: Int, val incomplete: Int, val failed: Int, val planned: Int)
+/** [cancelled]: devices left with items undone by a cancel (1.2.0; 0 when no cancel was asked for). */
+data class DeploySummary(val devices: Int, val done: Int, val incomplete: Int, val failed: Int, val planned: Int, val cancelled: Int = 0)
 
 data class DeployReport(
     val packFile: String,
@@ -162,6 +163,7 @@ object CompanionReports {
                 summary?.int("incomplete") ?: 0,
                 summary?.int("failed") ?: 0,
                 summary?.int("planned") ?: 0,
+                summary?.int("cancelled") ?: 0,
             ),
             durationMs = o.long("durationMs"),
             exitCode = o.intOrNull("exitCode"),
@@ -188,6 +190,60 @@ object CompanionReports {
             files = o.obj("files")?.int("count"),
             notes = o.strings("notes"),
             durationMs = o.long("durationMs"),
+        )
+    }
+
+    /** `plugins --json` (1.2.0, P10.1); entries without a short name or a package name are left out. */
+    fun catalog(json: String): CompanionCatalog {
+        val o = parse(json)
+        if (o.value("plugins") !is JsonArray) throw CompanionReportException("no plugins")
+        val plugins = o.objects("plugins").mapNotNull { p ->
+            val name = p.str("name")
+            val packageName = p.str("packageName")
+            if (name.isEmpty() || packageName.isEmpty()) return@mapNotNull null
+            CatalogPlugin(
+                name = name,
+                packageName = packageName,
+                title = p.str("title"),
+                description = p.str("description"),
+                versionName = p.str("versionName"),
+                versionCode = p.long("versionCode"),
+                requiresHostVersion = p.intOrNull("requiresHostVersion"),
+                supportedAbis = (p.value("supportedAbis") as? JsonArray)?.let { p.strings("supportedAbis") },
+                assets = p.objects("assets").map { CatalogAsset(it.strOrNull("abi"), it.str("name"), it.long("sizeBytes")) },
+            )
+        }
+        val retired = o.obj("retired")?.entrySet()?.mapNotNull { (key, value) ->
+            value.takeIf { it.isJsonPrimitive }?.asString?.let { key to it }
+        }?.toMap().orEmpty()
+        return CompanionCatalog(plugins, retired)
+    }
+
+    /** One line of `--events` (1.2.0, P10.2), or `null` for a line that is not a JSON object with a type. */
+    fun event(line: String): CompanionProgressEvent? {
+        val text = line.trim()
+        if (!text.startsWith("{")) return null
+        val o = try {
+            JsonParser.parseString(text) as? JsonObject
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        val type = o.strOrNull("type")?.takeIf { it.isNotEmpty() } ?: return null
+        return CompanionProgressEvent(
+            type = type,
+            serial = o.strOrNull("serial"),
+            status = o.strOrNull("status"),
+            packageName = o.strOrNull("packageName"),
+            versionName = o.strOrNull("versionName"),
+            percent = o.intOrNull("percent"),
+            bytes = o.longOrNull("bytes"),
+            state = o.strOrNull("state"),
+            phase = o.strOrNull("phase"),
+            entries = o.intOrNull("entries"),
+            serials = (o.value("serials") as? JsonArray)?.let { o.strings("serials") },
+            exitCode = o.intOrNull("exitCode"),
+            report = o.obj("report")?.toString(),
+            message = o.strOrNull("message"),
         )
     }
 

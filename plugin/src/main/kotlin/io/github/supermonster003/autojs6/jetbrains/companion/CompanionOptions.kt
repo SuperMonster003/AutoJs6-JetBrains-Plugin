@@ -80,8 +80,14 @@ object CompanionOptions {
     fun inspectArgs(pack: String, index: Boolean): List<String> =
         listOf("inspect", pack) + (if (index) listOf("--index") else emptyList()) + "--json"
 
-    /** `deploy`: the options of a part left out are not passed (the command line refuses them together). */
-    fun deployArgs(c: DeployChoices, adb: String?): List<String> {
+    /** What deploy and build print on stdout: the report (`--json`), or the progress events of 1.2.0 (`--events`, P10.2). */
+    val JSON_OUTPUT: List<String> = listOf("--json")
+
+    /**
+     * `deploy`: the options of a part left out are not passed (the command line refuses them together). [output] ends
+     * the arguments: [JSON_OUTPUT], or the arguments of the progress events (command line 1.2.0, P10.2).
+     */
+    fun deployArgs(c: DeployChoices, adb: String?, output: List<String> = JSON_OUTPUT): List<String> {
         val args = mutableListOf("deploy", c.pack)
         c.serials.forEach { args += listOf("-s", it) }
         if (c.dryRun) args += "--dry-run"
@@ -109,7 +115,7 @@ object CompanionOptions {
             args += listOf("--files", c.filePolicy.name.lowercase())
         }
         if (!adb.isNullOrBlank()) args += listOf("--adb", adb)
-        args += "--json"
+        args += output
         return args
     }
 
@@ -136,8 +142,34 @@ object CompanionOptions {
 
     fun isPluginSpec(spec: String): Boolean = PLUGIN_SPEC.matches(spec)
 
-    /** `build`: [force] after the person agreed to replace an existing file. */
-    fun buildArgs(c: BuildChoices, output: String, force: Boolean): List<String> {
+    /** The plugins of the list in the order "Make" shows them (P10.1): by title, like the VSCode extension. */
+    fun catalogOrder(plugins: List<CatalogPlugin>): List<CatalogPlugin> =
+        plugins.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title.ifEmpty { it.name } })
+
+    /** Whether [plugin] is shown for the filter [text] (title, name, package name or description; blank shows all). */
+    fun matchesFilter(plugin: CatalogPlugin, text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return true
+        return listOf(plugin.title, plugin.name, plugin.packageName, plugin.description).any { it.contains(t, ignoreCase = true) }
+    }
+
+    /** "Make" with the list (P10.1): the `--plugin` values, the [checked] plugins by name in list order, then the [typed] ones. */
+    fun pluginsOf(checked: List<CatalogPlugin>, typed: List<String>): List<String> = (checked.map { it.name } + typed).distinct()
+
+    /**
+     * The first of [typed] that names a plugin also [checked] in the list (by name, package name or a [retired] name),
+     * or `null`: the command line refuses a plugin listed twice (exit code 2), so the dialog asks to keep one.
+     */
+    fun typedTwice(checked: List<CatalogPlugin>, typed: List<String>, retired: Map<String, String> = emptyMap()): String? {
+        val names = checked.flatMap { listOf(it.name, it.packageName) }.toSet()
+        return typed.firstOrNull { spec ->
+            val base = spec.substringBefore('@')
+            base in names || retired[base] in names
+        }
+    }
+
+    /** `build`: [force] after the person agreed to replace an existing file; [format] as [deployArgs] takes its `output`. */
+    fun buildArgs(c: BuildChoices, output: String, force: Boolean, format: List<String> = JSON_OUTPUT): List<String> {
         val args = mutableListOf("build", output)
         if (c.plugins.isNotEmpty()) args += listOf("--plugin", c.plugins.joinToString(","))
         if (c.manifestOnly) args += "--manifest-only" else args += listOf("--abi", c.abis.joinToString(","))
@@ -154,7 +186,7 @@ object CompanionOptions {
         if (c.hostApk != null) args += listOf("--host-apk", c.hostApk)
         if (c.name.isNotBlank()) args += listOf("--name", c.name.trim())
         if (force) args += "--force"
-        args += "--json"
+        args += format
         return args
     }
 }

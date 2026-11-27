@@ -2,10 +2,13 @@ package io.github.supermonster003.autojs6.jetbrains.companion
 
 import com.intellij.notification.Notification
 import com.intellij.notification.Notifications
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.progress.util.ProgressIndicatorBase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.supermonster003.autojs6.devprotocol.adb.AdbDevice
+import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle.message
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6AdbService
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -14,6 +17,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 /**
@@ -33,6 +37,16 @@ import java.util.concurrent.TimeUnit
  * change nothing; optionally the same pack with a newer AutoJs6 as `--host-apk`. Runs only when
  * `AUTOJS6_TEST_COMPANION_OLD_HOST_SERIAL` names that device; also needs `AUTOJS6_COMPANION_CLI`; optional:
  * `AUTOJS6_TEST_COMPANION_UPGRADE_APK`. Both tests append their lines to `AUTOJS6_TEST_COMPANION_REPORT`.
+ *
+ * [testListMakeTwoDevicesAndSafeCancel] (P10.3 and P10.5, the command line 1.2.0): make with the plugin list (listed
+ * only, then embedded), each inspected right after; a make cancelled while it runs (no pack is written); a deploy to two
+ * devices with the progress of each device; a deploy cancelled while AutoJs6 installs (the step that ran is complete,
+ * the later ones did not start) and the deploy again, which completes it. Runs only when
+ * `AUTOJS6_TEST_COMPANION_P10_SERIAL` names two devices (comma separated; emulators are fine). AutoJs6 and Pinyin4j are
+ * uninstalled on both first, so name test devices only. Also needs `AUTOJS6_COMPANION_CLI` (1.2.0 or later) and
+ * `AUTOJS6_TEST_COMPANION_HOST_APK` (AutoJs6 6.8.1 or later for the ABI of the devices, passed as `--host-apk`). Set
+ * `AUTOJS6_COMPANION_CACHE` to an empty directory, so that the cancelled make downloads (the command line reuses its
+ * package store otherwise).
  */
 class CompanionDeviceE3Test : BasePlatformTestCase() {
 
@@ -46,6 +60,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             CompanionCli.getInstance().end()
             service.ui = CompanionDialogs(project)
             service.background = true
+            service.testIndicator = null
             service.resolver = { CompanionCli.getInstance().resolve() }
         } catch (e: Throwable) {
             addSuppressedException(e)
@@ -94,12 +109,274 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
         assertNoFailures()
     }
 
+    fun testListMakeTwoDevicesAndSafeCancel() {
+        val serials = System.getenv("AUTOJS6_TEST_COMPANION_P10_SERIAL")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: return
+        assertEquals("AUTOJS6_TEST_COMPANION_P10_SERIAL names two devices", 2, serials.distinct().size)
+        val hostApk = required("AUTOJS6_TEST_COMPANION_HOST_APK")
+        val work = Files.createTempDirectory("aj6-e3-p10")
+        try {
+            listMakeTwoDevicesAndCancel(serials, hostApk, work)
+        } finally {
+            service.testIndicator = null
+            work.toFile().deleteRecursively()
+            report("plugin list, progress of each device and safe cancel")
+        }
+        assertNoFailures()
+    }
+
+    private fun listMakeTwoDevicesAndCancel(serials: List<String>, hostApk: String, work: Path) {
+        val launcher = CompanionLocator.locate(required("AUTOJS6_COMPANION_CLI"), System.getenv("AUTOJS6_COMPANION_NODE").orEmpty())
+        val version = CompanionRunner.version(launcher)
+        check("command-line", version >= CompanionVersion.CATALOG_AND_PROGRESS,
+            "$version, plugin list ${CompanionCapabilities.pluginCatalog(version) != null}, progress ${CompanionCapabilities.progressFormat(version) != null}")
+        if (version < CompanionVersion.CATALOG_AND_PROGRESS) return
+        val devices = serials.map { Device(it) }
+        val (a, b) = devices
+        val ui = E3Ui(serials.toSet(), "")
+        service.ui = ui
+        service.background = false
+        service.resolver = { CompanionCli.Resolved(launcher, version) }
+        val output = CompanionOutput.getInstance(project)
+        val abis = devices.map { it.shell("getprop ro.product.cpu.abi").trim() }
+        // Fresh devices: no AutoJs6, no Pinyin4j, no file of the pack.
+        devices.forEach { fresh(it) }
+        info("before", devices.zip(abis).joinToString("; ") { (d, abi) -> "${d.serial}: Android ${d.shell("getprop ro.build.version.release").trim()}, abi $abi, ${d.installed(HOST)}, ${d.installed(PINYIN)}" })
+        if (abis.distinct().size != 1) {
+            check("same-abi", false, "the pack is made for one ABI: $abis")
+            return
+        }
+        val abi = abis.first()
+        val files = Files.createDirectories(work.resolve("files"))
+        Files.writeString(files.resolve(FILE_NAME), "AutoJs6 JetBrains plugin E3 (P10)\n")
+
+        // Make with the list (P10.1 / P10.3): Pinyin4j checked in the list as the dialog does, listed only, then embedded.
+        fun fromList(manifestOnly: Boolean, name: String): (MakeCatalog) -> BuildChoices? = { offered ->
+            offered.catalog?.plugins?.firstOrNull { it.packageName == PINYIN }?.let { checked ->
+                BuildChoices(
+                    plugins = CompanionOptions.pluginsOf(listOf(checked), emptyList()),
+                    manifestOnly = manifestOnly,
+                    abis = listOf(abi),
+                    permissions = PermissionChoice.Ids(listOf("post_notifications")),
+                    filesDir = files.toString(),
+                    name = name,
+                )
+            }
+        }
+        val listed = work.resolve("e3-list-listed.aj6pack")
+        ui.makeFrom = fromList(manifestOnly = true, name = "e3-list-listed")
+        ui.output = listed
+        val made = result(service.make())
+        val offer = ui.catalogSeen
+        check("plugin-list", offer?.failure == null && offer?.catalog?.plugins?.any { it.packageName == PINYIN } == true,
+            "${offer?.catalog?.plugins?.size} plugins, ${offer?.catalog?.retired?.size} retired names, failure ${offer?.failure}")
+        checkMade("make-listed", made, listed, embedded = false)
+
+        // A make cancelled while it runs (P10.5): the progress shows it stopping, no pack is written.
+        val cancelledTarget = work.resolve("e3-list-cancelled.aj6pack")
+        ui.makeFrom = fromList(manifestOnly = false, name = "e3-list-cancelled")
+        ui.output = cancelledTarget
+        val makeIndicator = E3Indicator()
+        service.testIndicator = makeIndicator
+        val outputStart = output.text.length
+        val makeLaunched = launch { service.make() }
+        val makeStarted = waitFor(120_000) { makeIndicator.texts2.isNotEmpty() || makeLaunched.isDone }
+        makeIndicator.cancel()
+        val makeCancelled = finish(makeLaunched)
+        service.testIndicator = null
+        val makePrinted = output.text.substring(outputStart)
+        val leftovers = Files.list(work).use { list -> list.map { it.fileName.toString() }.toList() }.filter { it != "files" && it != listed.fileName.toString() }
+        check("make-cancel", makeStarted && makeCancelled.status == CompanionService.Status.CANCELLED && makeCancelled.cancelRequested && makeCancelled.exitCode == 32 &&
+            !Files.exists(cancelledTarget) && leftovers.isEmpty(),
+            "first stage \"${makeIndicator.texts2.firstOrNull()}\", status ${makeCancelled.status}, exit ${makeCancelled.exitCode}, cancel sent ${makeCancelled.cancelRequested}, " +
+                "pack written ${Files.exists(cancelledTarget)}, other files $leftovers")
+        check("make-cancel-shown", makeIndicator.texts.any { it == message("companion.progress.cancelling.make", cancelledTarget.fileName.toString()) } &&
+            makePrinted.contains(message("companion.cancel.requested.make")) && makePrinted.contains(message("companion.make.cancelled", cancelledTarget.fileName.toString())),
+            "progress texts ${makeIndicator.texts.distinct().size}, cancel line printed ${makePrinted.contains(message("companion.cancel.requested.make"))}")
+        System.getenv("AUTOJS6_COMPANION_CACHE")?.takeIf { it.isNotBlank() }?.let { cache ->
+            val parts = File(cache).walkTopDown().filter { it.isFile && it.name.endsWith(".part") }.toList()
+            check("make-cancel-no-partial-download", parts.isEmpty(), "${parts.size} partial downloads in the package store")
+        }
+
+        val embedded = work.resolve("e3-list-embedded.aj6pack")
+        ui.makeFrom = fromList(manifestOnly = false, name = "e3-list-embedded")
+        ui.output = embedded
+        checkMade("make-embedded", result(service.make()), embedded, embedded = true)
+        if (!Files.isRegularFile(embedded)) return
+
+        // Deploy to both devices (P10.2 / P10.3): the devices that ended, and the stage of each device. AutoJs6 is installed
+        // first and its unattended entry waited for: the command line calls the entry right after installing AutoJs6, and on
+        // a slow emulator the first start of AutoJs6 outlasts the publish timeout of a content provider ("Could not find
+        // provider", the device fails with "no unattended entry"; about 28 s on the API 33 emulator of 2026-11-27). That is
+        // between the command line and AutoJs6, not the plugin; the cancel below still installs AutoJs6 itself.
+        devices.forEach { d -> info("entry ${d.serial}", "AutoJs6 installed and its entry answered in ${hostReady(d, hostApk)} s") }
+        ui.serials = serials.toSet()
+        ui.choices = DeployChoices(embedded.toString(), serials, hostApk = hostApk)
+        val both = E3Indicator()
+        service.testIndicator = both
+        val started = System.currentTimeMillis()
+        val deployed = result(service.deploy(embedded))
+        service.testIndicator = null
+        val reports = deployed.deploy?.devices.orEmpty()
+        check("deploy-two", deployed.status == CompanionService.Status.DONE && deployed.exitCode == 0 && reports.size == 2 && reports.all { it.status == "done" },
+            "exit ${deployed.exitCode} in ${(System.currentTimeMillis() - started) / 1000} s, ${deployed.deploy?.summary}, " +
+                reports.joinToString { "${it.serial}: ${it.status} host ${it.host?.outcome} plugins ${it.plugins.joinToString { p -> p.outcome }} error ${it.error?.step} ${it.error?.message}" })
+        val ended = (0..2).map { message("companion.progress.devices", it, 2) }
+        check("progress-devices-ended", containsInOrder(both.texts, ended) && containsInOrder(both.fractions.distinct(), listOf(0.0, 0.5, 1.0)) && !both.isIndeterminate,
+            "texts ${both.texts.distinct()}, fractions ${both.fractions.distinct()}")
+        for (d in devices) {
+            val stages = both.texts2.filter { it.startsWith("${d.serial}: ") }.map { it.removePrefix("${d.serial}: ") }.distinct()
+            check("progress-stages ${d.serial}", stages.any { it.startsWith(prefixOf("companion.progress.installing")) } &&
+                stages.any { it.startsWith(prefixOf("companion.progress.sending")) || it.startsWith(prefixOf("companion.progress.applying")) } &&
+                stages.lastOrNull() == message("companion.progress.done"),
+                stages.joinToString(" | "))
+            check("deploy-two-installed ${d.serial}", d.installed(HOST).contains("versionCode:") && d.installed(PINYIN).contains("versionCode:") && d.find(FILE_NAME).isNotEmpty(),
+                "${d.installed(HOST)}, ${d.installed(PINYIN)}, file ${d.find(FILE_NAME).firstOrNull()?.removePrefix("/storage/emulated/0/") ?: "not found"}")
+        }
+        val switches = both.texts2.map { it.substringBefore(": ") }.filter { it in serials }.zipWithNext().count { (x, y) -> x != y }
+        info("progress-interleaved", "the stage line switched between the devices $switches times (${both.texts2.size} stage lines)")
+
+        // Deploy cancelled on the first device while AutoJs6 installs (P10.5): the install that ran is complete, the plugin, the
+        // permission and the files are not there; the deploy again completes it. The second device is not touched (its state
+        // is compared with the one before, so a failure of the deploy above on it does not count here).
+        val otherBefore = snapshot(b)
+        fresh(a)
+        ui.serials = setOf(a.serial)
+        ui.choices = DeployChoices(embedded.toString(), listOf(a.serial), hostApk = hostApk)
+        val cancelIndicator = E3Indicator()
+        service.testIndicator = cancelIndicator
+        val deployStart = output.text.length
+        val launched = launch { service.deploy(embedded) }
+        val installing = waitFor(180_000) { launched.isDone || cancelIndicator.texts2.any { it.startsWith("${a.serial}: ${prefixOf("companion.progress.installing")}") } }
+        cancelIndicator.cancel()
+        val cancelled = finish(launched)
+        service.testIndicator = null
+        val one = cancelled.deploy?.devices?.singleOrNull()
+        val deployPrinted = output.text.substring(deployStart)
+        check("deploy-cancel", installing && cancelled.status == CompanionService.Status.CANCELLED && cancelled.cancelRequested && cancelled.exitCode == 32 &&
+            one?.status == "cancelled" && cancelled.deploy?.summary?.cancelled == 1,
+            "stage at cancel \"${cancelIndicator.texts2.lastOrNull { it.contains(prefixOf("companion.progress.installing")) }}\", status ${cancelled.status}, exit ${cancelled.exitCode}, " +
+                "device ${one?.status}, host ${one?.host?.outcome}, plugins ${one?.plugins?.joinToString { it.outcome }}, undone ${one?.undone}, ${cancelled.deploy?.summary}")
+        check("deploy-cancel-shown", cancelIndicator.texts.any { it == message("companion.progress.cancelling.deploy", embedded.fileName.toString()) } &&
+            cancelIndicator.texts2.contains("${a.serial}: ${message("companion.progress.cancelled")}") &&
+            deployPrinted.contains(message("companion.cancel.requested.deploy")) && deployPrinted.contains(message("companion.deploy.cancelled.title")),
+            "texts ${cancelIndicator.texts.distinct()}, last stage ${cancelIndicator.texts2.lastOrNull()}")
+        // Nothing half done: AutoJs6 installed completely (its step had started), what the report left undone is not on the device.
+        val hostAfter = a.installed(HOST)
+        val pinyinAfter = a.installed(PINYIN)
+        val fileAfter = a.find(FILE_NAME)
+        val hostReported = one?.host?.outcome == "INSTALLED"
+        val pinyinReported = one?.plugins?.any { it.outcome == "INSTALLED" } == true
+        check("deploy-cancel-no-half-state", hostReported == hostAfter.contains("versionCode:") && pinyinReported == pinyinAfter.contains("versionCode:") &&
+            hostReported && (one?.undone?.isNotEmpty() == true) && (pinyinReported || fileAfter.isEmpty()) && a.shell("pm path $HOST").trim().startsWith("package:"),
+            "$hostAfter, $pinyinAfter, file ${fileAfter.firstOrNull()?.removePrefix("/storage/emulated/0/") ?: "not there"}, task ${taskState(a)}")
+        val otherAfter = snapshot(b)
+        check("deploy-cancel-other-device-untouched", otherAfter == otherBefore, "${b.serial}: $otherAfter" + if (otherAfter == otherBefore) "" else " (before: $otherBefore)")
+
+        // The deploy again (after the entry of the AutoJs6 installed by the cancelled deploy answers, see above).
+        info("entry ${a.serial}", "the entry of the AutoJs6 installed before the cancel answered in ${hostReady(a, hostApk)} s")
+        val again = result(service.deploy(embedded))
+        val second = again.deploy?.devices?.singleOrNull()
+        check("deploy-after-cancel", again.status == CompanionService.Status.DONE && again.exitCode == 0 && second?.status == "done" && !again.cancelRequested &&
+            a.installed(HOST).contains("versionCode:") && a.installed(PINYIN).contains("versionCode:") && a.find(FILE_NAME).isNotEmpty(),
+            "exit ${again.exitCode}, device ${second?.status}, error ${second?.error?.step} ${second?.error?.message}, host ${second?.host?.outcome}, plugins ${second?.plugins?.joinToString { "${it.name.substringAfterLast('.')} ${it.outcome}" }}, " +
+                "grants ${second?.grants?.joinToString { "${it.name} ${it.outcome}" }}, file ${a.find(FILE_NAME).isNotEmpty()}")
+        devices.forEach { d -> d.find(FILE_NAME).forEach { d.shell("rm -f '$it'") } }
+    }
+
+    private fun checkMade(name: String, made: CompanionService.Result, target: Path, embedded: Boolean) {
+        val build = made.build
+        val inspect = made.inspect
+        check(name, made.status == CompanionService.Status.DONE && made.exitCode == 0 && build != null && Files.isRegularFile(target) &&
+            build.plugins.any { it.packageName == PINYIN && it.embedded == embedded } && build.permissions == 1 && build.files == 1,
+            "exit ${made.exitCode}, ${build?.bytes} bytes, plugins ${build?.plugins?.map { "${it.packageName.substringAfterLast('.')} ${it.versionCode} embedded ${it.embedded}" }}, " +
+                "permissions ${build?.permissions}, files ${build?.files}")
+        check("$name-then-inspect", inspect != null && inspect.structurePassed && inspect.problems.isEmpty(),
+            "structure ${inspect?.structurePassed}, problems ${inspect?.problems?.map { it.code }}, warnings ${inspect?.warnings?.map { it.code }}, index error ${inspect?.indexError != null}")
+    }
+
+    /** No AutoJs6, no Pinyin4j and no file of the test packs on [device]. */
+    private fun fresh(device: Device) {
+        device.shell("pm uninstall $PINYIN")
+        device.shell("pm uninstall $HOST")
+        device.find(FILE_NAME).forEach { device.shell("rm -f '$it'") }
+    }
+
+    /** AutoJs6, Pinyin4j and the file of the test packs on [device], to compare before and after. */
+    private fun snapshot(device: Device): String =
+        "${device.installed(HOST)}, ${device.installed(PINYIN)}, file ${device.find(FILE_NAME).firstOrNull()?.removePrefix("/storage/emulated/0/") ?: "not there"}"
+
+    /** Installs [hostApk] when AutoJs6 is missing, then waits until its unattended entry answers; the seconds waited. */
+    private fun hostReady(device: Device, hostApk: String): Long {
+        if (!device.installed(HOST).contains("versionCode:")) device.adb("install", "-r", hostApk, timeoutMillis = 300_000)
+        val started = System.currentTimeMillis()
+        while (!device.shell("content call --uri content://$ENTRY_AUTHORITY --method status").contains("\"contract\"")) {
+            if (System.currentTimeMillis() - started > 180_000) break
+            Thread.sleep(2_000)
+        }
+        return (System.currentTimeMillis() - started) / 1000
+    }
+
+    /** The state of the latest task of the unattended entry, or `none` (contract v1, `status`). */
+    private fun taskState(device: Device): String {
+        val status = device.shell("content call --uri content://$ENTRY_AUTHORITY --method status")
+        return Regex("\"state\"\\s*:\\s*\"(\\w+)\"").find(status)?.groupValues?.get(1) ?: "none"
+    }
+
+    /** The text of [key] before its first placeholder. */
+    private fun prefixOf(key: String): String = message(key, "@@", "@@").substringBefore("@@")
+
+    private fun <T> containsInOrder(items: List<T>, expected: List<T>): Boolean {
+        var at = 0
+        for (item in items) if (at < expected.size && item == expected[at]) at++
+        return at == expected.size
+    }
+
+    private fun launch(flow: () -> CompletableFuture<CompanionService.Result>): Future<CompletableFuture<CompanionService.Result>> =
+        ApplicationManager.getApplication().executeOnPooledThread<CompletableFuture<CompanionService.Result>> { flow() }
+
+    private fun finish(launched: Future<CompletableFuture<CompanionService.Result>>): CompanionService.Result {
+        if (!waitFor(10 * 60_000L) { launched.isDone && launched.get().isDone }) throw AssertionError("the task did not end in 10 minutes")
+        return result(launched.get())
+    }
+
+    /** Waits on the EDT (the flows ask their questions there) until [condition] holds; false after [timeoutMillis]. */
+    private fun waitFor(timeoutMillis: Long, condition: () -> Boolean): Boolean {
+        val until = System.currentTimeMillis() + timeoutMillis
+        while (!condition()) {
+            if (System.currentTimeMillis() > until) return false
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+            Thread.sleep(20)
+        }
+        return true
+    }
+
+    private class E3Indicator : ProgressIndicatorBase() {
+        val texts: MutableList<String> = CopyOnWriteArrayList()
+        val texts2: MutableList<String> = CopyOnWriteArrayList()
+        val fractions: MutableList<Double> = CopyOnWriteArrayList()
+
+        override fun setText(text: String?) {
+            super.setText(text)
+            text?.let { texts += it }
+        }
+
+        override fun setText2(text: String?) {
+            super.setText2(text)
+            text?.let { texts2 += it }
+        }
+
+        override fun setFraction(fraction: Double) {
+            super.setFraction(fraction)
+            fractions += fraction
+        }
+    }
+
     private fun makeAndOldHost(serial: String, upgrade: String?, work: Path) {
         val launcher = CompanionLocator.locate(required("AUTOJS6_COMPANION_CLI"), System.getenv("AUTOJS6_COMPANION_NODE").orEmpty())
         val version = CompanionRunner.version(launcher)
         check("command-line", version >= CompanionVersion.MINIMUM, "$version, plugin list ${CompanionCapabilities.pluginCatalog(version) != null}")
         val device = Device(serial)
-        val ui = E3Ui(serial, "")
+        val ui = E3Ui(setOf(serial), "")
         service.ui = ui
         service.background = false
         service.resolver = { CompanionCli.Resolved(launcher, version) }
@@ -176,7 +453,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
         val adb = adbService.detect()
         check("adb", adb != null, adb?.let { "${it.source}, ${it.version}" })
         val device = Device(serial)
-        val ui = E3Ui(serial, password)
+        val ui = E3Ui(setOf(serial), password)
         service.ui = ui
         service.background = false
         service.resolver = { CompanionCli.Resolved(launcher, version) }
@@ -269,9 +546,13 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
         results += "INFO $name: $detail"
     }
 
-    private class E3Ui(private val serial: String, private val password: String) : CompanionService.Ui {
+    private class E3Ui(var serials: Set<String>, private val password: String) : CompanionService.Ui {
         var choices: DeployChoices? = null
         var make: BuildChoices? = null
+
+        /** Makes the choices from what "Make" offers (the plugin list of the command line 1.2.0); before [make]. */
+        var makeFrom: ((MakeCatalog) -> BuildChoices?)? = null
+        var catalogSeen: MakeCatalog? = null
         var output: Path? = null
         var asked = 0
         var devicesSeen: List<AdbDevice> = emptyList()
@@ -280,7 +561,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
 
         override fun chooseDevices(devices: List<AdbDevice>): List<String> {
             devicesSeen = devices
-            return devices.filter { it.serial == serial }.map { it.serial }
+            return devices.filter { it.serial in serials }.map { it.serial }
         }
 
         override fun chooseDeploy(file: Path, facts: CompanionPackFacts?, report: InspectReport, serials: List<String>): DeployChoices? =
@@ -291,7 +572,10 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             return password.toCharArray()
         }
 
-        override fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices? = make
+        override fun chooseMake(catalog: MakeCatalog): BuildChoices? {
+            catalogSeen = catalog
+            return makeFrom?.invoke(catalog) ?: make
+        }
 
         override fun chooseOutput(choices: BuildChoices): Path? = output
     }

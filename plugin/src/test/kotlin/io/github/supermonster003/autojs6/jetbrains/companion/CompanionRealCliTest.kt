@@ -3,6 +3,7 @@ package io.github.supermonster003.autojs6.jetbrains.companion
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -15,8 +16,11 @@ import java.nio.file.Paths
 import java.util.concurrent.TimeUnit
 
 /**
- * The real command line 1.1.0 against the reports this plugin reads (P9.3, P9.5): `inspect` of every sample pack of the
- * command line repository and a `build` that needs no network.
+ * The real command line (1.1.0 or 1.2.0) against the reports this plugin reads (P9.3, P9.5): `inspect` of every sample
+ * pack of the command line repository and a `build` that needs no network. With 1.2.0 also the plugin list and the
+ * `--events` lines (P10.1, P10.2): with `AUTOJS6_COMPANION_ONLINE=1` (it reads the official index) the list is compared
+ * with `plugins --json`, and a pack that lists one plugin of it is made with `--events` and passes the check with the
+ * index.
  *
  * Runs only when `AUTOJS6_COMPANION_CLI` names the command line like the setting does (its package directory,
  * `dist/cli.js` or an executable); the samples are `test/fixtures/samples` of that directory, or the directory in
@@ -51,7 +55,53 @@ class CompanionRealCliTest {
         if (version < CompanionVersion.CATALOG_AND_PROGRESS) {
             assertEquals(null, CompanionCapabilities.pluginCatalog(version))
             assertEquals(null, CompanionCapabilities.progressFormat(version))
+        } else {
+            assertNotNull(CompanionCapabilities.pluginCatalog(version))
+            assertEquals(listOf("--events"), CompanionCapabilities.progressFormat(version)!!.arguments)
         }
+    }
+
+    /** P10.1 / P10.2 with the real command line 1.2.0 and the official index (network). */
+    @Test
+    fun pluginListAndEvents() {
+        val version = CompanionRunner.version(launcher)
+        assumeTrue("command line $version is older than 1.2.0", version >= CompanionVersion.CATALOG_AND_PROGRESS)
+        assumeTrue("AUTOJS6_COMPANION_ONLINE is not 1", System.getenv("AUTOJS6_COMPANION_ONLINE") == "1")
+        val cli = CompanionCli.Resolved(launcher, version)
+        val catalog = CompanionCapabilities.pluginCatalog(version)!!.list(cli)
+        // The same entries as the raw list: none dropped (entries without name or package name would be).
+        val raw = JsonParser.parseString(run("plugins", "--json").stdout).asJsonObject
+        assertEquals(raw.getAsJsonArray("plugins").size(), catalog.plugins.size)
+        assertTrue(catalog.plugins.size.toString(), catalog.plugins.size >= 20)
+        assertEquals(catalog.plugins.size, catalog.plugins.map { it.name }.distinct().size)
+        assertTrue(catalog.plugins.all { it.packageName.isNotEmpty() && it.versionCode > 0 })
+        val ordered = CompanionOptions.catalogOrder(catalog.plugins)
+        assertEquals(catalog.plugins.size, ordered.size)
+
+        // A pack that only lists one plugin of the list, made with --events: start first, result last, the stages between.
+        val plugin = catalog.plugins.firstOrNull { it.name == "pinyin4j" } ?: catalog.plugins.first()
+        val output = temp.root.toPath().resolve("listed.aj6pack").toString()
+        val choices = BuildChoices(plugins = listOf(plugin.name), manifestOnly = true, name = "Listed")
+        val format = CompanionCapabilities.progressFormat(version)!!
+        val run = run(*CompanionOptions.buildArgs(choices, output, force = false, format = format.arguments).toTypedArray())
+        assertEquals(run.stderr.toString(), 0, run.exitCode)
+        val events = run.stdout.lines().filter { it.isNotBlank() }.map { line -> format.parse(line) ?: throw AssertionError("not an event: $line") }
+        assertEquals(CompanionProgressEvent.TYPE_START, events.first().type)
+        assertEquals(CompanionProgressEvent.TYPE_RESULT, events.last().type)
+        assertEquals(1, events.count { it.terminal })
+        val progress = CompanionProgress()
+        events.forEach { progress.accept(it) }
+        assertEquals(0, progress.ignored)
+        val stages = events.mapNotNull { CompanionProgress.stageOf(it)?.kind }
+        assertTrue(stages.toString(), StageKind.FOUND in stages && StageKind.WRITING in stages)
+        val report = CompanionReports.build(progress.toRun(run).stdout)
+        assertEquals(1, report.plugins.size)
+        assertEquals(plugin.packageName, report.plugins.single().packageName)
+        assertFalse(report.plugins.single().embedded)
+        // The automatic check of "Make" (inspect with the official index) passes.
+        val inspect = run(*CompanionOptions.inspectArgs(output, index = true).toTypedArray())
+        assertEquals(inspect.stderr.toString(), 0, inspect.exitCode)
+        assertTrue(CompanionReports.inspect(inspect.stdout).structurePassed)
     }
 
     @Test

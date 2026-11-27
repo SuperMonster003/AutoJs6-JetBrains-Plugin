@@ -7,8 +7,9 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * E4 section 8 (companion packs, P9) with the command line 1.1.0 of the sibling repository (`-Pe4.companion`, default
- * its dist/cli.js) and Node.js (`-Pe4.node`). Packs: the fixtures valid-full (plugins, plain settings, permissions,
+ * E4 section 8 (companion packs, P9) with the command line of the sibling repository (`-Pe4.companion`, default its
+ * dist/cli.js) and Node.js (`-Pe4.node`). With the command line 1.2.0, 8.6 and 8.7 check the paths of plugin 1.1.0
+ * (P10.3: the progress of the device, the safe cancel, the plugin list of Make); with 1.1.0 those of plugin 1.0.0. Packs: the fixtures valid-full (plugins, plain settings, permissions,
  * files; its embedded packages are not official, so it is only dry-run, on the 6.8.0 device of 8.8 too). A pack with
  * sealed settings needs an export from a phone: the password prompt stays manual.
  * Devices: `-Pe4.serial` (6.8.1, dry run only) and `-Pe4.serial2` (6.8.0); every other adb device stays unchecked.
@@ -190,7 +191,7 @@ class CompanionUiTest {
             if (!ok) probe("closeDialog", mapOf("window" to "dialog:$deployTitle"))
             ok || throw AssertionError("collapsed $collapsed / expanded $expanded")
         }
-        report.step("8.6", "Dry Run: indeterminate progress 'Deploying ...'; a second action meanwhile is refused; cancel notes it and the result still comes") {
+        report.step("8.6", "Dry Run: progress 'Deploying ...' (command line 1.2.0: devices ended and the stage of the device; 1.1.0: indeterminate); a second action meanwhile is refused; cancel (1.2.0: the safe cancel, 'Stopping ...') and the result still comes") {
             probe("clearNotifications")
             report.note("8.6 dialog before Dry Run: ${probe("dialogState", mapOf("window" to "dialog:$deployTitle"))}")
             probe("click", mapOf("window" to "dialog:$deployTitle", "text" to t("companion.deploy.dry.run")))
@@ -210,13 +211,25 @@ class CompanionUiTest {
             val deploying = t("companion.task.deploy", full.fileName.toString())
             val task = waitFor(20_000) { probe("tasks").arr().firstOrNull { listOf("text", "text2", "title").any { k -> (it.str(k) ?: "").contains(deploying) } } }
                 .also { if (it == null) report.note("8.6 tasks: ${probe("tasks").arr()}") }
+            // Command line 1.2.0 (P10.2): a determinate progress, the devices that ended as its text, the stage of the device as text2.
+            val events = task?.obj()?.get("indeterminate")?.asBoolean == false
+            val ended = t("companion.progress.devices", "@@", 1).substringBefore("@@")
+            val stage = if (events) waitFor(20_000) { probe("tasks").arr().firstOrNull { (it.str("text2") ?: "").startsWith("${a.serial}: ") } } else null
             probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
             val busy = waitFor(10_000) { probe("notifications").arr().firstOrNull { it.str("content") == t("companion.notify.busy") } }
-            probe("tasks", mapOf("cancel" to t("companion.task.deploy", full.fileName.toString())))
-            val note = waitFor(15_000) { logText().takeIf { it.contains(t("companion.cancel.note").take(20)) } }
-            val result = waitFor(120_000) { probe("notifications").arr().lastOrNull { (it.str("content") ?: "").contains(t("companion.notify.dry", 1).take(10)) } }
-            report.note("8.6 task ${task?.str("text")} indeterminate ${task?.obj()?.get("indeterminate")}; result ${result?.str("content")}")
-            task?.obj()?.get("indeterminate")?.asBoolean == true && busy != null && note != null && result != null || throw AssertionError("task $task / busy $busy / note ${note != null} / result $result")
+            probe("tasks", mapOf("cancel" to deploying))
+            // 1.2.0 (P10.5): the safe cancel, the task says it is stopping and keeps running to the last line of the command
+            // line; when the dry run had already ended its stopping is not seen (the result is the plan). 1.1.0: stopped waiting.
+            val stopping = if (events) waitFor(10_000) { probe("tasks").arr().firstOrNull { (it.str("text") ?: "") == t("companion.progress.cancelling.deploy", full.fileName.toString()) } } else null
+            val noteText = if (events) t("companion.cancel.requested.deploy") else t("companion.cancel.note")
+            val note = waitFor(15_000) { logText().takeIf { it.contains(noteText.take(30)) } }
+            val dry = t("companion.notify.dry", 1).take(10)
+            val cancelled = t("companion.notify.deploy.cancelled", "@@", 0, 0, 0, 0).substringBefore("@@")
+            val result = waitFor(120_000) { probe("notifications").arr().lastOrNull { n -> (n.str("content") ?: "").let { it.contains(dry) || (events && it.startsWith(cancelled)) } } }
+            report.note("8.6 task ${task?.str("text")} indeterminate ${task?.obj()?.get("indeterminate")} fraction ${task?.obj()?.get("fraction")}; stage ${stage?.str("text2")}; " +
+                "stopping ${stopping?.str("text")}; result ${result?.str("content")}")
+            val progressOk = if (events) (task.str("text") ?: "").startsWith(ended) && stage != null else task?.obj()?.get("indeterminate")?.asBoolean == true
+            progressOk && busy != null && note != null && result != null || throw AssertionError("task $task / stage $stage / busy $busy / note ${note != null} / result $result")
         }
     }
 
@@ -252,25 +265,48 @@ class CompanionUiTest {
         }
     }
 
-    /** 8.7: Make: options collapsed, the plugin field comment, saving over an existing file asks first, then an inspect runs. */
+    /**
+     * 8.7: Make: options collapsed, the plugins on top, saving over an existing file asks first, then an inspect runs. With
+     * the command line 1.2.0 (P10.1, P10.3) the plugins are a list of the official index: the filter narrows it, Pinyin4j is
+     * checked in it (the count and the facts of the selected plugin follow); with 1.1.0 the name is typed with its comment.
+     */
     private fun Driver.make() {
         val title = t("companion.make.title")
         val target = project.resolve("e4-made.aj6pack").also { Files.writeString(it, "old") }
-        report.step("8.7", "Make dialog: Options collapsed, the plugins comment; saving over a file asks; the pack is made and inspected") {
+        report.step("8.7", "Make dialog: Options collapsed, the plugins (1.2.0: the list of the official index, filter, count, facts; 1.1.0: typed, with the comment); saving over a file asks; the pack is made and inspected") {
             closeDialogs().takeIf { it.isNotEmpty() }?.let { report.note("8.7 closed dialogs left open: $it") }
             probe("clearNotifications")
             probe("action", mapOf("id" to "AutoJs6.Companion.Make", "target" to "editor"))
-            val texts = probeUntil(20_000, "texts", mapOf("window" to "dialog:$title")) { r -> r.texts().any { it == t("companion.make.ok") } }.texts()
+            val texts = probeUntil(60_000, "texts", mapOf("window" to "dialog:$title")) { r -> r.texts().any { it == t("companion.make.ok") } }.texts()
             probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make")))
-            // Folded: the plugin names and their comment on top, the other options under "Options".
-            val collapsed = texts.contains(t("companion.deploy.options")) && texts.none { it == t("companion.make.abis") } && texts.any { it.startsWith(t("companion.make.plugins.comment").take(20)) }
+            val listed = texts.any { it == t("companion.make.plugins.more") }
+            // Folded: the plugins on top (the list and "Other plugins", or the names and their comment), the other options under "Options".
+            val pluginsOnTop = if (listed) texts.any { it.startsWith(t("companion.make.plugins.more.comment").take(20)) } else texts.any { it.startsWith(t("companion.make.plugins.comment").take(20)) }
+            val collapsed = texts.contains(t("companion.deploy.options")) && texts.none { it == t("companion.make.abis") } && pluginsOnTop
             probe("expandGroups", mapOf("window" to "dialog:$title", "text" to t("companion.deploy.options")))
             Thread.sleep(800)
             val expanded = probe("texts", mapOf("window" to "dialog:$title")).texts()
             probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make-options")))
             val items = listOf("abis", "settings.file", "permissions", "files.dir", "host.apk", "name.label").filter { key -> t("companion.make.$key") !in expanded }
-            report.note("8.7 collapsed $collapsed; missing after expanding: $items")
-            probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin4j"))
+            report.note("8.7 collapsed $collapsed; missing after expanding: $items; plugin list $listed")
+            if (listed) {
+                // The list: every plugin of the index, the filter narrows it, a click checks Pinyin4j, the count and the facts follow.
+                val all = probe("checkList", mapOf("window" to "dialog:$title")).arr().toList()
+                probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin"))
+                Thread.sleep(600)
+                val filtered = probe("checkList", mapOf("window" to "dialog:$title")).arr().toList()
+                probe("checkList", mapOf("window" to "dialog:$title", "toggle" to "(pinyin4j "))
+                Thread.sleep(600)
+                val after = probe("texts", mapOf("window" to "dialog:$title")).texts()
+                probe("paint", mapOf("window" to "dialog:$title", "path" to pic("8.7-make-list")))
+                val count = after.firstOrNull { it.startsWith(t("companion.make.plugins.count", 1, "@@").substringBefore("@@")) }
+                val facts = after.any { it.contains("io.github.supermonster003.autojs6.plugin.pinyin4j") }
+                report.note("8.7 list: ${all.size} plugins, ${filtered.size} after the filter 'pinyin'; count \"$count\"; facts $facts")
+                all.size > 20 && filtered.isNotEmpty() && filtered.size < all.size && count == t("companion.make.plugins.count", 1, all.size) && facts ||
+                    throw AssertionError("list ${all.size} / filtered ${filtered.size} / count $count / facts $facts")
+            } else {
+                probe("setField", mapOf("window" to "dialog:$title", "index" to 0, "text" to "pinyin4j"))
+            }
             runCatching { probe("check", mapOf("window" to "dialog:$title", "text" to t("companion.make.manifest.only"), "selected" to true)) }
             probe("click", mapOf("window" to "dialog:$title", "text" to t("companion.make.ok")))
             waitFor(15_000) { probe("windows").arr().firstOrNull { (it.str("title") ?: "").contains(t("companion.make.save.title")) } }

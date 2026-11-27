@@ -31,8 +31,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * its report there and in a notification.
  *
  * One companion pack task runs at a time in the IDE (T47): a second one is refused with a notification. The task holds
- * its slot until the command line ends. Cancelling the progress only stops waiting (P9.6): the command line runs to its
- * end (a deploy on a device cannot be stopped halfway safely), and its result is still printed when it ends.
+ * its slot until the command line ends.
+ *
+ * With the command line 1.2.0, deploy and build run with `--events` (P10.2): the progress shows the devices that have
+ * ended and the stage of the latest one, or the stages of build. Cancelling them is the safe cancel (P10.5, T216): the
+ * line `cancel` goes to the standard input of the command line, the progress shows that it is stopping, and the task
+ * waits for its last line; the steps under way finish (an install, a task AutoJs6 has started), the others are left out
+ * and reported as cancelled, so deploying again completes them. Before 1.2.0, for inspect, and when the project closes,
+ * cancelling only stops waiting (P9.6): the command line runs to its end and its result is still printed when it ends.
+ * The IDE never ends the command line at once (T217: a second cancel of the platform does nothing).
  *
  * The password of sealed settings (T46) is asked only for a real deploy, passed only in the environment variable of the
  * child process and zeroed right after the start; it is never printed, logged, kept or put into the arguments.
@@ -44,7 +51,8 @@ class CompanionService(private val project: Project) {
 
     /**
      * What a command did. [detached]: the person stopped waiting (P9.6); the command line still ran to its end and its
-     * report is here and in the output.
+     * report is here and in the output. [cancelRequested]: the safe cancel was sent (P10.5); the command line stopped
+     * after the steps under way, and [status] is [Status.CANCELLED] when it left items out because of it.
      */
     data class Result(
         val status: Status,
@@ -53,6 +61,7 @@ class CompanionService(private val project: Project) {
         val deploy: DeployReport? = null,
         val build: BuildReport? = null,
         val detached: Boolean = false,
+        val cancelRequested: Boolean = false,
     )
 
     /** The questions of the flows, asked on the EDT; `null` cancels. Tests replace them. */
@@ -66,8 +75,11 @@ class CompanionService(private val project: Project) {
         /** The password of the sealed settings in [file]; the caller zeroes the array. */
         fun askPassword(file: Path, facts: CompanionPackFacts?): CharArray?
 
-        /** [catalog]: the plugins of the official index, `null` before the command line 1.2.0 (names typed by hand). */
-        fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices?
+        /**
+         * [catalog]: the plugins of the official index to check (P10.1), or why they could not be read, or
+         * [MakeCatalog.OLD_CLI] before the command line 1.2.0; without a list the names are typed by hand.
+         */
+        fun chooseMake(catalog: MakeCatalog): BuildChoices?
 
         /** The file to write; the platform's save dialog has asked before replacing an existing one. */
         fun chooseOutput(choices: BuildChoices): Path?
@@ -167,41 +179,62 @@ class CompanionService(private val project: Project) {
         if (CompanionOptions.needsPassword(choices, facts)) {
             password = onEdt { ui.askPassword(file, facts) } ?: return Result(Status.CANCELLED, inspect = report)
         }
-        val future = start(s, cli, CompanionOptions.deployArgs(choices, adb), password)
-        return waitOrDetach(s, future) { run ->
-            val deployed = showDeploy(run)
-            Result(if (deployed != null) Status.DONE else Status.FAILED, run?.exitCode, inspect = report, deploy = deployed, detached = s.detached)
+        // P10.2 / P10.5: with the command line 1.2.0 the progress follows the devices and cancelling is the safe cancel.
+        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = true, subject = file.fileName.toString()) }
+        val running = start(s, cli, CompanionOptions.deployArgs(choices, adb, tracking?.format?.arguments ?: CompanionOptions.JSON_OUTPUT), password, tracking)
+        return waitOrDetach(s, running) { run ->
+            val deployed = showDeploy(run, s.cancelRequested)
+            val status = when {
+                deployed == null -> Status.FAILED
+                run?.exit == CompanionExit.CANCELLED -> Status.CANCELLED
+                else -> Status.DONE
+            }
+            Result(status, run?.exitCode, inspect = report, deploy = deployed, detached = s.detached, cancelRequested = s.cancelRequested)
         }
     }
 
     private fun makeFlow(s: Session): Result? {
         val cli = resolve() ?: return Result(Status.UNAVAILABLE)
-        // P9.5: names are typed (T167); the plugin list of the official index is planned for a later version with the command line 1.2.0 (P10.1).
+        // P10.1: the plugins of the official index are checked in a list (command line 1.2.0); before, or when the list cannot be read, they are typed (T167).
         val catalog = CompanionCapabilities.pluginCatalog(cli.version)?.let {
             try {
-                it.list(cli)
+                MakeCatalog(it.list(cli))
             } catch (e: Exception) {
                 LOG.info("plugin list failed", e)
-                null
+                MakeCatalog(null, e.message?.takeIf { text -> text.isNotBlank() } ?: e.javaClass.simpleName)
             }
-        }
+        } ?: MakeCatalog.OLD_CLI
+        catalog.failure?.let { output.print(message("companion.make.plugins.failed", it), CompanionOutput.Kind.SYSTEM) }
         val choices = onEdt { ui.chooseMake(catalog) } ?: return Result(Status.CANCELLED)
         val target = onEdt { ui.chooseOutput(choices) } ?: return Result(Status.CANCELLED)
         // The save dialog has asked before replacing the file (T169), so the command line may overwrite it.
         val force = Files.exists(target)
         output.show()
-        val built = start(s, cli, CompanionOptions.buildArgs(choices, target.toString(), force), null)
+        val tracking = CompanionCapabilities.progressFormat(cli.version)?.let { Tracking(it, deploy = false, subject = target.fileName.toString()) }
+        val built = start(s, cli, CompanionOptions.buildArgs(choices, target.toString(), force, tracking?.format?.arguments ?: CompanionOptions.JSON_OUTPUT), null, tracking)
         return waitOrDetach(s, built) { run ->
-            val report = showBuild(run, target)
-            if (report == null) {
-                Result(Status.FAILED, run?.exitCode, detached = s.detached)
-            } else {
-                // P9.5: the new pack is inspected with the official index right away.
-                val facts = CompanionPackFacts.read(target)
-                val inspected = start(s, cli, CompanionOptions.inspectArgs(target.toString(), index = true), null)
-                waitOrDetach(s, inspected) { second ->
-                    val inspect = showInspect(target, facts, second, notify = false)
-                    Result(Status.DONE, run?.exitCode, inspect = inspect, build = report, detached = s.detached)
+            if (run?.exit == CompanionExit.CANCELLED && s.cancelRequested) {
+                // P10.5: cancelled before the pack was written (the error line of exit status 32).
+                output.print(message("companion.make.cancelled", target.fileName.toString()), CompanionOutput.Kind.SYSTEM)
+                notify(NotificationType.INFORMATION, message("companion.make.cancelled", target.fileName.toString()), showOutput = true)
+                return@waitOrDetach Result(Status.CANCELLED, run.exitCode, detached = s.detached, cancelRequested = true)
+            }
+            val report = showBuild(run, target, cancelLate = s.cancelRequested)
+            when {
+                report == null -> Result(Status.FAILED, run?.exitCode, detached = s.detached, cancelRequested = s.cancelRequested)
+                s.cancelRequested -> {
+                    // The pack was being written when the cancel came, so it was written; the person cancelled, so it is not inspected.
+                    output.print(message("companion.make.cancel.late"), CompanionOutput.Kind.SYSTEM)
+                    Result(Status.DONE, run?.exitCode, build = report, detached = s.detached, cancelRequested = true)
+                }
+                else -> {
+                    // P9.5: the new pack is inspected with the official index right away.
+                    val facts = CompanionPackFacts.read(target)
+                    val inspected = start(s, cli, CompanionOptions.inspectArgs(target.toString(), index = true), null)
+                    waitOrDetach(s, inspected) { second ->
+                        val inspect = showInspect(target, facts, second, notify = false)
+                        Result(Status.DONE, run?.exitCode, inspect = inspect, build = report, detached = s.detached)
+                    }
                 }
             }
         }
@@ -224,27 +257,31 @@ class CompanionService(private val project: Project) {
         return report
     }
 
-    private fun showDeploy(run: CompanionRun?): DeployReport? {
-        // deploy writes its report when it ran: done (0), a device failed (30), not finished (31).
-        val report = run?.takeIf { it.exitCode == 0 || it.exitCode == 30 || it.exitCode == 31 }?.let { parse { CompanionReports.deploy(it.stdout) } }
+    private fun showDeploy(run: CompanionRun?, cancelRequested: Boolean): DeployReport? {
+        // deploy writes its report when it ran: done (0), a device failed (30), not finished (31), cancelled with items left out (32, P10.5).
+        val report = run?.takeIf { it.exitCode in DEPLOY_REPORTED }?.let { parse { CompanionReports.deploy(it.stdout) } }
         if (report == null) {
             failed(message("companion.command.deploy"), run)
             return null
         }
         CompanionMessages.deployLines(report).forEach { output.print(it) }
+        CompanionMessages.cancelledLines(report).forEach { output.print(it) }
+        if (cancelRequested && report.summary.cancelled == 0 && !report.dryRun) output.print(message("companion.deploy.cancel.late"), CompanionOutput.Kind.SYSTEM)
         val (type, text) = CompanionMessages.deployNotice(report)
         notify(type, text, showOutput = true)
         return report
     }
 
-    private fun showBuild(run: CompanionRun?, target: Path): BuildReport? {
+    /** [cancelLate]: the cancel came while the pack was being written (P10.5), so it was written and is not inspected. */
+    private fun showBuild(run: CompanionRun?, target: Path, cancelLate: Boolean = false): BuildReport? {
         val report = run?.takeIf { it.exitCode == 0 }?.let { parse { CompanionReports.build(it.stdout) } }
         if (report == null) {
             failed(message("companion.command.make"), run)
             return null
         }
         CompanionMessages.buildLines(report).forEach { output.print(it) }
-        notify(NotificationType.INFORMATION, message("companion.notify.make.done", target.fileName.toString()), showOutput = true)
+        val done = if (cancelLate) "companion.notify.make.written" else "companion.notify.make.done"
+        notify(NotificationType.INFORMATION, message(done, target.fileName.toString()), showOutput = true)
         return report
     }
 
@@ -270,34 +307,72 @@ class CompanionService(private val project: Project) {
         null
     }
 
-    /** Prints the command, starts it and zeroes [password] (also when the start fails). */
-    private fun start(s: Session, cli: CompanionCli.Resolved, args: List<String>, password: CharArray?): CompletableFuture<CompanionRun> {
+    /**
+     * Prints the command, starts it and zeroes [password] (also when the start fails). With [tracking] (`--events`,
+     * command line 1.2.0) the standard input stays open for the safe cancel, the events of stdout drive the progress,
+     * and the run handed on has the report of the last line as its stdout (stderr is printed as it is either way).
+     */
+    private fun start(s: Session, cli: CompanionCli.Resolved, args: List<String>, password: CharArray?, tracking: Tracking? = null): Running {
         output.print("> " + (listOf(CompanionLocator.EXECUTABLE) + args).joinToString(" ") { quote(it) }, CompanionOutput.Kind.SYSTEM)
         s.indicator?.let {
             it.isIndeterminate = true
             it.text2 = message("companion.task.waiting")
         }
         return try {
-            CompanionRunner.start(cli.launcher, args, password) { output.print(it, CompanionOutput.Kind.STDERR) }.result
+            val onStdout = tracking?.let { t -> { line: String -> onEvent(s, t, line) } }
+            val process = CompanionRunner.start(cli.launcher, args, password, keepInput = tracking != null, onStdout = onStdout) { output.print(it, CompanionOutput.Kind.STDERR) }
+            Running(if (tracking == null) process.result else process.result.thenApply { tracking.progress.toRun(it) }, process, tracking)
         } catch (e: CompanionUnavailable) {
             output.print(CompanionMessages.problem(e), CompanionOutput.Kind.ERROR)
-            CompletableFuture<CompanionRun>().apply { completeExceptionally(e) }
+            Running(CompletableFuture<CompanionRun>().apply { completeExceptionally(e) })
         } finally {
             password?.fill('\u0000')
         }
     }
 
+    /** The events of one line of stdout: the progress takes them, and the indicator shows what changed (P10.2). */
+    private fun onEvent(s: Session, tracking: Tracking, line: String) {
+        val event = tracking.format.parse(line) ?: return
+        if (tracking.progress.accept(event)) showProgress(s, tracking)
+    }
+
     /**
-     * Waits for [future] and returns what [rest] makes of its run (`null` when it did not start or failed). When the
-     * person cancels the progress first (P9.6), the session detaches: [rest] runs when the command line ends, its result
-     * finishes the session, and this returns `null`.
+     * Deploy: the fraction of the devices that have ended, "N of M devices ended" and `<serial>: <stage>` of the latest
+     * event; build: its stage under an indeterminate bar (P10.2). After the safe cancel the text says that it is stopping.
      */
-    private fun waitOrDetach(s: Session, future: CompletableFuture<CompanionRun>, rest: (CompanionRun?) -> Result?): Result? {
+    private fun showProgress(s: Session, tracking: Tracking) {
+        val indicator = s.indicator ?: return
+        val view = tracking.progress.view()
+        val fraction = view.fraction
+        if (tracking.deploy && fraction != null) {
+            // T206: an indeterminate indicator ignores the fraction.
+            indicator.isIndeterminate = false
+            indicator.fraction = fraction
+        }
+        when {
+            s.cancelRequested -> indicator.text = message(if (tracking.deploy) "companion.progress.cancelling.deploy" else "companion.progress.cancelling.make", tracking.subject)
+            tracking.deploy && view.total > 0 -> indicator.text = message("companion.progress.devices", view.ended, view.total)
+        }
+        view.stage?.let { stage ->
+            val text = CompanionMessages.stage(stage)
+            indicator.text2 = if (view.serial.isNullOrEmpty()) text else "${view.serial}: $text"
+        }
+    }
+
+    /**
+     * Waits for [running] and returns what [rest] makes of its run (`null` when it did not start or failed). When the
+     * person cancels the progress first, [keepWaitingAfterCancel] decides: the safe cancel keeps waiting for the last line
+     * (P10.5); otherwise the session detaches (P9.6): [rest] runs when the command line ends, its result finishes the
+     * session, and this returns `null`.
+     */
+    private fun waitOrDetach(s: Session, running: Running, rest: (CompanionRun?) -> Result?): Result? {
+        val future = running.future
         while (true) {
             try {
                 return rest(future.get(WAIT_STEP_MILLIS, TimeUnit.MILLISECONDS))
             } catch (e: TimeoutException) {
-                if (s.cancelled) break
+                if (s.detached) break
+                if (s.indicatorCancelled && !keepWaitingAfterCancel(s, running)) break
             } catch (e: ExecutionException) {
                 LOG.info("companion command failed", e.cause)
                 return rest(null)
@@ -311,6 +386,28 @@ class CompanionService(private val project: Project) {
             s.finish(rest(run))
         }
         return null
+    }
+
+    /**
+     * The person has cancelled the progress (P10.5, T216). A deploy or build with `--events` gets the line `cancel` once
+     * and the task keeps waiting for its last line (the steps under way finish, the others are reported as cancelled);
+     * the slot is held until then. `false` stops waiting instead (P9.6): the command line is older than 1.2.0 or runs
+     * inspect (nothing to tell it), or the project is closing (also after the cancel was sent: the command line still
+     * stops safely, its result is no longer shown in the project).
+     */
+    private fun keepWaitingAfterCancel(s: Session, running: Running): Boolean {
+        if (project.isDisposed || !project.isOpen) return false
+        if (s.cancelRequested) return true
+        val tracking = running.tracking ?: return false
+        val process = running.process ?: return false
+        if (!process.requestCancel()) {
+            // Already ended (the write failed after the last line): its result is about to come.
+            return !process.process.isAlive
+        }
+        s.cancelRequested = true
+        output.print(message(if (tracking.deploy) "companion.cancel.requested.deploy" else "companion.cancel.requested.make"), CompanionOutput.Kind.SYSTEM)
+        showProgress(s, tracking)
+        return true
     }
 
     private fun launch(title: String, flow: (Session) -> Result?): CompletableFuture<Result> {
@@ -345,7 +442,18 @@ class CompanionService(private val project: Project) {
         return session.done
     }
 
-    /** One companion pack task: its progress, whether the person stopped waiting, and its end (releases the slot). */
+    /** How a deploy or build with `--events` shows its progress (P10.2) and stops on cancel (P10.5); [subject] names it. */
+    private class Tracking(val format: CompanionProgressFormat, val deploy: Boolean, val subject: String) {
+        val progress = CompanionProgress()
+    }
+
+    /** A started command: its run, its process (for the safe cancel) and its [tracking] (with `--events`). */
+    private class Running(val future: CompletableFuture<CompanionRun>, val process: CompanionProcess? = null, val tracking: Tracking? = null)
+
+    /**
+     * One companion pack task: its progress, whether the person stopped waiting or sent the safe cancel, and its end
+     * (releases the slot).
+     */
     private inner class Session(private val cli: CompanionCli) {
         val done = CompletableFuture<Result>()
 
@@ -356,7 +464,12 @@ class CompanionService(private val project: Project) {
 
         val detached: Boolean get() = detachedFlag.get()
 
-        val cancelled: Boolean get() = detached || indicator?.isCanceled == true
+        /** The person cancelled the progress (the platform's Cancel, or the project closing). */
+        val indicatorCancelled: Boolean get() = indicator?.isCanceled == true
+
+        /** The line `cancel` was written (P10.5); the task waits for the last line of the command line. */
+        @Volatile
+        var cancelRequested: Boolean = false
 
         fun detach() {
             if (detachedFlag.compareAndSet(false, true)) {
@@ -396,6 +509,9 @@ class CompanionService(private val project: Project) {
     companion object {
         private val LOG = logger<CompanionService>()
         private const val WAIT_STEP_MILLIS = 100L
+
+        /** The exit statuses with which deploy writes its report. */
+        private val DEPLOY_REPORTED = setOf(CompanionExit.OK, CompanionExit.DEPLOY_FAILED, CompanionExit.DEPLOY_INCOMPLETE, CompanionExit.CANCELLED).map { it.code }.toSet()
 
         fun getInstance(project: Project): CompanionService = project.getService(CompanionService::class.java)
 

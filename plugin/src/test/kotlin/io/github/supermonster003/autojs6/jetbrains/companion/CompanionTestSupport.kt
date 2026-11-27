@@ -45,6 +45,28 @@ class FakeCli(val dir: Path) {
         Files.writeString(dir.resolve("$key.release"), "")
     }
 
+    /**
+     * `--events` of [key] (1.2.0): [lines] one by one (`#hold` waits for [release] or a cancel, `#wait NAME` for
+     * [signal]); after a cancel, [cancelLines] and [cancelExit] instead of the rest and [exit].
+     */
+    fun events(key: String, lines: List<String>, exit: Int = 0, cancelLines: List<String>? = null, cancelExit: Int = CompanionExit.CANCELLED.code) {
+        Files.writeString(dir.resolve("$key.events"), lines.joinToString("\n", postfix = "\n"))
+        Files.writeString(dir.resolve("$key.exit"), exit.toString())
+        if (cancelLines != null) Files.writeString(dir.resolve("$key.cancel.events"), cancelLines.joinToString("\n", postfix = "\n"))
+        Files.writeString(dir.resolve("$key.cancel.exit"), cancelExit.toString())
+    }
+
+    /** Lets `#wait NAME` of [key] go on. */
+    fun signal(key: String, name: String) {
+        Files.writeString(dir.resolve("$key.$name"), "")
+    }
+
+    /** The lines [key] read on its standard input. */
+    fun stdin(key: String): List<String> {
+        val file = dir.resolve("$key.stdin")
+        return if (Files.exists(file)) Files.readAllLines(file, StandardCharsets.UTF_8).filter { it.isNotEmpty() } else emptyList()
+    }
+
     fun awaitStarted(key: String, timeoutMillis: Long = 60_000) {
         val until = System.currentTimeMillis() + timeoutMillis
         while (!Files.exists(dir.resolve("$key.started"))) {
@@ -177,12 +199,82 @@ object CompanionSamples {
     val deploySealed: String
         get() = deploy(listOf(device("emulator-5554", "done", host = HOST_KEPT, result = RESULT_SEALED_NO_PASSWORD)), done = 1, incomplete = 0, failed = 0)
 
-    fun deploy(devices: List<String>, done: Int, incomplete: Int, failed: Int, planned: Int = 0, dryRun: Boolean = false, exitCode: Int = 0) = """
+    fun deploy(devices: List<String>, done: Int, incomplete: Int, failed: Int, planned: Int = 0, dryRun: Boolean = false, exitCode: Int = 0, cancelled: Int? = null) = """
         {"tool": "autojs6-companion", "version": "1.1.0", "command": "deploy",
          "pack": {"file": "lab.aj6pack", "bytes": 4152, "name": "Phones of the lab", "plugins": 2, "settings": true, "permissions": 2, "files": 1, "slimBytes": null},
          "dryRun": $dryRun, "devices": [${devices.joinToString(",")}],
-         "summary": {"devices": ${devices.size}, "done": $done, "incomplete": $incomplete, "failed": $failed, "planned": $planned},
+         "summary": {"devices": ${devices.size}, "done": $done, "incomplete": $incomplete, "failed": $failed, "planned": $planned${cancelled?.let { ", \"cancelled\": $it" } ?: ""}},
          "durationMs": 23456, "exitCode": $exitCode}
+    """.trimIndent()
+
+    /**
+     * Exit status 32 (1.2.0, P10.5): the first device done, the second cancelled before its plugins, permissions and
+     * the task of AutoJs6 (`src/deploy/deploy.ts`, `finish()`).
+     */
+    val deployCancelled: String
+        get() = deploy(
+            listOf(
+                device("emulator-5554", "done"),
+                device("emulator-5556", "cancelled", undone = """["plugin pinyin4j: CANCELLED", "permission usage_stats: CANCELLED", "apply: CANCELLED"]"""),
+            ),
+            done = 1, incomplete = 0, failed = 0, exitCode = 32, cancelled = 1,
+        )
+
+    /** Exit status 30 after a cancel: one device failed, the other cancelled (failed comes before cancelled). */
+    val deployCancelledAndFailed: String
+        get() = deploy(
+            listOf(
+                device("emulator-5554", "failed", error = """{"step": "plugins", "message": "install failed", "hint": null}"""),
+                device("emulator-5556", "cancelled", undone = """["device: CANCELLED"]"""),
+            ),
+            done = 0, incomplete = 0, failed = 1, exitCode = 30, cancelled = 1,
+        )
+
+    /** A cancel that came after the last steps had begun: every device done, `summary.cancelled` 0. */
+    val deployCancelTooLate: String
+        get() = deploy(listOf(device("emulator-5554", "done")), done = 1, incomplete = 0, failed = 0, cancelled = 0)
+
+    /* The lines of `--events` (1.2.0, `src/cli/events-stream.ts`, host `docs/companion/ide-integration.md` 2.2). */
+
+    fun start(command: String, vararg serials: String): String =
+        """{"type":"start","schema":1,"version":"1.2.0","command":"$command","serials":[${serials.joinToString(",") { "\"$it\"" }}]}"""
+
+    fun deviceEvent(serial: String, status: String): String = """{"type":"device","serial":"$serial","status":"$status","message":"$serial: $status"}"""
+
+    fun installEvent(serial: String, packageName: String): String = """{"type":"install","serial":"$serial","packageName":"$packageName","message":"installing"}"""
+
+    fun downloadEvent(serial: String?, packageName: String, percent: Int): String =
+        """{"type":"download","serial":${serial?.let { "\"$it\"" } ?: "null"},"packageName":"$packageName","percent":$percent,"message":"downloading"}"""
+
+    fun inboxEvent(serial: String, bytes: Long): String = """{"type":"inbox","serial":"$serial","route":"run-as","bytes":$bytes,"message":"inbox"}"""
+
+    fun taskEvent(serial: String, state: String, phase: String): String =
+        """{"type":"task","serial":"$serial","taskId":"t1","state":"$state","phase":"$phase","message":"task"}"""
+
+    fun resolveEvent(packageName: String, versionName: String): String =
+        """{"type":"resolve","serial":null,"packageName":"$packageName","versionName":"$versionName","embedded":true,"message":"resolved"}"""
+
+    fun writeEvent(entries: Int): String = """{"type":"write","serial":null,"file":"lab.aj6pack","entries":$entries,"message":"writing"}"""
+
+    fun checkEvent(entries: Int): String = """{"type":"check","serial":null,"file":"lab.aj6pack","entries":$entries,"message":"checking"}"""
+
+    const val CANCEL_EVENT: String = """{"type":"cancel","serial":null,"message":"cancel requested"}"""
+
+    /** The last line with [report] (a `--json` report, made one line). */
+    fun result(exitCode: Int, report: String): String =
+        """{"type":"result","exitCode":$exitCode,"report":${com.google.gson.JsonParser.parseString(report)}}"""
+
+    fun error(exitCode: Int, message: String): String = """{"type":"error","exitCode":$exitCode,"message":${com.google.gson.JsonPrimitive(message)}}"""
+
+    /** `plugins --json` (1.2.0) with [plugins] (from [catalogPlugin]) and one retired name. */
+    fun catalog(vararg plugins: String): String =
+        """{"tool":"autojs6-companion","version":"1.2.0","command":"plugins","plugins":[${plugins.joinToString(",")}],"retired":{"imagetools":"three.maple.image"},"exitCode":0}"""
+
+    fun catalogPlugin(name: String, title: String, abis: List<String>? = listOf("arm64-v8a"), requires: Int? = 6641, extra: String = ""): String = """
+        {"name":"$name","packageName":"io.github.supermonster003.autojs6.plugin.$name","title":"$title","description":"About $title",
+         "iconUrl":null,"versionName":"1.0.0","versionCode":10,"requiresHostVersion":${requires ?: "null"},
+         "supportedAbis":${abis?.joinToString(",", "[", "]") { "\"$it\"" } ?: "null"},
+         "assets":[{"abi":${abis?.firstOrNull()?.let { "\"$it\"" } ?: "null"},"name":"$name.apk","sizeBytes":1000}]$extra}
     """.trimIndent()
 
     /** One device done. */

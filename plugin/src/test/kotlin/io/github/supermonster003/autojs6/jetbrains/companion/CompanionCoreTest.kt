@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * P9.1 - P9.6 without the IDE: versions and exit statuses of the command line, where it is found (T45, T161), the
+ * P9.1 - P9.6 and P10.5 without the IDE: versions and exit statuses of the command line, where it is found (T45, T161), the
  * arguments of every choice of the deploy and make dialogs (host `docs/companion/ide-integration.md` 3.3), the JSON of
  * its reports and the facts of a pack (T160).
  */
@@ -43,7 +43,8 @@ class CompanionCoreTest {
             0 to CompanionExit.OK, 1 to CompanionExit.CHECK_FAILED, 2 to CompanionExit.USAGE, 3 to CompanionExit.FILE,
             10 to CompanionExit.ADB_NOT_FOUND, 11 to CompanionExit.NO_DEVICE, 12 to CompanionExit.UNAUTHORIZED, 13 to CompanionExit.NOT_READY,
             14 to CompanionExit.DEVICE_SELECTION, 15 to CompanionExit.ADB_FAILED, 20 to CompanionExit.INDEX_UNAVAILABLE,
-            21 to CompanionExit.DOWNLOAD_FAILED, 30 to CompanionExit.DEPLOY_FAILED, 31 to CompanionExit.DEPLOY_INCOMPLETE, 70 to CompanionExit.INTERNAL,
+            21 to CompanionExit.DOWNLOAD_FAILED, 30 to CompanionExit.DEPLOY_FAILED, 31 to CompanionExit.DEPLOY_INCOMPLETE, 32 to CompanionExit.CANCELLED,
+            70 to CompanionExit.INTERNAL, 130 to CompanionExit.INTERRUPTED,
         )
         codes.forEach { (code, exit) -> assertEquals("exit $code", exit, CompanionExit.of(code)) }
         assertEquals(CompanionExit.UNKNOWN, CompanionExit.of(-1))
@@ -51,15 +52,22 @@ class CompanionCoreTest {
         assertEquals(CompanionExit.values().size, codes.size + 1)
         assertEquals("companion.exit.deploy.incomplete", CompanionExit.DEPLOY_INCOMPLETE.messageKey)
         assertEquals("companion.exit.adb.not.found", CompanionExit.ADB_NOT_FOUND.messageKey)
+        assertEquals("companion.exit.cancelled", CompanionExit.CANCELLED.messageKey)
+        assertEquals("companion.exit.interrupted", CompanionExit.INTERRUPTED.messageKey)
     }
 
-    /** P9.5 / P9.6: no version gives the list of the official index or the progress yet; the flows take the paths of 1.1.0. */
+    /** P10.1 / P10.2: the list and the progress from 1.2.0; before, the flows keep the paths of 1.0.0. */
     @Test
-    fun capabilitiesOf1_2_0AreNotGuessed() {
-        for (version in listOf(CompanionVersion(1, 1, 0), CompanionVersion(1, 2, 0), CompanionVersion(9, 0, 0))) {
+    fun capabilitiesFollowTheVersion() {
+        for (version in listOf(CompanionVersion(1, 1, 0), CompanionVersion(1, 1, 9))) {
             assertNull(CompanionCapabilities.pluginCatalog(version))
             assertNull(CompanionCapabilities.progressFormat(version))
         }
+        for (version in listOf(CompanionVersion(1, 2, 0), CompanionVersion(1, 3, 0), CompanionVersion(2, 0, 0))) {
+            assertNotNull(CompanionCapabilities.pluginCatalog(version))
+            assertEquals(listOf("--events"), CompanionCapabilities.progressFormat(version)!!.arguments)
+        }
+        assertEquals("1.2.0", CompanionVersion.CATALOG_AND_PROGRESS.toString())
     }
 
     /* Locator (T45, T161). The Windows rules check names only, so they run on every OS. */
@@ -316,6 +324,16 @@ class CompanionCoreTest {
         assertEquals("none", settings.password)
         assertTrue(settings.undoAvailable)
         assertEquals(listOf(FileResult("a.js", "WRITTEN", false), FileResult("b.js", "OVERWRITTEN", true)), sealed.files)
+
+        // P10.5: exit status 32, the cancelled device and its items; summary.cancelled only after a cancel.
+        val cancelled = CompanionReports.deploy(CompanionSamples.deployCancelled)
+        assertEquals(32, cancelled.exitCode)
+        assertEquals(DeploySummary(2, 1, 0, 0, 0, cancelled = 1), cancelled.summary)
+        assertEquals("cancelled", cancelled.devices[1].status)
+        assertEquals(listOf("plugin pinyin4j: CANCELLED", "permission usage_stats: CANCELLED", "apply: CANCELLED"), cancelled.devices[1].undone)
+        assertEquals(1, CompanionReports.deploy(CompanionSamples.deployCancelledAndFailed).summary.cancelled)
+        assertEquals(0, CompanionReports.deploy(CompanionSamples.deployCancelTooLate).summary.cancelled)
+        assertEquals(0, done.summary.cancelled)
     }
 
     @Test

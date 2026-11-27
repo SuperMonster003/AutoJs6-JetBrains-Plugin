@@ -10,16 +10,22 @@ import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.ui.ValidationInfo
+import com.intellij.openapi.util.text.HtmlBuilder
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.CheckBoxList
+import com.intellij.ui.DocumentAdapter
+import com.intellij.ui.SearchTextField
 import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBPasswordField
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextField
 import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import io.github.supermonster003.autojs6.devprotocol.adb.AdbDevice
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle.message
 import io.github.supermonster003.autojs6.jetbrains.connection.ui.TextListRenderer
@@ -47,7 +53,7 @@ class CompanionDialogs(private val project: Project) : CompanionService.Ui {
 
     override fun askPassword(file: Path, facts: CompanionPackFacts?): CharArray? = PasswordDialog(project, facts?.name?.ifEmpty { null } ?: file.fileName.toString()).ask()
 
-    override fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices? = MakeDialog(project).choose()
+    override fun chooseMake(catalog: MakeCatalog): BuildChoices? = MakeDialog(project, catalog).choose()
 
     override fun chooseOutput(choices: BuildChoices): Path? {
         val descriptor = FileSaverDescriptor(message("companion.make.save.title"), message("companion.make.save.description"), CompanionPackFileType.EXTENSION)
@@ -294,15 +300,33 @@ class PasswordDialog(project: Project, packName: String) : DialogWrapper(project
 }
 
 /**
- * "Make" (P9.5, the second table of host `docs/companion/ide-integration.md` 3.3) for the command line 1.1.0: plugin
- * names typed by hand (the list of the official index is planned for a later version, P10.1, T167), ABIs or "manifest only", a settings
- * archive, permissions (ids of the permission wizard or a file), a files directory with its policy, an AutoJs6 package
- * and the name shown on the device.
+ * "Make" (P9.5, the second table of host `docs/companion/ide-integration.md` 3.3): the plugins, ABIs or "manifest
+ * only", a settings archive, permissions (ids of the permission wizard or a file), a files directory with its policy,
+ * an AutoJs6 package and the name shown on the device.
+ *
+ * The plugins (P10.1, Q34 = A): with the list of the official index ([offer] has a catalog, command line 1.2.0) they
+ * are checked in a filtered list (none checked is fine) and the text field below takes plugins not in the list or
+ * `name@versionCode`; without it (command line 1.1.0, or the list could not be read) they are typed by hand as in 1.0.0
+ * (T167), and the comment says which of the two cases it is. Both go to `--plugin`.
  */
-class MakeDialog(private val project: Project) : DialogWrapper(project) {
+class MakeDialog(private val project: Project, private val offer: MakeCatalog = MakeCatalog.OLD_CLI) : DialogWrapper(project) {
 
     enum class PermissionMode { NONE, CHOOSE, FILE }
 
+    /** Whether the plugins are checked in the list of the official index. */
+    val hasList: Boolean get() = offer.catalog != null
+
+    private val catalogPlugins: List<CatalogPlugin> = offer.catalog?.plugins?.let { CompanionOptions.catalogOrder(it) }.orEmpty()
+    private val checked = LinkedHashSet<String>()
+    val filter = SearchTextField(false)
+    private val pluginList = CheckBoxList<CatalogPlugin>()
+    private val pluginCount = JBLabel()
+    private val pluginDetail = JBLabel().apply {
+        componentStyle = UIUtil.ComponentStyle.SMALL
+        foreground = UIUtil.getContextHelpForeground()
+    }
+
+    /** The typed plugins: all of them without the list, the ones not in it (or with a version) with it. */
     val plugins = JBTextField()
     val manifestOnly = JBCheckBox(message("companion.make.manifest.only"))
     val abis = CompanionOptions.KNOWN_ABIS.associateWith { JBCheckBox(it, it == CompanionOptions.DEFAULT_ABI) }
@@ -329,11 +353,56 @@ class MakeDialog(private val project: Project) : DialogWrapper(project) {
         CompanionDialogs.browse(hostApk, project, FileChooserDescriptorFactory.createSingleFileNoJarsDescriptor().withFileFilter { it.extension.equals("apk", true) })
         manifestOnly.addActionListener { updateEnabled() }
         permissionMode.addActionListener { updateEnabled() }
-        filesDir.textField.document.addDocumentListener(object : com.intellij.ui.DocumentAdapter() {
+        filesDir.textField.document.addDocumentListener(object : DocumentAdapter() {
             override fun textChanged(e: javax.swing.event.DocumentEvent) = updateEnabled()
         })
+        if (hasList) {
+            filter.textEditor.emptyText.text = message("companion.make.plugins.filter")
+            filter.addDocumentListener(object : DocumentAdapter() {
+                override fun textChanged(e: javax.swing.event.DocumentEvent) = fillList()
+            })
+            pluginList.setCheckBoxListListener { index, value ->
+                pluginList.getItemAt(index)?.let { if (value) checked += it.name else checked -= it.name }
+                updateCount()
+            }
+            pluginList.addListSelectionListener { showDetail() }
+            fillList()
+        }
         updateEnabled()
         init()
+    }
+
+    /** Shows the plugins that match the filter, keeping what is checked (also the plugins the filter hides). */
+    private fun fillList() {
+        pluginList.clear()
+        catalogPlugins.filter { CompanionOptions.matchesFilter(it, filter.text) }.forEach { pluginList.addItem(it, CompanionMessages.catalogItem(it), it.name in checked) }
+        if (pluginList.itemsCount > 0) pluginList.selectedIndex = 0
+        updateCount()
+        showDetail()
+    }
+
+    private fun updateCount() {
+        pluginCount.text = message("companion.make.plugins.count", checked.size, catalogPlugins.size)
+    }
+
+    /** The description and the facts of the selected plugin under the list. */
+    private fun showDetail() {
+        val plugin = pluginList.selectedIndex.takeIf { it >= 0 }?.let { pluginList.getItemAt(it) }
+        pluginDetail.text = if (plugin == null) " " else HtmlBuilder().append(plugin.description.ifEmpty { plugin.title }).br().append(CompanionMessages.catalogFacts(plugin)).wrapWithHtmlBody().toString()
+    }
+
+    /** The checked plugins of the list, in its order. */
+    fun checkedPlugins(): List<CatalogPlugin> = catalogPlugins.filter { it.name in checked }
+
+    /** The plugins the list shows now (tests). */
+    fun shownPlugins(): List<CatalogPlugin> = (0 until pluginList.itemsCount).mapNotNull { pluginList.getItemAt(it) }
+
+    /** Checks or unchecks a plugin of the list by its name (tests). */
+    fun setPlugin(name: String, checked: Boolean) {
+        val plugin = catalogPlugins.firstOrNull { it.name == name } ?: return
+        if (checked) this.checked += plugin.name else this.checked -= plugin.name
+        pluginList.setItemSelected(plugin, checked)
+        updateCount()
     }
 
     private fun updateEnabled() {
@@ -344,7 +413,15 @@ class MakeDialog(private val project: Project) : DialogWrapper(project) {
     }
 
     override fun createCenterPanel(): JComponent = panel {
-        row(message("companion.make.plugins")) { cell(plugins).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.plugins.comment"))
+        if (hasList) {
+            row(message("companion.make.plugins")) { cell(filter).align(AlignX.FILL).resizableColumn() }
+            row { cell(JBScrollPane(pluginList).apply { preferredSize = JBUI.size(480, 200) }).align(AlignX.FILL).resizableColumn() }
+            row { cell(pluginCount) }
+            row { cell(pluginDetail).align(AlignX.FILL).resizableColumn() }
+            row(message("companion.make.plugins.more")) { cell(plugins).align(AlignX.FILL).resizableColumn() }.rowComment(message("companion.make.plugins.more.comment"))
+        } else {
+            row(message("companion.make.plugins")) { cell(plugins).align(AlignX.FILL).resizableColumn() }.rowComment(pluginsComment())
+        }
         // The rest folded under "Options", as in the deploy dialog (P9.5: no long flat dialogs; E4 8.7, T200).
         collapsibleGroup(message("companion.deploy.options"), indent = false) {
             row { cell(manifestOnly) }
@@ -360,11 +437,17 @@ class MakeDialog(private val project: Project) : DialogWrapper(project) {
         }
     }
 
-    override fun getPreferredFocusedComponent(): JComponent = plugins
+    /** The comment of the typed plugins without the list: the list could not be read, or the command line is older than 1.2.0. */
+    fun pluginsComment(): String =
+        offer.failure?.let { message("companion.make.plugins.comment.failed", StringUtil.escapeXmlEntities(it)) } ?: message("companion.make.plugins.comment")
+
+    override fun getPreferredFocusedComponent(): JComponent = if (hasList) filter.textEditor else plugins
+
+    private fun typedPlugins(): List<String> = CompanionOptions.parsePluginSpecs(plugins.text)
 
     /** What the dialog stands for. */
     fun choices(): BuildChoices = BuildChoices(
-        plugins = CompanionOptions.parsePluginSpecs(plugins.text),
+        plugins = if (hasList) CompanionOptions.pluginsOf(checkedPlugins(), typedPlugins()) else typedPlugins(),
         manifestOnly = manifestOnly.isSelected,
         abis = abis.filterValues { it.isSelected }.keys.toList(),
         settings = settingsFile.text.trim().ifEmpty { null },
@@ -383,11 +466,17 @@ class MakeDialog(private val project: Project) : DialogWrapper(project) {
     fun setPermission(id: String, checked: Boolean) = permissionList.setItemSelected(id, checked)
 
     override fun doValidate(): ValidationInfo? {
+        if (hasList) {
+            CompanionOptions.typedTwice(checkedPlugins(), typedPlugins(), offer.catalog?.retired.orEmpty())?.let {
+                return ValidationInfo(message("companion.make.problem.twice", it), plugins)
+            }
+        }
         val c = choices()
         val problem = CompanionOptions.checkBuild(c) ?: return null
         val component = when (problem) {
             BuildProblem.NAME -> name
             BuildProblem.NO_ABI -> abis.values.first()
+            BuildProblem.EMPTY -> if (hasList) filter.textEditor else plugins
             else -> plugins
         }
         val text = if (problem == BuildProblem.PLUGIN_SPEC) {

@@ -8,7 +8,9 @@ import com.intellij.openapi.util.SystemInfo
 import io.github.supermonster003.autojs6.jetbrains.connection.AutoJs6AdbService
 import io.github.supermonster003.autojs6.jetbrains.settings.AutoJs6Settings
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
+import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
@@ -33,7 +35,10 @@ data class CompanionVersion(val major: Int, val minor: Int, val patch: Int) : Co
         /** `build` and `--plugin-settings` came with 1.1.0 (T45). */
         val MINIMUM: CompanionVersion = CompanionVersion(1, 1, 0)
 
-        /** The plugin list of the official index and the machine-readable progress (T47) are planned for 1.2.0 (ROADMAP P10.1 / P10.2). */
+        /**
+         * `plugins --json` (the plugin list of the official index, P10.1), `--events` (the progress events, P10.2, T47) and
+         * the line `cancel` on the standard input (the safe cancel, P10.5, T216) came with 1.2.0.
+         */
         val CATALOG_AND_PROGRESS: CompanionVersion = CompanionVersion(1, 2, 0)
 
         private val PATTERN = Regex("""(?<![\d.])(\d{1,6})\.(\d{1,6})\.(\d{1,6})""")
@@ -157,7 +162,13 @@ enum class CompanionExit(val code: Int) {
     DOWNLOAD_FAILED(21),
     DEPLOY_FAILED(30),
     DEPLOY_INCOMPLETE(31),
+
+    /** deploy or build was cancelled and items were left out (1.2.0, T216). */
+    CANCELLED(32),
     INTERNAL(70),
+
+    /** The second Ctrl+C of a terminal ended the command line at once (1.2.0; the IDE never sends it, T217). */
+    INTERRUPTED(130),
     UNKNOWN(-1),
     ;
 
@@ -174,13 +185,49 @@ class CompanionRun(val exitCode: Int, val stdout: String, val stderr: List<Strin
     val exit: CompanionExit get() = CompanionExit.of(exitCode)
 }
 
-/** A started command line; [result] completes when it has ended and both of its streams are read. */
-class CompanionProcess internal constructor(val process: Process, val result: CompletableFuture<CompanionRun>)
+/**
+ * A started command line; [result] completes when it has ended and both of its streams are read. [input] is its standard
+ * input, kept open only for `--events` (T216).
+ */
+class CompanionProcess internal constructor(val process: Process, val result: CompletableFuture<CompanionRun>, private val input: OutputStream? = null) {
+
+    private val cancelSent = AtomicBoolean(false)
+
+    /** Whether [requestCancel] has written the line `cancel`. */
+    val cancelRequested: Boolean get() = cancelSent.get()
+
+    /**
+     * Asks the command line to cancel (T216): writes the line `cancel` to its standard input, once. `false` when the
+     * standard input is not kept open, when the line was written before, or when the process has ended (the write fails).
+     */
+    fun requestCancel(): Boolean {
+        val stream = input ?: return false
+        if (!cancelSent.compareAndSet(false, true)) return false
+        return try {
+            synchronized(stream) {
+                stream.write(CANCEL_LINE.toByteArray(StandardCharsets.UTF_8))
+                stream.flush()
+            }
+            true
+        } catch (e: IOException) {
+            false
+        }
+    }
+
+    companion object {
+        /** The line of the standard input that asks the command line 1.2.0 to cancel (`src/cli/cancel.ts`). */
+        const val CANCEL_LINE: String = "cancel\n"
+    }
+}
 
 /**
  * Starts the command line as a child process (T45, T46). [password] goes only into the environment variable
  * [PASSWORD_ENV] of the child; an inherited variable of that name is always removed, so that a dry run never gets one.
  * The caller zeroes the array. [onStderr] gets each line of stderr on a reader thread.
+ *
+ * [keepInput] (`--events`, T216) keeps the standard input open for [CompanionProcess.requestCancel]; otherwise it is
+ * closed at once. [onStdout] gets each line of stdout on a reader thread as it comes (the progress events); stdout is
+ * also kept whole for [CompanionRun.stdout] either way.
  */
 object CompanionRunner {
     const val PASSWORD_ENV: String = "AUTOJS6_COMPANION_PASSWORD"
@@ -197,7 +244,14 @@ object CompanionRunner {
         return line
     }
 
-    fun start(launcher: CompanionLauncher, args: List<String>, password: CharArray? = null, onStderr: (String) -> Unit = {}): CompanionProcess {
+    fun start(
+        launcher: CompanionLauncher,
+        args: List<String>,
+        password: CharArray? = null,
+        keepInput: Boolean = false,
+        onStdout: ((String) -> Unit)? = null,
+        onStderr: (String) -> Unit = {},
+    ): CompanionProcess {
         val line = companionLine(launcher, args)
         line.password = password?.takeIf { it.isNotEmpty() }
         val process = try {
@@ -207,7 +261,8 @@ object CompanionRunner {
         } finally {
             line.password = null
         }
-        process.outputStream.close()
+        val input = if (keepInput) process.outputStream else null
+        if (input == null) process.outputStream.close()
         val stderr = ArrayList<String>()
         val errReader = Thread({
             BufferedReader(InputStreamReader(process.errorStream, StandardCharsets.UTF_8)).useLines { lines ->
@@ -223,15 +278,39 @@ object CompanionRunner {
         val result = CompletableFuture<CompanionRun>()
         Thread({
             try {
-                val stdout = process.inputStream.readBytes().toString(StandardCharsets.UTF_8)
+                val stdout = if (onStdout == null) process.inputStream.readBytes().toString(StandardCharsets.UTF_8) else readLines(process, onStdout)
                 val code = process.waitFor()
                 errReader.join(TimeUnit.SECONDS.toMillis(10))
+                input?.let { closeQuietly(it) }
                 result.complete(CompanionRun(code, stdout, synchronized(stderr) { stderr.toList() }))
             } catch (e: Throwable) {
+                input?.let { closeQuietly(it) }
                 result.completeExceptionally(e)
             }
         }, "AutoJs6 companion stdout").apply { isDaemon = true; start() }
-        return CompanionProcess(process, result)
+        return CompanionProcess(process, result, input)
+    }
+
+    /** Reads stdout line by line, gives each line to [onLine] and returns the whole text, each line ended by a line feed. */
+    private fun readLines(process: Process, onLine: (String) -> Unit): String {
+        val whole = StringBuilder()
+        BufferedReader(InputStreamReader(process.inputStream, StandardCharsets.UTF_8)).useLines { lines ->
+            lines.forEach { text ->
+                whole.append(text).append('\n')
+                try {
+                    onLine(text)
+                } catch (_: Exception) {
+                }
+            }
+        }
+        return whole.toString()
+    }
+
+    private fun closeQuietly(stream: OutputStream) {
+        try {
+            synchronized(stream) { stream.close() }
+        } catch (_: IOException) {
+        }
     }
 
     /** `--version` (T45): the launcher with its version, or [CompanionUnavailable] (missing, too old, not starting). */

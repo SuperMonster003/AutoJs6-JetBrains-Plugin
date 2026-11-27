@@ -120,12 +120,37 @@ object CompanionMessages {
             device.notes.forEach { lines += INDENT + it }
         }
         val s = report.summary
-        lines += if (report.dryRun) {
-            message("companion.deploy.summary.dry", s.devices, s.planned, s.failed)
-        } else {
-            message("companion.deploy.summary", s.devices, s.done, s.incomplete, s.failed, seconds(report.durationMs))
+        lines += when {
+            report.dryRun -> message("companion.deploy.summary.dry", s.devices, s.planned, s.failed)
+            s.cancelled > 0 -> message("companion.deploy.summary.cancelled", s.devices, s.done, s.cancelled, s.incomplete, s.failed, seconds(report.durationMs))
+            else -> message("companion.deploy.summary", s.devices, s.done, s.incomplete, s.failed, seconds(report.durationMs))
         }
         return lines
+    }
+
+    /**
+     * What the safe cancel left out (P10.5, like the VSCode extension 1.3.0), device by device: the items of `undone`
+     * that end with `: CANCELLED` (AutoJs6, a plugin, a permission, and the steps without an item of their own), or no
+     * lines when nothing was left out.
+     */
+    fun cancelledLines(report: DeployReport): List<String> {
+        val devices = report.devices.map { it.serial to cancelledItems(it) }.filter { it.second.isNotEmpty() }
+        if (devices.isEmpty()) return emptyList()
+        return listOf(message("companion.deploy.cancelled.title")) + devices.map { (serial, items) -> INDENT + serial + ": " + items.joinToString("; ") }
+    }
+
+    fun cancelledItems(device: DeviceReport): List<String> = device.undone.mapNotNull { entry ->
+        val what = CANCELLED_ITEM.matchEntire(entry)?.groupValues?.get(1) ?: return@mapNotNull null
+        when {
+            what == "AutoJs6" -> message("companion.deploy.cancelled.host")
+            what.startsWith("plugin ") -> message("companion.deploy.cancelled.plugin", what.removePrefix("plugin "))
+            what.startsWith("permission ") -> message("companion.deploy.cancelled.permission", permissionLabel(what.removePrefix("permission ")))
+            what == "device" -> message("companion.deploy.cancelled.device")
+            what == "plugins" -> message("companion.deploy.cancelled.plugins")
+            what == "permissions" -> message("companion.deploy.cancelled.permissions")
+            what == "apply" -> message("companion.deploy.cancelled.apply")
+            else -> what
+        }
     }
 
     /**
@@ -170,13 +195,39 @@ object CompanionMessages {
         val s = report.summary
         return when {
             report.dryRun -> (if (s.failed > 0) NotificationType.WARNING else NotificationType.INFORMATION) to message("companion.notify.dry", s.devices)
+            s.cancelled > 0 -> (if (s.failed > 0) NotificationType.ERROR else NotificationType.WARNING) to
+                message("companion.notify.deploy.cancelled", s.done, s.cancelled, s.incomplete, s.failed, seconds(report.durationMs))
             s.failed > 0 -> NotificationType.ERROR to message("companion.notify.deploy.failed", s.done, s.incomplete, s.failed)
             s.incomplete > 0 -> NotificationType.WARNING to message("companion.notify.deploy.incomplete", s.done, s.incomplete)
             else -> NotificationType.INFORMATION to message("companion.notify.deploy.done", s.done)
         }
     }
 
-    /* Make (P9.5). */
+    /* Progress (P10.2). */
+
+    /** The text of a stage of the progress, like the VSCode extension 1.3.0 describes the events. */
+    fun stage(stage: ProgressStage): String = when (stage.kind) {
+        StageKind.INSTALLING -> message(stage.kind.key, stage.subject.orEmpty())
+        StageKind.DOWNLOADING -> message(stage.kind.key, stage.subject.orEmpty(), (stage.number ?: 0L).toString())
+        StageKind.SENDING -> message(stage.kind.key, bytes(stage.number ?: 0L))
+        StageKind.APPLYING -> message(stage.kind.key, stage.subject.orEmpty())
+        StageKind.FOUND -> message(stage.kind.key, stage.subject.orEmpty(), stage.detail.orEmpty())
+        StageKind.WRITING -> message(stage.kind.key, (stage.number ?: 0L).toString())
+        else -> message(stage.kind.key)
+    }
+
+    /* Make (P9.5, the list of P10.1). */
+
+    /** A plugin of the list in "Make": `title (name versionName)`. */
+    fun catalogItem(plugin: CatalogPlugin): String =
+        message("companion.make.plugin.item", plugin.title.ifEmpty { plugin.name }, plugin.name, plugin.versionName)
+
+    /** The facts of a plugin of the list: package name, ABIs (or no native code), the AutoJs6 build it needs. */
+    fun catalogFacts(plugin: CatalogPlugin): String = listOfNotNull(
+        plugin.packageName,
+        plugin.supportedAbis?.takeIf { it.isNotEmpty() }?.let { message("companion.make.plugin.abis", it.joinToString(", ")) } ?: message("companion.make.plugin.no.abi"),
+        plugin.requiresHostVersion?.let { message("companion.make.plugin.needs", it.toString()) },
+    ).joinToString("; ")
 
     fun buildLines(report: BuildReport): List<String> {
         val lines = ArrayList<String>()
@@ -197,5 +248,8 @@ object CompanionMessages {
         return lines
     }
 
-    private val STATUSES = setOf("done", "incomplete", "failed", "planned")
+    private val STATUSES = setOf("done", "incomplete", "failed", "planned", "cancelled")
+
+    /** An item of `undone` left out because of a cancel (command line 1.2.0). */
+    private val CANCELLED_ITEM = Regex("""^(.+): CANCELLED$""")
 }

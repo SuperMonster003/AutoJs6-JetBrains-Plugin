@@ -6,6 +6,7 @@ import com.intellij.notification.Notifications
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.progress.util.ProgressIndicatorBase
 import com.intellij.openapi.util.io.FileUtil
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.xmlb.XmlSerializer
@@ -21,8 +22,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 /**
- * P9.1 - P9.6 in the IDE with the fake command line (T168): the runner (arguments, stderr lines, password variable,
- * version check), the flows of Inspect, Deploy to Devices and Make, one task at a time and cancelling (T47, P9.6), and
+ * P9.1 - P9.6 and P10.1 / P10.2 / P10.5 in the IDE with the fake command line (T168): the runner (arguments, stderr
+ * lines, password variable, version check), the flows of Inspect, Deploy to Devices and Make, one task at a time and
+ * cancelling (T47, P9.6), the plugin list, the progress by device and the safe cancel of the command line 1.2.0, and
  * that the password of sealed settings (T46) reaches only the environment of the child process.
  */
 class CompanionServiceTest : BasePlatformTestCase() {
@@ -81,7 +83,7 @@ class CompanionServiceTest : BasePlatformTestCase() {
         var choices: (Path, List<String>) -> DeployChoices? = { file, serials -> DeployChoices(file.toString(), serials) }
         var password: CharArray? = null
         var passwordAsked = 0
-        var catalogSeen: List<CatalogPlugin>? = listOf()
+        var catalogSeen: MakeCatalog? = null
         var makeAsked = 0
         var make: BuildChoices? = null
         var output: Path? = null
@@ -100,7 +102,7 @@ class CompanionServiceTest : BasePlatformTestCase() {
             return password
         }
 
-        override fun chooseMake(catalog: List<CatalogPlugin>?): BuildChoices? {
+        override fun chooseMake(catalog: MakeCatalog): BuildChoices? {
             makeAsked++
             catalogSeen = catalog
             return make
@@ -184,7 +186,8 @@ class CompanionServiceTest : BasePlatformTestCase() {
         val keys = CompanionExit.values().map { it.messageKey } +
             CompanionOptions.PERMISSION_IDS.map { "companion.permission.$it" } +
             BuildProblem.values().map { it.messageKey } +
-            listOf("done", "incomplete", "failed", "planned", "other").map { "companion.device.status.$it" }
+            listOf("done", "incomplete", "failed", "planned", "cancelled", "other").map { "companion.device.status.$it" } +
+            StageKind.values().map { it.key }
         for (name in listOf("AutoJs6Bundle.properties", "AutoJs6Bundle_zh_CN.properties")) {
             val properties = Properties()
             javaClass.getResourceAsStream("/messages/$name")!!.use { properties.load(it.reader(Charsets.UTF_8)) }
@@ -460,7 +463,7 @@ class CompanionServiceTest : BasePlatformTestCase() {
         val result = result(service.make())
         assertEquals(CompanionService.Status.DONE, result.status)
         assertEquals(1, ui.makeAsked)
-        assertNull("no plugin list before 1.2.0", ui.catalogSeen)
+        assertEquals("no plugin list before 1.2.0", MakeCatalog.OLD_CLI, ui.catalogSeen)
         val (build, inspect) = cli.calls
         assertEquals(listOf("build", target.toString(), "--plugin", "pinyin4j", "--abi", "arm64-v8a", "--name", "Lab", "--json"), build.args)
         assertEquals(listOf("inspect", target.toString(), "--index", "--json"), inspect.args)
@@ -492,6 +495,439 @@ class CompanionServiceTest : BasePlatformTestCase() {
         assertEquals(listOf("build"), cli.calls.map { it.key })
         assertTrue(output.contains("error: pinyin5j is not in the official index"))
         assertTrue(output.contains(CompanionMessages.exit(1)))
+    }
+
+    /* The command line 1.2.0: plugin list (P10.1), progress by device (P10.2), safe cancel (P10.5). */
+
+    /** The texts and fractions a task set, in order. */
+    private class RecordingIndicator : ProgressIndicatorBase() {
+        val texts: MutableList<String> = CopyOnWriteArrayList()
+        val texts2: MutableList<String> = CopyOnWriteArrayList()
+        val fractions: MutableList<Double> = CopyOnWriteArrayList()
+
+        override fun setText(text: String?) {
+            super.setText(text)
+            text?.let { texts += it }
+        }
+
+        override fun setText2(text: String?) {
+            super.setText2(text)
+            text?.let { texts2 += it }
+        }
+
+        override fun setFraction(fraction: Double) {
+            super.setFraction(fraction)
+            fractions += fraction
+        }
+    }
+
+    /** Waits on the EDT (the flows ask their questions there) until [condition] holds. */
+    private fun waitUntil(what: String, timeoutMillis: Long = 60_000, condition: () -> Boolean) {
+        val until = System.currentTimeMillis() + timeoutMillis
+        while (!condition()) {
+            if (System.currentTimeMillis() > until) throw AssertionError("timed out waiting for $what; output:\n$output")
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+            Thread.sleep(20)
+        }
+    }
+
+    /** Runs [flow] on a pooled thread (the test cancels it from here) and returns its future. */
+    private fun launch(flow: () -> java.util.concurrent.CompletableFuture<CompanionService.Result>): java.util.concurrent.Future<java.util.concurrent.CompletableFuture<CompanionService.Result>> =
+        ApplicationManager.getApplication().executeOnPooledThread<java.util.concurrent.CompletableFuture<CompanionService.Result>> { flow() }
+
+    private fun finish(launched: java.util.concurrent.Future<java.util.concurrent.CompletableFuture<CompanionService.Result>>): CompanionService.Result {
+        waitUntil("the flow") { launched.isDone }
+        val future = launched.get()
+        waitUntil("the result") { future.isDone }
+        return result(future)
+    }
+
+    private val twoDevices = listOf(AdbDevice("emulator-5554", "device"), AdbDevice("emulator-5556", "device"))
+
+    private val pinyinPackage = "io.github.supermonster003.autojs6.plugin.pinyin4j"
+
+    private fun twoDone(cancelled: Int? = null) = CompanionSamples.deploy(
+        listOf(CompanionSamples.device("emulator-5554", "done"), CompanionSamples.device("emulator-5556", "done")),
+        done = 2, incomplete = 0, failed = 0, cancelled = cancelled,
+    )
+
+    private fun use1_2_0() {
+        service.resolver = { cli.resolved("1.2.0") }
+        service.listDevices = { twoDevices }
+    }
+
+    private fun containsInOrder(texts: List<String>, vararg expected: String): Boolean {
+        var at = 0
+        for (text in texts) if (at < expected.size && text == expected[at]) at++
+        return at == expected.size
+    }
+
+    /** P10.2: deploy with `--events`; the bar follows the devices that have ended, the text the latest stage. */
+    fun testDeployProgressFollowsTheDevices() {
+        use1_2_0()
+        cli.respond("inspect", stdout = CompanionSamples.inspectPass)
+        cli.events(
+            "deploy",
+            listOf(
+                CompanionSamples.start("deploy", "emulator-5554", "emulator-5556"),
+                CompanionSamples.deviceEvent("emulator-5554", "started"),
+                CompanionSamples.deviceEvent("emulator-5556", "started"),
+                CompanionSamples.installEvent("emulator-5554", pinyinPackage),
+                CompanionSamples.downloadEvent("emulator-5556", "io.github.supermonster003.autojs6.plugin.ace.editor", 40),
+                """{"type": "future", "serial": "emulator-5556"}""",
+                "not an event",
+                CompanionSamples.deviceEvent("emulator-5554", "done"),
+                CompanionSamples.inboxEvent("emulator-5556", 2048),
+                CompanionSamples.taskEvent("emulator-5556", "RUNNING", "settings"),
+                CompanionSamples.deviceEvent("emulator-5556", "done"),
+                CompanionSamples.result(0, twoDone()),
+            ),
+        )
+        val indicator = RecordingIndicator()
+        service.testIndicator = indicator
+        val file = pack()
+        val result = result(service.deploy(file))
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertEquals(2, result.deploy!!.summary.done)
+        assertFalse(result.cancelRequested)
+        val deploy = cli.calls.last()
+        assertEquals(listOf("deploy", file.toString(), "-s", "emulator-5554", "-s", "emulator-5556", "--adb", ADB, "--events"), deploy.args)
+        assertEquals(listOf(0.0, 0.5, 1.0), indicator.fractions.distinct())
+        assertFalse(indicator.isIndeterminate)
+        assertTrue(indicator.texts.toString(), containsInOrder(indicator.texts, message("companion.progress.devices", 0, 2), message("companion.progress.devices", 1, 2), message("companion.progress.devices", 2, 2)))
+        assertTrue(
+            indicator.texts2.toString(),
+            containsInOrder(
+                indicator.texts2,
+                "emulator-5554: " + message("companion.progress.preparing"),
+                "emulator-5554: " + message("companion.progress.installing", "pinyin4j"),
+                "emulator-5556: " + message("companion.progress.downloading", "ace.editor", "40"),
+                "emulator-5554: " + message("companion.progress.done"),
+                "emulator-5556: " + message("companion.progress.sending", "2.0 KB"),
+                "emulator-5556: " + message("companion.progress.applying", "settings"),
+                "emulator-5556: " + message("companion.progress.done"),
+            ),
+        )
+        assertTrue("no cancel written", cli.stdin("deploy").isEmpty())
+        assertTrue(output.contains(message("companion.deploy.summary", 2, 2, 0, 0, "23.5")))
+        assertEquals(NotificationType.INFORMATION, notifications.single().type)
+        assertFalse(CompanionCli.getInstance().isBusy)
+    }
+
+    /** P10.1: with 1.2.0 "Make" gets the list, the checked plugins go into one --plugin, and the stages show (P10.2). */
+    fun testMakeWithTheList() {
+        use1_2_0()
+        cli.respond(
+            "plugins",
+            stdout = CompanionSamples.catalog(CompanionSamples.catalogPlugin("pinyin4j", "Pinyin4j"), CompanionSamples.catalogPlugin("ace.editor", "Ace Editor")),
+        )
+        val target = Files.createDirectories(root.resolve("out")).resolve("new.aj6pack")
+        cli.events(
+            "build",
+            listOf(
+                CompanionSamples.start("build"),
+                CompanionSamples.resolveEvent(pinyinPackage, "1.4.0"),
+                CompanionSamples.downloadEvent(null, pinyinPackage, 50),
+                CompanionSamples.writeEvent(5),
+                CompanionSamples.checkEvent(5),
+                CompanionSamples.result(0, CompanionSamples.build(target.toString())),
+            ),
+        )
+        Files.copy(pack("made.aj6pack"), cli.dir.resolve("build.pack"))
+        cli.respond("inspect", stdout = CompanionSamples.inspectWithIndex)
+        ui.make = BuildChoices(plugins = listOf("pinyin4j", "ace.editor"))
+        ui.output = target
+        val indicator = RecordingIndicator()
+        service.testIndicator = indicator
+        val result = result(service.make())
+        assertEquals(CompanionService.Status.DONE, result.status)
+        val offered = ui.catalogSeen!!
+        assertNull(offered.failure)
+        assertEquals(listOf("pinyin4j", "ace.editor"), offered.catalog!!.plugins.map { it.name })
+        assertEquals(mapOf("imagetools" to "three.maple.image"), offered.catalog!!.retired)
+        val (plugins, build, inspect) = cli.calls
+        assertEquals(listOf("plugins", "--json"), plugins.args)
+        assertEquals(listOf("build", target.toString(), "--plugin", "pinyin4j,ace.editor", "--abi", "arm64-v8a", "--events"), build.args)
+        assertEquals(listOf("inspect", target.toString(), "--index", "--json"), inspect.args)
+        assertNotNull(result.build)
+        assertNotNull(result.inspect)
+        assertTrue(Files.exists(target))
+        // Build has no devices: the bar stays indeterminate, the text shows the stage.
+        assertTrue(indicator.fractions.isEmpty())
+        assertTrue(
+            indicator.texts2.toString(),
+            containsInOrder(
+                indicator.texts2,
+                message("companion.progress.found", "pinyin4j", "1.4.0"),
+                message("companion.progress.downloading", "pinyin4j", "50"),
+                message("companion.progress.writing", "5"),
+                message("companion.progress.checking"),
+            ),
+        )
+        assertTrue(output.contains("SHA-256 ab12"))
+    }
+
+    /** P10.1: a list that cannot be read falls back to the names typed by hand, and says why. */
+    fun testMakeWhenTheListCannotBeRead() {
+        use1_2_0()
+        cli.respond("plugins", stdout = null, exit = 20, stderr = listOf("", "error: fetch failed: offline", " "))
+        ui.make = null
+        assertEquals(CompanionService.Status.CANCELLED, result(service.make()).status)
+        assertEquals(MakeCatalog(null, "error: fetch failed: offline"), ui.catalogSeen)
+        assertTrue(output.contains(message("companion.make.plugins.failed", "error: fetch failed: offline")))
+
+        cli.respond("plugins", stdout = "not json")
+        result(service.make())
+        assertNull(ui.catalogSeen!!.catalog)
+        assertNotNull(ui.catalogSeen!!.failure)
+        assertEquals(listOf("plugins", "plugins"), cli.calls.map { it.key })
+        assertFalse(CompanionCli.getInstance().isBusy)
+    }
+
+    /** Deploys to two devices with 1.2.0 and cancels at the `#hold` after the first install; [cancelLines] end it. */
+    private fun startAndCancelDeploy(cancelLines: List<String>, cancelExit: Int, file: Path = pack()):
+        Pair<java.util.concurrent.Future<java.util.concurrent.CompletableFuture<CompanionService.Result>>, RecordingIndicator> {
+        use1_2_0()
+        cli.respond("inspect", stdout = CompanionSamples.inspectPass)
+        cli.events(
+            "deploy",
+            listOf(
+                CompanionSamples.start("deploy", "emulator-5554", "emulator-5556"),
+                CompanionSamples.deviceEvent("emulator-5554", "started"),
+                CompanionSamples.deviceEvent("emulator-5556", "started"),
+                CompanionSamples.installEvent("emulator-5554", pinyinPackage),
+                "#hold",
+            ),
+            cancelLines = cancelLines,
+            cancelExit = cancelExit,
+        )
+        val indicator = RecordingIndicator()
+        service.testIndicator = indicator
+        val launched = launch { service.deploy(file) }
+        val installing = "emulator-5554: " + message("companion.progress.installing", "pinyin4j")
+        waitUntil("the first install") { indicator.texts2.contains(installing) }
+        indicator.cancel()
+        waitUntil("the cancel line") { cli.stdin("deploy").isNotEmpty() }
+        return launched to indicator
+    }
+
+    /**
+     * P10.5 (Q101, T216): cancelling writes `cancel` once and keeps waiting for the last line; the device under way
+     * finishes, the other is shown as cancelled, and the slot is held until the command line has ended.
+     */
+    fun testSafeCancelOfADeploy() {
+        val (launched, indicator) = startAndCancelDeploy(
+            listOf(
+                CompanionSamples.CANCEL_EVENT,
+                CompanionSamples.deviceEvent("emulator-5554", "done"),
+                CompanionSamples.deviceEvent("emulator-5556", "cancelled"),
+                "#wait finish",
+                CompanionSamples.result(32, CompanionSamples.deployCancelled),
+            ),
+            CompanionExit.CANCELLED.code,
+        )
+        val cancelling = message("companion.progress.cancelling.deploy", "lab.aj6pack")
+        waitUntil("the cancelled device") { indicator.texts2.contains("emulator-5556: " + message("companion.progress.cancelled")) }
+        assertEquals(cancelling, indicator.text)
+        assertEquals(1.0, indicator.fraction, 0.0)
+        assertFalse("still waiting for the last line", launched.isDone)
+        assertTrue(CompanionCli.getInstance().isBusy)
+        assertTrue(output.contains(message("companion.cancel.requested.deploy")))
+        assertFalse("not detached", output.contains(message("companion.cancel.note")))
+        assertEquals(CompanionService.Status.BUSY, service.make().get(10, TimeUnit.SECONDS).status)
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+        assertEquals(StringUtil.escapeXmlEntities(message("companion.notify.busy")), notifications.single().content)
+        notifications.clear()
+
+        cli.signal("deploy", "finish")
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.CANCELLED, result.status)
+        assertEquals(32, result.exitCode)
+        assertTrue(result.cancelRequested)
+        assertFalse(result.detached)
+        assertEquals(1, result.deploy!!.summary.cancelled)
+        assertEquals("written once", listOf("cancel"), cli.stdin("deploy"))
+        val text = output
+        val items = listOf(
+            message("companion.deploy.cancelled.plugin", "pinyin4j"),
+            message("companion.deploy.cancelled.permission", message("companion.permission.usage_stats")),
+            message("companion.deploy.cancelled.apply"),
+        ).joinToString("; ")
+        assertTrue(text, text.contains(message("companion.deploy.cancelled.title")))
+        assertTrue(text, text.contains("emulator-5556: $items"))
+        assertTrue(text, text.contains(message("companion.deploy.summary.cancelled", 2, 1, 1, 0, 0, "23.5")))
+        assertFalse(text, text.contains(message("companion.deploy.cancel.late")))
+        val notification = notifications.single()
+        assertEquals(NotificationType.WARNING, notification.type)
+        assertTrue(notification.content.contains(StringUtil.escapeXmlEntities(message("companion.notify.deploy.cancelled", 1, 1, 0, 0, "23.5"))))
+        assertFalse(CompanionCli.getInstance().isBusy)
+    }
+
+    /** P10.5: after the cancel, a failed device still makes exit status 30 (an error), with the cancelled one listed. */
+    fun testSafeCancelWithAFailedDevice() {
+        val (launched, _) = startAndCancelDeploy(
+            listOf(
+                CompanionSamples.CANCEL_EVENT,
+                CompanionSamples.deviceEvent("emulator-5554", "failed"),
+                CompanionSamples.deviceEvent("emulator-5556", "cancelled"),
+                CompanionSamples.result(30, CompanionSamples.deployCancelledAndFailed),
+            ),
+            CompanionExit.DEPLOY_FAILED.code,
+        )
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertEquals(30, result.exitCode)
+        assertTrue(result.cancelRequested)
+        assertEquals(1, result.deploy!!.summary.failed)
+        assertTrue(output.contains("emulator-5556: " + message("companion.deploy.cancelled.device")))
+        val notification = notifications.single()
+        assertEquals(NotificationType.ERROR, notification.type)
+        assertTrue(notification.content.contains(StringUtil.escapeXmlEntities(message("companion.notify.deploy.cancelled", 0, 1, 0, 1, "23.5"))))
+    }
+
+    /** P10.5: a cancel that came after the last steps had begun leaves nothing out (exit status 0 or 31); the output says so. */
+    fun testSafeCancelThatCameTooLate() {
+        val (launched, _) = startAndCancelDeploy(
+            listOf(CompanionSamples.CANCEL_EVENT, CompanionSamples.deviceEvent("emulator-5554", "done"), CompanionSamples.deviceEvent("emulator-5556", "done"), CompanionSamples.result(0, twoDone(cancelled = 0))),
+            CompanionExit.OK.code,
+        )
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertEquals(0, result.exitCode)
+        assertTrue(result.cancelRequested)
+        assertTrue(output.contains(message("companion.deploy.cancel.late")))
+        assertEquals(NotificationType.INFORMATION, notifications.single().type)
+    }
+
+    fun testSafeCancelEndingIncomplete() {
+        val incomplete = CompanionSamples.deploy(
+            listOf(CompanionSamples.device("emulator-5554", "done"), CompanionSamples.device("emulator-5556", "incomplete", undone = """["permission usage_stats"]""")),
+            done = 1, incomplete = 1, failed = 0, exitCode = 31, cancelled = 0,
+        )
+        val (launched, _) = startAndCancelDeploy(listOf(CompanionSamples.CANCEL_EVENT, CompanionSamples.result(31, incomplete)), CompanionExit.DEPLOY_INCOMPLETE.code)
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertEquals(31, result.exitCode)
+        assertTrue(output.contains(message("companion.deploy.cancel.late")))
+        assertEquals(NotificationType.WARNING, notifications.single().type)
+    }
+
+    /** Makes with 1.2.0 and cancels at the `#hold` after the plugin was found; [cancelLines] end it. */
+    private fun startAndCancelMake(target: Path, cancelLines: List<String>, cancelExit: Int, beforeHold: String):
+        Pair<java.util.concurrent.Future<java.util.concurrent.CompletableFuture<CompanionService.Result>>, RecordingIndicator> {
+        use1_2_0()
+        cli.respond("plugins", stdout = CompanionSamples.catalog(CompanionSamples.catalogPlugin("pinyin4j", "Pinyin4j")))
+        cli.events("build", listOf(CompanionSamples.start("build"), beforeHold, "#hold"), cancelLines = cancelLines, cancelExit = cancelExit)
+        ui.make = BuildChoices(plugins = listOf("pinyin4j"))
+        ui.output = target
+        val indicator = RecordingIndicator()
+        service.testIndicator = indicator
+        val launched = launch { service.make() }
+        val stage = CompanionProgress.stageOf(CompanionReports.event(beforeHold)!!)!!
+        waitUntil("the first stage") { indicator.texts2.contains(CompanionMessages.stage(stage)) }
+        assertTrue(indicator.isIndeterminate)
+        indicator.cancel()
+        waitUntil("the cancel line") { cli.stdin("build").isNotEmpty() }
+        return launched to indicator
+    }
+
+    /** P10.5: a make cancelled before the pack was written ends with the error line of exit status 32; no file, no inspect. */
+    fun testSafeCancelOfAMake() {
+        val target = Files.createDirectories(root.resolve("out")).resolve("new.aj6pack")
+        val (launched, indicator) = startAndCancelMake(
+            target,
+            listOf(CompanionSamples.CANCEL_EVENT, "#wait finish", CompanionSamples.error(32, "cancelled; the pack was not written")),
+            CompanionExit.CANCELLED.code,
+            CompanionSamples.resolveEvent(pinyinPackage, "1.4.0"),
+        )
+        waitUntil("the cancelling text") { indicator.text == message("companion.progress.cancelling.make", "new.aj6pack") }
+        assertFalse(launched.isDone)
+        assertTrue(CompanionCli.getInstance().isBusy)
+        assertTrue(output.contains(message("companion.cancel.requested.make")))
+
+        cli.signal("build", "finish")
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.CANCELLED, result.status)
+        assertEquals(32, result.exitCode)
+        assertTrue(result.cancelRequested)
+        assertNull(result.build)
+        assertEquals(listOf("cancel"), cli.stdin("build"))
+        assertEquals(listOf("plugins", "build"), cli.calls.map { it.key })
+        assertFalse(Files.exists(target))
+        assertTrue(output.contains(message("companion.make.cancelled", "new.aj6pack")))
+        assertFalse(output.contains(CompanionMessages.exit(32)))
+        assertEquals(NotificationType.INFORMATION, notifications.single().type)
+        assertFalse(CompanionCli.getInstance().isBusy)
+    }
+
+    /** P10.5: a cancel that came while the pack was being written: it is written (exit status 0) and not inspected. */
+    fun testSafeCancelOfAMakeThatCameTooLate() {
+        val target = Files.createDirectories(root.resolve("out")).resolve("new.aj6pack")
+        Files.copy(pack("made.aj6pack"), cli.dir.resolve("build.pack"))
+        val (launched, _) = startAndCancelMake(
+            target,
+            listOf(CompanionSamples.CANCEL_EVENT, CompanionSamples.checkEvent(5), CompanionSamples.result(0, CompanionSamples.build(target.toString()))),
+            CompanionExit.OK.code,
+            CompanionSamples.writeEvent(5),
+        )
+        val result = finish(launched)
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertTrue(result.cancelRequested)
+        assertNotNull(result.build)
+        assertNull("not inspected", result.inspect)
+        assertEquals(listOf("plugins", "build"), cli.calls.map { it.key })
+        assertTrue(Files.exists(target))
+        assertTrue(output.contains(message("companion.make.cancel.late")))
+        assertTrue(notifications.single().content.contains(StringUtil.escapeXmlEntities(message("companion.notify.make.written", "new.aj6pack"))))
+    }
+
+    /** P10.5: before 1.2.0 a deploy keeps the behavior of 1.0.0 (P9.6): `--json`, and cancelling only stops waiting. */
+    fun testOldCommandLineDeployCancelOnlyStopsWaiting() {
+        service.listDevices = { twoDevices }
+        cli.respond("inspect", stdout = CompanionSamples.inspectPass)
+        cli.respond("deploy", stdout = twoDone())
+        cli.hold("deploy")
+        val indicator = RecordingIndicator()
+        service.testIndicator = indicator
+        val file = pack()
+        val launched = launch { service.deploy(file) }
+        waitUntil("deploy") { Files.exists(cli.dir.resolve("deploy.started")) }
+        indicator.cancel()
+        waitUntil("the flow to stop waiting") { launched.isDone }
+        assertFalse(launched.get().isDone)
+        assertTrue(output.contains(message("companion.cancel.note")))
+        assertFalse(output.contains(message("companion.cancel.requested.deploy")))
+        assertTrue(CompanionCli.getInstance().isBusy)
+        cli.release("deploy")
+        val result = finish(launched)
+        assertTrue(result.detached)
+        assertFalse(result.cancelRequested)
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertEquals("--json", cli.calls.last().args.last())
+        assertTrue(cli.stdin("deploy").isEmpty())
+        assertTrue(indicator.fractions.isEmpty())
+        assertFalse(CompanionCli.getInstance().isBusy)
+    }
+
+    /** T46 with `--events`: the password still goes only into the environment; the standard input never carries it. */
+    fun testPasswordWithEvents() {
+        use1_2_0()
+        service.listDevices = { listOf(AdbDevice("emulator-5554", "device")) }
+        cli.respond("inspect", stdout = CompanionSamples.inspectPass)
+        cli.events("deploy", listOf(CompanionSamples.start("deploy", "emulator-5554"), CompanionSamples.deviceEvent("emulator-5554", "done"), CompanionSamples.result(0, CompanionSamples.deployDone)))
+        val password = "events-" + "secret-7"
+        val typed = password.toCharArray()
+        ui.password = typed
+        val result = result(service.deploy(pack(sealed = true)))
+        assertEquals(CompanionService.Status.DONE, result.status)
+        assertTrue("password zeroed", typed.all { it.code == 0 })
+        val deploy = cli.calls.last()
+        assertEquals(FakeCli.sha256(password), deploy.passwordSha256)
+        assertTrue("--events" in deploy.args)
+        assertFalse(cli.calls.flatMap { it.args }.any { password in it })
+        assertFalse(cli.stdin("deploy").any { password in it })
+        assertFalse(output.contains(password))
+        assertFalse(notifications.any { password in it.content })
     }
 
     /* Settings (T161). */
