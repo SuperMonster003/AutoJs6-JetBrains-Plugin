@@ -24,6 +24,21 @@ class CompanionUiTest {
     private val b = E4Device(System.getProperty("e4.serial2") ?: "BH900DK9EL")
     private val cli = System.getProperty("e4.companion") ?: "D:/idea-projects/AutoJs6-Companion-CLI/dist/cli.js"
     private val node = System.getProperty("e4.node") ?: "C:/Program Files/nodejs/node.exe"
+
+    /** The version of the command line under test (`--version`): 8.1 expects it, 8.6 / 8.7 take the 1.2.0 or the 1.1.0 path by it. */
+    private val cliVersion: String by lazy {
+        val command = if (cli.endsWith(".js")) listOf(node, cli, "--version") else listOf(cli, "--version")
+        runCatching {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            process.inputStream.bufferedReader().readText().trim().lines().last().trim().also { process.waitFor() }
+        }.getOrDefault("")
+    }
+
+    /** The command line has the plugin list, `--events` and the safe cancel (1.2.0 or later, P10). */
+    private val cliEvents: Boolean by lazy {
+        val (major, minor) = cliVersion.split('.').map { it.toIntOrNull() ?: 0 } + listOf(0, 0)
+        major > 1 || major == 1 && minor >= 2
+    }
     private val samples = Paths.get(cli).parent.parent.resolve("test/fixtures/samples")
     private val project = e4Project("e4-companion")
     private val full: Path = project.resolve("sample-full.aj6pack").also { Files.copy(samples.resolve("valid-full.aj6pack"), it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
@@ -104,7 +119,7 @@ class CompanionUiTest {
             Thread.sleep(1000)
             probe("closeDialog", mapOf("window" to "dialog", "ok" to true))
             texts.contains(t("settings.group.companion")) && texts.contains(t("settings.companion.path")) && texts.contains(t("settings.companion.node")) &&
-                texts.any { it.contains("1.1.0") } || throw AssertionError(texts.filter { it.contains("companion") || it.contains("1.") })
+                cliVersion.isNotEmpty() && texts.any { it.contains("($cliVersion)") || it.contains(" $cliVersion") } || throw AssertionError("version $cliVersion: " + texts.filter { it.contains("companion") || it.contains("1.") })
         }
     }
 
@@ -211,25 +226,32 @@ class CompanionUiTest {
             val deploying = t("companion.task.deploy", full.fileName.toString())
             val task = waitFor(20_000) { probe("tasks").arr().firstOrNull { listOf("text", "text2", "title").any { k -> (it.str(k) ?: "").contains(deploying) } } }
                 .also { if (it == null) report.note("8.6 tasks: ${probe("tasks").arr()}") }
-            // Command line 1.2.0 (P10.2): a determinate progress, the devices that ended as its text, the stage of the device as text2.
-            val events = task?.obj()?.get("indeterminate")?.asBoolean == false
-            val ended = t("companion.progress.devices", "@@", 1).substringBefore("@@")
-            val stage = if (events) waitFor(20_000) { probe("tasks").arr().firstOrNull { (it.str("text2") ?: "").startsWith("${a.serial}: ") } } else null
+            // Command line 1.2.0 (P10.2): once its first line is read, a determinate progress with the devices that ended as its
+            // text and the stage of the device as text2 (before that line it is indeterminate, "Waiting for autojs6-companion").
+            // 1.1.0: indeterminate throughout. The path follows the version of the command line, not the first sample.
+            val events = cliEvents
+            val endedTexts = (0..1).map { t("companion.progress.devices", it, 1) }
+            val stage = if (events) waitFor(20_000) {
+                probe("tasks").arr().firstOrNull { (it.str("title") ?: "").contains(deploying) && it.obj()?.get("indeterminate")?.asBoolean == false && (it.str("text2") ?: "").startsWith("${a.serial}: ") }
+            } else null
             probe("action", mapOf("id" to "AutoJs6.Companion.Inspect", "target" to "projectView", "place" to "ProjectViewPopup"))
             val busy = waitFor(10_000) { probe("notifications").arr().firstOrNull { it.str("content") == t("companion.notify.busy") } }
-            probe("tasks", mapOf("cancel" to deploying))
+            // The cancel reaches the task only while the dry run still runs; when it had already ended there is nothing to
+            // stop (no cancel line, the result is the plan).
+            val hit = probe("tasks", mapOf("cancel" to deploying)).arr().any { listOf("text", "text2", "title").any { k -> (it.str(k) ?: "").contains(deploying) } }
             // 1.2.0 (P10.5): the safe cancel, the task says it is stopping and keeps running to the last line of the command
-            // line; when the dry run had already ended its stopping is not seen (the result is the plan). 1.1.0: stopped waiting.
-            val stopping = if (events) waitFor(10_000) { probe("tasks").arr().firstOrNull { (it.str("text") ?: "") == t("companion.progress.cancelling.deploy", full.fileName.toString()) } } else null
+            // line (not seen when the steps left had all begun and the line came at once). 1.1.0: stopped waiting.
+            val stopping = if (events && hit) waitFor(10_000) { probe("tasks").arr().firstOrNull { (it.str("text") ?: "") == t("companion.progress.cancelling.deploy", full.fileName.toString()) } } else null
             val noteText = if (events) t("companion.cancel.requested.deploy") else t("companion.cancel.note")
-            val note = waitFor(15_000) { logText().takeIf { it.contains(noteText.take(30)) } }
+            val note = if (hit) waitFor(15_000) { logText().takeIf { it.contains(noteText.take(30)) } } else null
             val dry = t("companion.notify.dry", 1).take(10)
             val cancelled = t("companion.notify.deploy.cancelled", "@@", 0, 0, 0, 0).substringBefore("@@")
             val result = waitFor(120_000) { probe("notifications").arr().lastOrNull { n -> (n.str("content") ?: "").let { it.contains(dry) || (events && it.startsWith(cancelled)) } } }
-            report.note("8.6 task ${task?.str("text")} indeterminate ${task?.obj()?.get("indeterminate")} fraction ${task?.obj()?.get("fraction")}; stage ${stage?.str("text2")}; " +
-                "stopping ${stopping?.str("text")}; result ${result?.str("content")}")
-            val progressOk = if (events) (task.str("text") ?: "").startsWith(ended) && stage != null else task?.obj()?.get("indeterminate")?.asBoolean == true
-            progressOk && busy != null && note != null && result != null || throw AssertionError("task $task / stage $stage / busy $busy / note ${note != null} / result $result")
+            report.note("8.6 command line $cliVersion; first sample: ${task?.str("text")} indeterminate ${task?.obj()?.get("indeterminate")}; progress: ${stage?.str("text")} / ${stage?.str("text2")} " +
+                "fraction ${stage?.obj()?.get("fraction")}; cancel reached the task $hit; stopping ${stopping?.str("text")}; result ${result?.str("content")}")
+            val progressOk = if (events) stage != null && (stage.str("text") ?: "") in endedTexts else task?.obj()?.get("indeterminate")?.asBoolean == true
+            progressOk && busy != null && (note != null || !hit) && result != null ||
+                throw AssertionError("task $task / progress $stage / busy $busy / cancel reached $hit, note ${note != null} / result $result")
         }
     }
 

@@ -42,9 +42,13 @@ import java.util.concurrent.TimeUnit
  * only, then embedded), each inspected right after; a make cancelled while it runs (no pack is written); a deploy to two
  * devices with the progress of each device; a deploy cancelled while AutoJs6 installs (the step that ran is complete,
  * the later ones did not start) and the deploy again, which completes it. Runs only when
- * `AUTOJS6_TEST_COMPANION_P10_SERIAL` names two devices (comma separated; emulators are fine). AutoJs6 and Pinyin4j are
- * uninstalled on both first, so name test devices only. Also needs `AUTOJS6_COMPANION_CLI` (1.2.0 or later) and
- * `AUTOJS6_TEST_COMPANION_HOST_APK` (AutoJs6 6.8.1 or later for the ABI of the devices, passed as `--host-apk`). Set
+ * `AUTOJS6_TEST_COMPANION_P10_SERIAL` names two devices (comma separated; emulators are fine). The cancel runs on the
+ * first, so AutoJs6 and Pinyin4j are uninstalled there first: name an emulator or a test device there. On the second,
+ * a real device (not `emulator-*`) keeps its AutoJs6 (6.8.1 or later, its data stays) and gets back its state at the
+ * end (Pinyin4j, the file of the pack, the two permissions of the pack); an emulator there is uninstalled like the
+ * first. The devices may have different ABIs (the packs are made for all of them). Also needs `AUTOJS6_COMPANION_CLI`
+ * (1.2.0 or later) and `AUTOJS6_TEST_COMPANION_HOST_APK` (AutoJs6 6.8.1 or later for the ABIs of the devices, a
+ * universal one when they differ, passed as `--host-apk`). Set
  * `AUTOJS6_COMPANION_CACHE` to an empty directory, so that the cancelled make downloads (the command line reuses its
  * package store otherwise).
  */
@@ -138,14 +142,27 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
         service.resolver = { CompanionCli.Resolved(launcher, version) }
         val output = CompanionOutput.getInstance(project)
         val abis = devices.map { it.shell("getprop ro.product.cpu.abi").trim() }
-        // Fresh devices: no AutoJs6, no Pinyin4j, no file of the pack.
-        devices.forEach { fresh(it) }
-        info("before", devices.zip(abis).joinToString("; ") { (d, abi) -> "${d.serial}: Android ${d.shell("getprop ro.build.version.release").trim()}, abi $abi, ${d.installed(HOST)}, ${d.installed(PINYIN)}" })
-        if (abis.distinct().size != 1) {
-            check("same-abi", false, "the pack is made for one ABI: $abis")
+        // Fresh devices: no AutoJs6, no Pinyin4j, no file of the pack. A real device in the second place keeps its AutoJs6
+        // (and its data); what the test adds there is taken back in the end (restore).
+        val keepHost = !b.serial.startsWith("emulator-")
+        val restoreB = if (keepHost) restorer(b) else null
+        if (keepHost && !b.installed(HOST).contains("versionCode:")) {
+            check("second-device-host", false, "${b.serial} is a real device without AutoJs6; install AutoJs6 6.8.1 or later there first")
             return
         }
-        val abi = abis.first()
+        try {
+            fresh(a)
+            fresh(b, keepHost)
+            info("before", devices.zip(abis).joinToString("; ") { (d, abi) -> "${d.serial}: Android ${d.shell("getprop ro.build.version.release").trim()}, abi $abi, ${d.installed(HOST)}, ${d.installed(PINYIN)}" } +
+                if (keepHost) " (${b.serial} keeps its AutoJs6)" else "")
+            twoDevices(serials, devices, abis.distinct(), hostApk, work, ui, output)
+        } finally {
+            restoreB?.let { info("restore ${b.serial}", it()) }
+        }
+    }
+
+    private fun twoDevices(serials: List<String>, devices: List<Device>, abis: List<String>, hostApk: String, work: Path, ui: E3Ui, output: CompanionOutput) {
+        val (a, b) = devices
         val files = Files.createDirectories(work.resolve("files"))
         Files.writeString(files.resolve(FILE_NAME), "AutoJs6 JetBrains plugin E3 (P10)\n")
 
@@ -155,7 +172,7 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
                 BuildChoices(
                     plugins = CompanionOptions.pluginsOf(listOf(checked), emptyList()),
                     manifestOnly = manifestOnly,
-                    abis = listOf(abi),
+                    abis = abis,
                     permissions = PermissionChoice.Ids(listOf("post_notifications")),
                     filesDir = files.toString(),
                     name = name,
@@ -294,11 +311,34 @@ class CompanionDeviceE3Test : BasePlatformTestCase() {
             "structure ${inspect?.structurePassed}, problems ${inspect?.problems?.map { it.code }}, warnings ${inspect?.warnings?.map { it.code }}, index error ${inspect?.indexError != null}")
     }
 
-    /** No AutoJs6, no Pinyin4j and no file of the test packs on [device]. */
-    private fun fresh(device: Device) {
+    /** No AutoJs6 (unless [keepHost]), no Pinyin4j and no file of the test packs on [device]. */
+    private fun fresh(device: Device, keepHost: Boolean = false) {
         device.shell("pm uninstall $PINYIN")
-        device.shell("pm uninstall $HOST")
+        if (!keepHost) device.shell("pm uninstall $HOST")
         device.find(FILE_NAME).forEach { device.shell("rm -f '$it'") }
+    }
+
+    /**
+     * Records what the deploys change on a real [device] that keeps its AutoJs6: Pinyin4j, the file of the packs, the
+     * notification permission and all files access of AutoJs6. The function returned puts them back and tells what it did.
+     */
+    private fun restorer(device: Device): () -> String {
+        val pinyin = device.installed(PINYIN).contains("versionCode:")
+        val notifications = device.shell("dumpsys package $HOST").lineSequence().any { it.contains("android.permission.POST_NOTIFICATIONS: granted=true") }
+        val allFiles = device.shell("appops get $HOST MANAGE_EXTERNAL_STORAGE").lineSequence().firstOrNull { it.startsWith("MANAGE_EXTERNAL_STORAGE:") }
+            ?.substringAfter(':')?.substringBefore(';')?.trim()
+        return {
+            val done = mutableListOf<String>()
+            device.find(FILE_NAME).forEach { device.shell("rm -f '$it'"); done += "removed ${it.removePrefix("/storage/emulated/0/")}" }
+            if (!pinyin && device.installed(PINYIN).contains("versionCode:")) { device.shell("pm uninstall $PINYIN"); done += "uninstalled Pinyin4j" }
+            val grantedNow = device.shell("dumpsys package $HOST").lineSequence().any { it.contains("android.permission.POST_NOTIFICATIONS: granted=true") }
+            if (!notifications && grantedNow) { device.shell("pm revoke $HOST android.permission.POST_NOTIFICATIONS"); done += "revoked the notification permission" }
+            val allFilesNow = device.shell("appops get $HOST MANAGE_EXTERNAL_STORAGE").lineSequence().firstOrNull { it.startsWith("MANAGE_EXTERNAL_STORAGE:") }
+                ?.substringAfter(':')?.substringBefore(';')?.trim()
+            if (allFiles != null && allFilesNow != allFiles) { device.shell("appops set $HOST MANAGE_EXTERNAL_STORAGE $allFiles"); done += "all files access back to $allFiles" }
+            "Pinyin4j before ${if (pinyin) "installed" else "not installed"}, notifications granted before $notifications, all files access before $allFiles; " +
+                done.ifEmpty { listOf("nothing to put back") }.joinToString()
+        }
     }
 
     /** AutoJs6, Pinyin4j and the file of the test packs on [device], to compare before and after. */

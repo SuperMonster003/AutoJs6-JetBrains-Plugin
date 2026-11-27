@@ -1,6 +1,6 @@
 # E3: 伴生包的插件列表, 按设备进度与安全取消 (P10.2, P10.3, P10.5, 命令行 1.2.0) 2026-11-27
 
-本文件是 ROADMAP P10.2 / P10.5 的设备测试报告, 也是 P10.3 (P8.2 伴生包一轮里等命令行 1.2.0 的两格) 的结果. 测试 `CompanionDeviceE3Test.testListMakeTwoDevicesAndSafeCancel` 经 `CompanionService` 运行真命令行, 与 Tools 菜单里的动作走同一条路径 (制作对话框与部署对话框由测试替身代答, 进度由测试的 `ProgressIndicator` 记录); 只有设置了 `AUTOJS6_TEST_COMPANION_P10_SERIAL` (两个序列号, 逗号分隔) 时才运行, 设备上不点按任何东西.
+本文件是 ROADMAP P10.2 / P10.5 的设备测试报告, 也是 P10.3 (P8.2 伴生包一轮里等命令行 1.2.0 的两格) 的结果. 测试 `CompanionDeviceE3Test.testListMakeTwoDevicesAndSafeCancel` 经 `CompanionService` 运行真命令行, 与 Tools 菜单里的动作走同一条路径 (制作对话框与部署对话框由测试替身代答, 进度由测试的 `ProgressIndicator` 记录); 只有设置了 `AUTOJS6_TEST_COMPANION_P10_SERIAL` (两个序列号, 逗号分隔) 时才运行, 设备上不点按任何东西. 共两轮: 两台模拟器 (第一节), 模拟器加一台真机 (第二节, 维护者同意后). 界面自动化 `CompanionUiTest` 的结果在第三节.
 
 ## 环境
 
@@ -12,21 +12,24 @@
 | 插件 | 本仓库 `cfbd567` (master), IntelliJ IDEA Ultimate 2024.2.6 测试 IDE |
 | 伴生包 | 测试当场从插件列表勾选 Pinyin4j 制作两个: 只列插件 (827 字节) 与内嵌安装包 (444358 字节), 各带 1 项权限与 1 个文件 |
 
-与 P10.2 / P10.5 验收写的 "自建 API 35 模拟器" 不同: 模拟器在构建工作机上运行 (2026-11-20 起), 预置 AVD 已拷在那里, 用 `-read-only -no-snapshot` 每次都是干净的冷启动, 不必再建一台几个 GB 的临时 AVD. 两台设备都是模拟器, 与 P10.3 写的 "两台, 其中一台可以是模拟器" 不同: 测试先卸掉设备上的 AutoJs6 与 Pinyin4j (部署中的取消发生在安装 AutoJs6 时), 在真机上会清掉那台手机上 AutoJs6 的数据, 所以没有在真机上跑, 留给维护者决定. P8.2 的伴生包一轮同样只用模拟器 (`device-matrix-2026-11-20.md` 第 5 节); 两格核对的是插件与命令行之间的列表, 进度与取消.
+与 P10.2 / P10.5 验收写的 "自建 API 35 模拟器" 不同: 模拟器在构建工作机上运行 (2026-11-20 起), 预置 AVD 已拷在那里, 用 `-read-only -no-snapshot` 每次都是干净的冷启动, 不必再建一台几个 GB 的临时 AVD. 这一轮两台都是模拟器; P10.3 写的 "两台, 其中一台可以是模拟器" 由第二节的一轮补上.
 
 ## 运行
 
 ```shell
+AUTOJS6_COMPANION_CLI=D:/idea-projects/AutoJs6-Companion-CLI \
 AUTOJS6_TEST_COMPANION_P10_SERIAL=emulator-5930,emulator-5932 \
-AUTOJS6_TEST_COMPANION_HOST_APK=<AutoJs6 x86_64 安装包> \
+AUTOJS6_TEST_COMPANION_HOST_APK=<AutoJs6 安装包> \
 AUTOJS6_COMPANION_CACHE=<空目录> \
 AUTOJS6_TEST_COMPANION_REPORT=<结果文件> \
-D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugin:test --tests 'io.github.supermonster003.autojs6.jetbrains.companion.CompanionDeviceE3Test' --no-daemon
+D:/idea-projects/.claude/tools/build_gate.sh ./gradlew :plugin:test --tests 'io.github.supermonster003.autojs6.jetbrains.companion.CompanionDeviceE3Test' --no-daemon --no-configuration-cache
 ```
 
-命令行默认取 `D:/idea-projects/AutoJs6-Companion-CLI` (可用 `AUTOJS6_COMPANION_CLI` 改). 环境里有以 `SERIAL` 结尾的变量, 构建闸门把它留在本机运行.
+- `AUTOJS6_COMPANION_CLI` 是必填的 (命令行的包目录, `dist/cli.js` 或可执行文件).
+- 要加 `--no-configuration-cache`: `Test` 任务的环境变量在配置阶段取自当时的进程, 复用配置缓存时会沿用上一次的值 (2026-11-27 第二节的第一次尝试因此用了上一轮的序列号, 结果作废, 没有碰到真机).
+- 环境里有以 `SERIAL` 结尾的变量, 构建闸门把它留在本机运行.
 
-## 结果: 20 项通过, 0 项失败 (第三轮, 16:38 - 16:40)
+## 1. 两台模拟器: 20 项通过, 0 项失败 (第三轮, 16:38 - 16:40)
 
 ```text
 PASS command-line: 1.2.0, plugin list true, progress true
@@ -70,8 +73,81 @@ PASS deploy-after-cancel: exit 0, device done, error null null, host SKIPPED, pl
 - 第三轮 (工作机空闲时, 入口 24 s / 13 s 就应答): 全部通过.
 - 后续 (不属于本仓库): 命令行装完 AutoJs6 之后调用入口前, 宜对 `Could not find provider` 重试一段时间 (或等入口应答), 交 companion 主题.
 
+## 2. 模拟器加真机: 20 项通过, 0 项失败 (18:42 - 18:43)
+
+维护者同意后补的一轮, 对应 P10.3 写的 "两台, 其中一台可以是模拟器".
+
+| 项 | 值 |
+|---|---|
+| 设备 | 第一台 `emulator-5930` (预置 `AVD_API_33`, 只读, x86_64, 测试后已关闭); 第二台真机 Sony XQ-AT72 (`QV710AF65F`, Android 12, arm64-v8a, 已装 AutoJs6 6.8.1 debug 6642) |
+| AutoJs6 | `--host-apk` 用同一构建的 universal 包 (SHA-256 `a7e3e70057b7d2a43d5210f1908915614556b1f65a1dc145a4980688aa71089c`), 两种 ABI 都能装 |
+| 插件 | `cfbd567` 之上改了测试 (见下), 产品代码不变 |
+
+为这一轮改的测试 (随本报告提交): 取消只在第一台上做, 所以只有第一台先卸掉 AutoJs6; 第二台是真机时保留它的 AutoJs6 与数据, 测试结束时把测试加上的东西还原 (Pinyin4j 原来没装就卸掉, 删掉包里的文件, 通知权限与所有文件访问权限回到原来的状态); 两台 ABI 不同时, 伴生包按两种 ABI 制作 (`--abi x86_64,arm64-v8a`). 真机上没有卸载 AutoJs6.
+
+```text
+PASS command-line: 1.2.0, plugin list true, progress true
+INFO before: emulator-5930: Android 13, abi x86_64, org.autojs.autojs6 not installed, io.github.supermonster003.autojs6.plugin.pinyin4j not installed; QV710AF65F: Android 12, abi arm64-v8a, package:org.autojs.autojs6 versionCode:6642, io.github.supermonster003.autojs6.plugin.pinyin4j not installed (QV710AF65F keeps its AutoJs6)
+PASS plugin-list: 75 plugins, 10 retired names, failure null
+PASS make-listed: exit 0, 827 bytes, plugins [pinyin4j 43 embedded false], permissions 1, files 1
+PASS make-listed-then-inspect: structure true, problems [], warnings [], index error false
+PASS make-cancel: first stage "Waiting for autojs6-companion (...)", status CANCELLED, exit 32, cancel sent true, pack written false, other files []
+PASS make-cancel-shown: progress texts 1, cancel line printed true
+PASS make-cancel-no-partial-download: 0 partial downloads in the package store
+PASS make-embedded: exit 0, 444365 bytes, plugins [pinyin4j 43 embedded true], permissions 1, files 1
+PASS make-embedded-then-inspect: structure true, problems [], warnings [], index error false
+INFO entry emulator-5930: AutoJs6 installed and its entry answered in 13 s
+INFO entry QV710AF65F: AutoJs6 installed and its entry answered in 2 s
+PASS deploy-two: exit 0 in 19 s, DeploySummary(devices=2, done=2, incomplete=0, failed=0, planned=0, cancelled=0), QV710AF65F: done host SKIPPED plugins INSTALLED, emulator-5930: done host SKIPPED plugins INSTALLED
+PASS progress-devices-ended: texts [0 of 2 devices ended, 1 of 2 devices ended, 2 of 2 devices ended], fractions [0.0, 0.5, 1.0]
+PASS progress-stages emulator-5930: preparing | installing pinyin4j | handing the pack to AutoJs6 (839 B) | AutoJs6 is applying the pack (running) | AutoJs6 is applying the pack (finish) | done
+PASS deploy-two-installed emulator-5930: package:org.autojs.autojs6 versionCode:6642, package:io.github.supermonster003.autojs6.plugin.pinyin4j versionCode:43, file Scripts/aj6-jb-e3-make.txt
+PASS progress-stages QV710AF65F: preparing | installing pinyin4j | handing the pack to AutoJs6 (839 B) | AutoJs6 is applying the pack (running) | AutoJs6 is applying the pack (finish) | done
+PASS deploy-two-installed QV710AF65F: package:org.autojs.autojs6 versionCode:6642, package:io.github.supermonster003.autojs6.plugin.pinyin4j versionCode:43, file Scripts/aj6-jb-e3-make.txt
+INFO progress-interleaved: the stage line switched between the devices 7 times (14 stage lines)
+PASS deploy-cancel: stage at cancel "emulator-5930: installing AutoJs6", status CANCELLED, exit 32, device cancelled, host INSTALLED, plugins CANCELLED, undone [plugin pinyin4j: CANCELLED, permission post_notifications: CANCELLED, permission all_files_access: CANCELLED, apply: CANCELLED], DeploySummary(devices=1, done=0, incomplete=0, failed=0, planned=0, cancelled=1)
+PASS deploy-cancel-shown: texts [0 of 1 devices ended, Stopping the deployment of e3-list-embedded.aj6pack after the current step], last stage emulator-5930: cancelled
+PASS deploy-cancel-no-half-state: package:org.autojs.autojs6 versionCode:6642, io.github.supermonster003.autojs6.plugin.pinyin4j not installed, file not there, task none
+PASS deploy-cancel-other-device-untouched: QV710AF65F: package:org.autojs.autojs6 versionCode:6642, package:io.github.supermonster003.autojs6.plugin.pinyin4j versionCode:43, file Scripts/aj6-jb-e3-make.txt
+INFO entry emulator-5930: the entry of the AutoJs6 installed before the cancel answered in 2 s
+PASS deploy-after-cancel: exit 0, device done, error null null, host SKIPPED, plugins pinyin4j INSTALLED, grants post_notifications GRANTED, all_files_access GRANTED, file true
+INFO restore QV710AF65F: Pinyin4j before not installed, notifications granted before false, all files access before allow; uninstalled Pinyin4j
+```
+
+- 两种 ABI 的伴生包 (内嵌安装包 444365 字节) 在模拟器与真机上都部署完成, 真机的阶段文字与模拟器相同, 两台的阶段行交错出现.
+- 真机上的 AutoJs6 已有 6642, 部署时是 "跳过" (不重装), 入口 2 s 就应答.
+- 测试后核对真机: AutoJs6 6642 仍在, Pinyin4j 已卸掉 (测试前没有装), `Scripts/aj6-jb-e3-make.txt` 已删, 所有文件访问权限仍是 allow (测试前就是), Android 12 没有运行时通知权限; `/data/local/tmp` 没有本轮留下的文件.
+
+## 3. 界面自动化 `CompanionUiTest`: 13 项通过, 0 项失败 (18:36 - 18:38)
+
+在真实的 IntelliJ IDEA 2026.3 (IU-263.7307.200) 窗口里装上 1.1.0 候选 zip (`eb9d64fc...`, 与 `verify-2026-11-27-companion.md` 同一个包) 与探针, 英文界面, 亮色主题; 用法见 `docs/e4-automation.md`. 设备: `-Pe4.serial=QV710AF65F` (XQ-AT72, 6.8.1, 只做演练) 与 `-Pe4.serial2=emulator-5930` (同一台只读模拟器, 先装上公开的 AutoJs6 6.8.0 (5282, 从另一台模拟器上取的安装包, SHA-256 `f68353ecfa37458037ac10267a9e78dc4217b41ddb53d4ac5504ba91251303f9`), 用于 8.8 的升级提示), 命令行 1.2.0.
+
+```text
+PASS [8.9] no command line: a notification with Open Settings
+PASS [8.1] Detect without a command line: the install hint
+PASS [8.1] the Companion Pack Command Line group: paths, Detect shows the location, source and version
+PASS [8.2] Project view menu of a pack: Companion Pack submenu (icon) with Inspect and Deploy only; not for other files
+PASS [8.2] double-clicking a pack does not open it as text
+PASS [8.3] Tools > AutoJs6 > Companion Pack: Inspect, Deploy to Devices, Make; Find Action shows the full titles
+PASS [8.3] Inspect from the Tools menu first asks for a pack in a chooser
+PASS [8.4] Inspect: '> autojs6-companion inspect ...' and the summary in the Companion Pack tab; Show Output
+PASS [8.5] device dialog: adb devices as check boxes; deploy dialog: Deploy, Dry Run, Options collapsed then expanded
+NOTE 8.6 command line 1.2.0; first sample: Deploying sample-full.aj6pack indeterminate true; progress: 0 of 1 devices ended / QV710AF65F: preparing fraction 0.0; cancel reached the task true; stopping Stopping the deployment of sample-full.aj6pack after the current step; result Dry run on 1 devices finished; nothing was changed on them.
+PASS [8.6] Dry Run: progress 'Deploying ...' (command line 1.2.0: devices ended and the stage of the device; 1.1.0: indeterminate); a second action meanwhile is refused; cancel (1.2.0: the safe cancel, 'Stopping ...') and the result still comes
+PASS [8.8] AutoJs6 6.8.0: the device fails with 'upgrade AutoJs6'
+NOTE 8.7 list: 75 plugins, 2 after the filter 'pinyin'; count "1 of 75 plugins checked; checking none is fine."; facts true
+PASS [8.7] Make dialog: Options collapsed, the plugins (1.2.0: the list of the official index, filter, count, facts; 1.1.0: typed, with the comment); saving over a file asks; the pack is made and inspected
+PASS [8.0] no plugin warning or error in idea.log | []
+```
+
+第一次运行 (18:31 - 18:33) 有两项失败, 都是测试自己的假设, 改测试后重跑全部通过:
+
+- 8.1 写死了命令行版本 "1.1.0"; 改为先运行 `--version` 取得版本再核对.
+- 8.6 按第一次取样时进度是否确定来判断走 1.2.0 还是 1.1.0 的核对; 而 1.2.0 时在命令行的第一行读到之前进度本来就是不确定的 ("Waiting for autojs6-companion"), 于是误走了 1.1.0 的核对. 改为按命令行版本判断, 并等到进度变为确定 (已结束 0 / 1 台, 阶段 "QV710AF65F: preparing"); 取消没赶上 (演练已结束) 时不要求取消的那一行.
+
+探针画的 `8.7-make-list` (列表, 筛选 "pinyin", 勾选 Pinyin4j 后的计数与说明) 已看过, 英文亮色下没有截断; 暗色, 中文与动态观感仍在手测清单里.
+
 ## 不在本报告里
 
 - 单测 (假命令行) 与真命令行冒烟: `CompanionCoreTest`, `CompanionProgressTest`, `CompanionServiceTest`, `CompanionActionsTest`, `CompanionRealCliTest` (结果见 ROADMAP P10.1 / P10.2 / P10.5 的结果行).
-- 界面自动化 `CompanionUiTest` 8.6 / 8.7 (真实 IDE 窗口里的进度文字, 停止中的文字, 列表的筛选与勾选) 已写好并编译通过, 本轮没有运行.
 - 进度条与列表的观感: 维护者手测清单 `D:/idea-projects/.claude/boards/notes/jetbrains/jb-p10-companion-manual-checklist.md` (5 项, 约 10 分钟).
