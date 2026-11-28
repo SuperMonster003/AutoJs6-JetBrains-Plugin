@@ -1,6 +1,7 @@
 package io.github.supermonster003.autojs6.jetbrains.debug
 
 import com.google.gson.JsonObject
+import com.intellij.execution.impl.ConsoleViewImpl
 import com.intellij.execution.ui.RunContentDescriptor
 import com.intellij.execution.ui.RunContentManager
 import com.intellij.ide.passwordSafe.PasswordSafe
@@ -140,9 +141,14 @@ abstract class DebugTestCase : RunTestCase() {
     /**
      * Sessions reach 3-Probe Debugger over loopback TCP to the port `debug.start` named (instead of ADB / LAN / tunnel);
      * [lan] makes the channel a LAN one (pairing, Q122 B), with [host] for the pairing identity; [relayRouter] makes the
-     * local ports of other ports on the phone (the Node Inspector relay, 3-Probe P9.3).
+     * local ports of other ports on the phone (the Node Inspector relay, 3-Probe P9.3) from the remote port and the
+     * preferred local port (T315).
      */
-    protected fun useChannel(lan: Boolean = false, host: String? = null, relayRouter: ((Int) -> AutoJs6DebugSession.RelayRoute)? = null) {
+    protected fun useChannel(
+        lan: Boolean = false,
+        host: String? = null,
+        relayRouter: ((remotePort: Int, preferredLocalPort: Int) -> AutoJs6DebugSession.RelayRoute)? = null,
+    ) {
         AutoJs6DebugSession.testChannel = { device, ready ->
             if (lan) DebugPairing.identity(device.deviceId, host)?.let { identities.add(it) }
             AutoJs6DebugSession.DebugChannel(
@@ -207,6 +213,15 @@ abstract class DebugTestCase : RunTestCase() {
     protected fun stopAndAwait(tracked: Tracked) {
         if (!tracked.session.isStopped) tracked.session.stop()
         waitUntil("the session to end", 20_000) { tracked.stopped.get() || tracked.session.isStopped }
+    }
+
+    /** The text of the console of [session] so far. */
+    protected fun consoleOf(session: XDebugSession): String = when (val console = session.consoleView) {
+        is ConsoleViewImpl -> {
+            console.flushDeferredText()
+            console.text
+        }
+        else -> "<console ${console?.javaClass?.name}>"
     }
 
     /** Waits [millis] with the EDT pumped. */

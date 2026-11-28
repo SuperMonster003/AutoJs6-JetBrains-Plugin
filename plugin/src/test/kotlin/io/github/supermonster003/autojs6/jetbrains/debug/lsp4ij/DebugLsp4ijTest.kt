@@ -7,6 +7,12 @@ import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.executors.DefaultDebugExecutor
 import com.intellij.execution.runners.ExecutionEnvironmentBuilder
 import com.intellij.execution.runners.ProgramRunner
+import com.intellij.openapi.ui.ComboBox
+import com.intellij.openapi.ui.TextFieldWithBrowseButton
+import com.intellij.openapi.util.Disposer
+import com.intellij.ui.components.JBRadioButton
+import com.intellij.ui.components.JBTextField
+import com.intellij.util.ui.UIUtil
 import com.redhat.devtools.lsp4ij.dap.DebugAdapterManager
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugConfigs
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugTransport
@@ -20,6 +26,9 @@ import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
 import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6ScriptConfigurationType
 import io.github.supermonster003.autojs6.jetbrains.run.TargetMode
 import org.jdom.Element
+import javax.swing.JCheckBox
+import javax.swing.JComponent
+import javax.swing.JLabel
 
 /**
  * The LSP4IJ side of debugging in an IDE with LSP4IJ and the JavaScript debugger (3-Probe P9.2 item 1): what
@@ -125,6 +134,66 @@ class DebugLsp4ijTest : DebugTestCase() {
         assertCheckFails(copy, AutoJs6Bundle.message("run.error.no.device"))
         copy.apply(DebugSettings(name = "fine", path = "/scripts/main.js"))
         copy.checkConfiguration()
+    }
+
+    /** T314 (E4 2026-11-27 item 6): the fields of the other mode are hidden with their labels and keep their values. */
+    fun testTheEditorHidesTheFieldsOfTheOtherMode() {
+        val created = RunManager.getInstance(project).createConfiguration("form", AutoJs6DebugConfigurationType.getInstance().configurationFactories[0])
+        val configuration = created.configuration as AutoJs6DebugConfiguration
+        configuration.apply(DebugSettings(name = "form", path = "/scripts/main.js", stopOnEntry = true))
+        val editor = configuration.configurationEditor as AutoJs6DebugConfigurationEditor
+        Disposer.register(testRootDisposable, editor)
+        val form = editor.component
+        editor.resetFrom(configuration)
+
+        fun <T : JComponent> named(name: String, type: Class<T>): T =
+            UIUtil.findComponentsOfType(form, type).single { it.name == AutoJs6DebugConfigurationEditor.NAME_PREFIX + name }
+        val request = named("request", ComboBox::class.java)
+        val path = named("path", TextFieldWithBrowseButton::class.java)
+        val targetId = named("targetId", JBTextField::class.java)
+        val launchFields = listOf<JComponent>(path, named("project", JCheckBox::class.java), named("stopOnEntry", JCheckBox::class.java))
+        val attachFields = listOf<JComponent>(targetId, named("targetName", JBTextField::class.java), named("waitForTarget", JCheckBox::class.java))
+        val labels = UIUtil.findComponentsOfType(form, JLabel::class.java).filter { it.labelFor != null }
+        fun labelOf(field: JComponent): JLabel? = labels.singleOrNull { it.labelFor === field }
+        fun assertShown(fields: List<JComponent>, shown: Boolean) {
+            for (field in fields) {
+                assertEquals(field.name, shown, field.isVisible)
+                labelOf(field)?.let { assertEquals("label of ${field.name}", shown, it.isVisible) }
+                // Hidden, not greyed out.
+                assertTrue(field.name, field.isEnabled)
+            }
+        }
+        assertEquals(AutoJs6Bundle.message("debug.editor.path"), labelOf(path)!!.text)
+        assertEquals(AutoJs6Bundle.message("debug.editor.target.id"), labelOf(targetId)!!.text)
+
+        assertShown(launchFields, true)
+        assertShown(attachFields, false)
+        request.selectedItem = DebugRequest.ATTACH
+        assertShown(launchFields, false)
+        assertShown(attachFields, true)
+        targetId.text = "17"
+        request.selectedItem = DebugRequest.LAUNCH
+        assertShown(launchFields, true)
+        assertShown(attachFields, false)
+        assertEquals("/scripts/main.js", path.text.replace('\\', '/'))
+
+        // The device list shows only for "This device".
+        val devices = named("devices", ComboBox::class.java)
+        assertShown(listOf(devices), false)
+        named("device", JBRadioButton::class.java).doClick(0)
+        assertShown(listOf(devices), true)
+        named("ask", JBRadioButton::class.java).doClick(0)
+        assertShown(listOf(devices), false)
+
+        // Values typed in the hidden mode are kept.
+        val copy = RunManager.getInstance(project).createConfiguration("form", AutoJs6DebugConfigurationType.getInstance().configurationFactories[0])
+            .configuration as AutoJs6DebugConfiguration
+        editor.applyTo(copy)
+        assertEquals(DebugRequest.LAUNCH, copy.settings().request)
+        assertEquals("/scripts/main.js", copy.settings().path)
+        assertEquals("17", copy.settings().targetId)
+        assertTrue(copy.settings().stopOnEntry)
+        assertEquals(TargetMode.ASK, copy.settings().targetMode)
     }
 
     fun testAnOldLsp4ijAsksForAnUpdate() {

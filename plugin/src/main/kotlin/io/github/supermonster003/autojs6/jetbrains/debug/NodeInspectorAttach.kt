@@ -199,26 +199,38 @@ class NodeInspectorAttach(private val project: Project) {
         )
     }
 
-    /** No JavaScript debugger: the address for Chrome DevTools, with Copy (3-Probe P9.3). */
+    /** No JavaScript debugger: the ways to Chrome DevTools, with Copy (3-Probe P9.3, T315). */
     private fun offerDevtools(target: Target) {
-        val devtools = NodeAttach.devtoolsUrl(target.port)
-        val address = devtools ?: "$LOOPBACK:${target.port}"
-        val text = buildString {
-            append(
-                if (devtools != null) {
-                    AutoJs6Bundle.message("debug.node.devtools", target.name, devtools)
-                } else {
-                    AutoJs6Bundle.message("debug.node.devtools.inspect", target.name, address)
-                },
-            )
-            target.waitMillis?.takeIf { it > 0 }?.let { append(' ').append(AutoJs6Bundle.message("debug.node.devtools.wait", (it + 999) / 1000)) }
-        }
-        LOG.info("no JavaScript debugger: the Chrome DevTools address was offered")
-        DebugMessages.copyable(project, text, address)
+        val offer = devtoolsOffer(target.name, target.port, NodeAttach.devtoolsUrl(target.port), target.waitMillis)
+        LOG.info("no JavaScript debugger: the ways to Chrome DevTools were offered (port ${target.port})")
+        DebugMessages.copyable(project, offer.text, offer.copies)
     }
+
+    /** What [offerDevtools] says: the text and the Copy actions (label to copied text). */
+    class DevtoolsOffer(val text: String, val copies: List<Pair<String, String>>)
 
     companion object {
         private val LOG = Logger.getInstance(NodeInspectorAttach::class.java)
+
+        /**
+         * The notification of a Node.js launch in an IDE without a JavaScript debugger (T315): chrome://inspect first (at
+         * the Node.js default port 9229 it lists the script without configuration, else `127.0.0.1:<port>` is added under
+         * "Configure..."), then the direct DevTools address, which a Chrome profile that never opened DevTools answers with
+         * ERR_INVALID_URL (E4 2026-11-27, P9.3 item 3).
+         */
+        fun devtoolsOffer(name: String, port: Int, devtools: String?, waitMillis: Long?): DevtoolsOffer {
+            val target = "$LOOPBACK:$port"
+            val text = buildString {
+                append(AutoJs6Bundle.message("debug.node.devtools", name, target))
+                if (devtools != null) append(' ').append(AutoJs6Bundle.message("debug.node.devtools.direct", devtools))
+                waitMillis?.takeIf { it > 0 }?.let { append(' ').append(AutoJs6Bundle.message("debug.node.devtools.wait", (it + 999) / 1000)) }
+            }
+            val copies = buildList {
+                if (devtools != null) add(AutoJs6Bundle.message("debug.node.devtools.copy") to devtools)
+                add(AutoJs6Bundle.message("debug.node.devtools.copy.target", target) to target)
+            }
+            return DevtoolsOffer(text, copies)
+        }
 
         /** "Attach to Node.js/Chrome" of the JavaScript debugger. */
         const val CHROMIUM_REMOTE_TYPE: String = "ChromiumRemoteDebugType"

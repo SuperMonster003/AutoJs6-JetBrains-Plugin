@@ -1,6 +1,7 @@
 package io.github.supermonster003.autojs6.jetbrains.debug
 
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.intellij.credentialStore.CredentialAttributes
 import com.intellij.credentialStore.Credentials
 import com.intellij.credentialStore.generateServiceName
@@ -11,6 +12,10 @@ import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogBuilder
@@ -34,6 +39,7 @@ import io.github.supermonster003.autojs6.devprotocol.debug.DebugPaths
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugProblem
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugProblemException
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugReady
+import io.github.supermonster003.autojs6.devprotocol.debug.GuidanceAction
 import io.github.supermonster003.autojs6.devprotocol.debug.NodeAttach
 import io.github.supermonster003.autojs6.devprotocol.debug.NodeInspectorEvent
 import io.github.supermonster003.autojs6.devprotocol.debug.TcpPipe
@@ -56,6 +62,7 @@ import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunService
 import io.github.supermonster003.autojs6.jetbrains.run.ScriptSources
 import java.io.IOException
 import java.util.concurrent.CancellationException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -102,8 +109,11 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val childSessions: Boolean,
         private val opener: () -> DapUpstream,
         private val cleanup: () -> Unit = {},
-        /** Makes the local port of another port on the phone (the Node Inspector relay, 3-Probe P9.3). */
-        private val relayRouter: ((Int) -> RelayRoute)? = null,
+        /**
+         * Makes the local port of another port on the phone (the Node Inspector relay, 3-Probe P9.3): the remote port and
+         * a preferred local port (0: any free one).
+         */
+        private val relayRouter: ((remotePort: Int, preferredLocalPort: Int) -> RelayRoute)? = null,
     ) {
         private val closed = AtomicBoolean()
         private val routes = HashMap<Int, RelayRoute>()
@@ -113,16 +123,16 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         /**
          * The local port that reaches [remotePort] on the phone the way this channel does (T157): an ADB forward, a
          * pipe to the LAN address, or one of them for a tunnel (it carries only DAP). Made once per remote port (may
-         * block, background thread) and undone by [close].
+         * block, background thread) and undone by [close]. [preferredLocalPort] is used when it is free (T315).
          */
-        fun relayPort(remotePort: Int): Int {
+        fun relayPort(remotePort: Int, preferredLocalPort: Int = 0): Int {
             val router = relayRouter ?: throw IllegalStateException("no relay route on the $kind channel")
             synchronized(routes) {
                 if (closed.get()) throw CancellationException()
                 routes[remotePort]?.let { return it.port }
             }
             // Made outside the lock: the router may ask the person (which ADB device), and close() must not wait.
-            val route = router(remotePort)
+            val route = router(remotePort, preferredLocalPort)
             val kept = synchronized(routes) { if (closed.get()) null else routes.getOrPut(remotePort) { route } }
             if (kept !== route) undo(route)
             return kept?.port ?: throw CancellationException()
@@ -167,6 +177,17 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
 
     @Volatile
     private var relay: DapRelayServer? = null
+
+    /**
+     * Why 3-Probe Debugger refused the `launch` / `attach` of the main session, in the plugin language (T310), set by the
+     * relay hook; [startFailureText] gives it to the DAP client.
+     */
+    @Volatile
+    var startFailure: String? = null
+        private set
+
+    /** The person was told why the session did not start (one notification per session). */
+    private val failureNotified = AtomicBoolean()
 
     /** The Node.js attach sessions of Node.js launches (3-Probe P9.3). */
     private val nodeAttach = NodeInspectorAttach(project)
@@ -273,7 +294,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                 childSessions = true,
                 opener = { TcpUpstream.connect("127.0.0.1", port, DebugMessages.relayTexts, ::relayLog) },
                 cleanup = { adb.removeForward(plan.serial, port) },
-                relayRouter = { remote -> adbRoute(plan.serial, remote) },
+                relayRouter = { remote, preferred -> adbRoute(plan.serial, remote, preferred) },
             )
         }
         is DebugChannelPlan.Lan -> DebugChannel(
@@ -287,7 +308,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                     timeoutMillis = if (last) TcpUpstream.CONNECT_TIMEOUT_MILLIS else LAN_PROBE_TIMEOUT_MILLIS,
                 )
             },
-            relayRouter = { remote -> pipeRoute(plan.host, remote) },
+            relayRouter = { remote, preferred -> pipeRoute(plan.host, remote, preferred) },
         )
         DebugChannelPlan.Tunnel -> DebugChannel(
             kind = plan.kind,
@@ -301,15 +322,20 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
 
     /* Relay routes (3-Probe P9.3, T157): how this computer reaches the Node Inspector relay of 3-Probe Debugger. */
 
-    private fun adbRoute(serial: String, remotePort: Int): RelayRoute {
+    /** An ADB forward: at [preferredLocalPort] when it is free (never taking over another forward), else at any port. */
+    private fun adbRoute(serial: String, remotePort: Int, preferredLocalPort: Int = 0): RelayRoute {
         val adb = AutoJs6AdbService.getInstance().adb
-        val port = adb.forwardAnyPort(serial, remotePort)
+        val port = if (preferredLocalPort > 0 && adb.forwardIfFree(serial, preferredLocalPort, remotePort)) {
+            preferredLocalPort
+        } else {
+            adb.forwardAnyPort(serial, remotePort)
+        }
         return RelayRoute(port) { adb.removeForward(serial, port) }
     }
 
     /** A LAN address goes through a pipe on 127.0.0.1, like the VSCode extension (gap G5). */
-    private fun pipeRoute(host: String, remotePort: Int): RelayRoute {
-        val pipe = TcpPipe.open(host, remotePort, ::relayLog)
+    private fun pipeRoute(host: String, remotePort: Int, preferredLocalPort: Int = 0): RelayRoute {
+        val pipe = TcpPipe.open(host, remotePort, ::relayLog, preferredLocalPort = preferredLocalPort)
         return RelayRoute(pipe.port) { pipe.close() }
     }
 
@@ -317,11 +343,11 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
      * The tunnel carries only DAP (VSCode `relayAddress`): the relay is reached over the ADB serial of the device (a
      * device in client mode over `adb reverse` has none of its own, see [clientModeSerial]) or over its LAN address.
      */
-    private fun tunnelRoute(remotePort: Int): RelayRoute {
+    private fun tunnelRoute(remotePort: Int, preferredLocalPort: Int): RelayRoute {
         if (!device.isAttached) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
         val serial = device.target?.adbSerial ?: clientModeSerial()
-        if (serial != null) return adbRoute(serial, remotePort)
-        if (!DebugBootstrap.isLoopback(device.remoteAddress)) return pipeRoute(device.remoteAddress, remotePort)
+        if (serial != null) return adbRoute(serial, remotePort, preferredLocalPort)
+        if (!DebugBootstrap.isLoopback(device.remoteAddress)) return pipeRoute(device.remoteAddress, remotePort, preferredLocalPort)
         throw ExecutionException(AutoJs6Bundle.message("debug.node.no.relay.route", deviceName))
     }
 
@@ -389,12 +415,26 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val remoteDir = DebugConfigs.joinRemotePath(roots.workingDir, autoJs6.folderName)
         val local = ProjectPull.listLocalFiles(autoJs6.path, autoJs6.filter).mapValues { (_, info) -> info.size to Md5.ofFile(info.path) }
         status(AutoJs6Bundle.message("debug.project.saving", autoJs6.name, deviceName))
+        return withProgress(AutoJs6Bundle.message("debug.project.saving.progress", autoJs6.name, deviceName)) { indicator ->
+            saveAndCompare(autoJs6, requests, remoteDir, local, indicator)
+        }
+    }
+
+    private fun saveAndCompare(
+        autoJs6: AutoJs6Project,
+        requests: DeviceRequests,
+        remoteDir: String,
+        local: Map<String, Pair<Long, String>>,
+        indicator: ProgressIndicator,
+    ): String {
+        indicator.isIndeterminate = local.isEmpty()
         send(autoJs6, full = false)
         val started = System.currentTimeMillis()
         var fullSent = false
         var differ = local.size
         while (true) {
             checkCancelled()
+            indicator.checkCanceled()
             if (!device.isAttached) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
             differ = try {
                 val remote = ProjectPull.listRemoteFiles(requests, remoteDir, autoJs6.path, autoJs6.filter)
@@ -409,6 +449,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
             } catch (e: Exception) {
                 // Not saved yet (the directory may not exist): compare again.
                 local.size
+            }
+            if (local.isNotEmpty()) {
+                indicator.fraction = (local.size - differ).toDouble() / local.size
+                indicator.text2 = AutoJs6Bundle.message("debug.project.saving.left", differ, local.size)
             }
             if (differ == 0) return remoteDir
             val elapsed = System.currentTimeMillis() - started
@@ -435,6 +479,40 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
             throw ExecutionException(AutoJs6Bundle.message("debug.project.pack.failed", autoJs6.name, describe(e)), e)
         }
         if (archive == null) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
+    }
+
+    /**
+     * Runs [work] in a background task titled [title] (T313), so the status bar says what the session waits for instead
+     * of LSP4IJ's generic "Launching"; cancelling the task cancels the session. Blocks this (background) thread until
+     * [work] ends; the session's own cancellation ([close]) ends the wait as well.
+     */
+    private fun <T> withProgress(title: String, work: (ProgressIndicator) -> T): T {
+        val result = CompletableFuture<T>()
+        ProgressManager.getInstance().run(object : Task.Backgroundable(project, title, true) {
+            override fun run(indicator: ProgressIndicator) {
+                testProgress?.invoke(title)
+                try {
+                    result.complete(work(indicator))
+                } catch (e: ProcessCanceledException) {
+                    result.completeExceptionally(CancellationException())
+                } catch (e: Throwable) {
+                    result.completeExceptionally(e)
+                }
+            }
+
+            override fun onCancel() {
+                result.completeExceptionally(CancellationException())
+            }
+        })
+        while (true) {
+            try {
+                return result.get(PROGRESS_POLL_MILLIS, TimeUnit.MILLISECONDS)
+            } catch (e: TimeoutException) {
+                checkCancelled()
+            } catch (e: java.util.concurrent.ExecutionException) {
+                throw e.cause ?: e
+            }
+        }
     }
 
     /**
@@ -585,6 +663,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         @Volatile
         private var argumentsAdded = false
 
+        /** When the main session's `launch` / `attach` went to 3-Probe Debugger (a pairing answer comes up to 90 s later). */
+        @Volatile
+        private var startSentAt = 0L
+
         override fun toAdapter(message: JsonObject) {
             if (index == 0 && !argumentsAdded && (Dap.isRequest(message, "launch") || Dap.isRequest(message, "attach"))) {
                 argumentsAdded = true
@@ -595,8 +677,9 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         }
 
         override fun beforeSend(message: JsonObject) {
-            if (!prepared.channel.lan) return
             if (!Dap.isRequest(message, "launch") && !Dap.isRequest(message, "attach")) return
+            if (index == 0) startSentAt = System.currentTimeMillis()
+            if (!prepared.channel.lan) return
             val added = DebugPairing.addArguments(message, prepared.pairingKey)
             if (!added && Dap.arguments(message)?.has(DebugPairing.KEY_ARGUMENT) != true && Dap.arguments(message)?.has("token") != true) {
                 // Q160 A: without a key the phone asks; say where after 1.5 s without an answer.
@@ -626,12 +709,35 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         }
 
         override fun toClient(message: JsonObject) {
+            if (index == 0) explainStartFailure(message)
             prepared.rewriter.toClient(message)
+        }
+
+        /**
+         * T310: a failed answer to the main `launch` / `attach` gets the text of the plugin language in place of its
+         * error code (DAP `message`, which LSP4IJ turns into the exception message) and of 3-Probe's English text.
+         */
+        private fun explainStartFailure(message: JsonObject) {
+            if (!Dap.isResponse(message) || message["success"]?.takeIf { it.isJsonPrimitive }?.asBoolean != false) return
+            val command = Dap.command(message)
+            if (command != "launch" && command != "attach") return
+            val code = textOf(message, "message")
+            val error = Dap.body(message)?.get("error")?.takeIf { it.isJsonObject }?.asJsonObject
+            val waited = if (startSentAt > 0) System.currentTimeMillis() - startSentAt else 0L
+            val text = DebugMessages.startFailure(code, error?.let { textOf(it, "format") }, deviceName, waited)
+            startFailure = text
+            message.addProperty("message", text)
+            // DAP reads {name} in `format` as a variable.
+            error?.addProperty("format", text.replace("{", "(").replace("}", ")"))
+            LOG.info("the $command of the main session was refused (${code ?: "no code"}, after ${waited / 1000} s)")
         }
 
         override fun onEnd() {
             for (seq in pairingHints.keys.toList()) answered(seq)
         }
+
+        private fun textOf(message: JsonObject, name: String): String? =
+            (message[name] as? JsonPrimitive)?.takeIf { it.isString }?.asString
     }
 
     /* The Node.js attach (3-Probe P9.3). */
@@ -644,7 +750,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         if (cancelled || project.isDisposed) return
         try {
             if (event.port <= 0) throw ExecutionException(AutoJs6Bundle.message("debug.node.no.relay.port"))
-            val localPort = prepared.channel.relayPort(event.port)
+            // Without a JavaScript debugger the person attaches Chrome DevTools: at the Node.js default port chrome://inspect
+            // finds the script without configuration (T315).
+            val preferred = if (Lsp4ijSupport.hasJavaScriptDebugger()) 0 else NodeAttach.DEVTOOLS_DEFAULT_PORT
+            val localPort = prepared.channel.relayPort(event.port, preferred)
             val entry = if (index == 0) localEntry() else null
             val mapping = entry?.let { (path, _) -> event.entryUrl?.let { NodeAttach.mapping(path, it, event.remoteRoot) } }
             LOG.info("the Node.js relay of session $index is at local port $localPort (mapping ${if (mapping != null) "to the remote root" else "by name"})")
@@ -702,13 +811,31 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val text = describe(e)
         val actions = (e as? DebugProblemException)?.problem?.actions.orEmpty()
         LOG.info("the session did not start: ${e.javaClass.simpleName}" + ((e as? DebugProblemException)?.let { " (${it.message})" } ?: ""))
+        notifyFailure(text, actions)
+        return text
+    }
+
+    /**
+     * The text of a session that 3-Probe Debugger did not start (T310): the reason the relay hook found for the refused
+     * `launch` / `attach`, else [responseMessage] (a failed request of the start-up, the relay's own text) as the detail.
+     */
+    fun startFailureText(responseMessage: String?): String =
+        startFailure ?: AutoJs6Bundle.message("debug.start.failed", deviceName, responseMessage?.takeIf { it.isNotBlank() } ?: "?")
+
+    /** Tells the person [text] once, with Retry (T310). */
+    fun reportStartFailure(text: String) {
+        if (cancelled) return
+        notifyFailure(text, listOf(GuidanceAction.RETRY))
+    }
+
+    private fun notifyFailure(text: String, actions: List<GuidanceAction>) {
+        if (!failureNotified.compareAndSet(false, true)) return
         DebugMessages.error(project, text, actions) {
             ApplicationManager.getApplication().invokeLater(
                 { AutoJs6DebugService.getInstance(project).start(spec.settings, device.takeIf { it.isAttached }) },
                 project.disposed,
             )
         }
-        return text
     }
 
     private fun relayLog(text: String) {
@@ -728,6 +855,12 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         private const val UPLOAD_SETTLE_MILLIS = 300L
         private const val UPLOAD_WAIT_MILLIS = 5_000L
         private const val UPLOAD_POLL_MILLIS = 200L
+        private const val PROGRESS_POLL_MILLIS = 200L
+
+        /** Test seam: gets the title of each background task of a session when it starts (T313). */
+        @Volatile
+        @JvmStatic
+        var testProgress: ((String) -> Unit)? = null
 
         /** Test seam: the channel to 3-Probe Debugger instead of ADB / LAN / tunnel (platform tests). */
         @Volatile

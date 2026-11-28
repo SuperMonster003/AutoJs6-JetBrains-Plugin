@@ -12,6 +12,7 @@ import io.github.supermonster003.autojs6.jetbrains.debug.DebugSettings
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugTestCase
 import io.github.supermonster003.autojs6.jetbrains.debug.FakeProbe
 import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
+import io.github.supermonster003.autojs6.jetbrains.debug.NodeInspectorAttach
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
@@ -61,9 +62,13 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
             val probe = probe()
             connect(debugFake("dbg-node-devtools", "Fake Phone", probe), port, devices)
             val remotePorts = ArrayList<Int>()
+            val preferredPorts = ArrayList<Int>()
             val undone = AtomicInteger()
-            useChannel(relayRouter = { remote ->
-                synchronized(remotePorts) { remotePorts += remote }
+            useChannel(relayRouter = { remote, preferred ->
+                synchronized(remotePorts) {
+                    remotePorts += remote
+                    preferredPorts += preferred
+                }
                 AutoJs6DebugSession.RelayRoute(inspector.address.port) { undone.incrementAndGet() }
             })
             val file = script("server.node.js", "console.log('server');\n")
@@ -77,11 +82,19 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
                     "remoteRoot" to "/data/s", "waitForFrontendTimeoutMs" to 30_000,
                 ),
             )
-            val text = AutoJs6Bundle.message("debug.node.devtools", "server.node.js", devtools) + " " +
+            // chrome://inspect first (with the address to add under "Configure..."), then the direct address (T315).
+            val target = "127.0.0.1:${inspector.address.port}"
+            val text = AutoJs6Bundle.message("debug.node.devtools", "server.node.js", target) + " " +
+                AutoJs6Bundle.message("debug.node.devtools.direct", devtools) + " " +
                 AutoJs6Bundle.message("debug.node.devtools.wait", 30)
             val notification = awaitNotification(XmlStringUtil.escapeString(text))
-            assertEquals(listOf(AutoJs6Bundle.message("debug.node.devtools.copy")), notification.actions.map { it.templateText })
+            assertEquals(
+                listOf(AutoJs6Bundle.message("debug.node.devtools.copy"), AutoJs6Bundle.message("debug.node.devtools.copy.target", target)),
+                notification.actions.map { it.templateText },
+            )
             assertEquals(listOf(8348), synchronized(remotePorts) { remotePorts.toList() })
+            // Without a JavaScript debugger the relay asks for the Node.js default port, which chrome://inspect lists.
+            assertEquals(listOf(NodeAttach.DEVTOOLS_DEFAULT_PORT), synchronized(remotePorts) { preferredPorts.toList() })
 
             stopAndAwait(parent)
             waitUntil("the relay route to be undone", 10_000) { undone.get() == 1 }
@@ -89,6 +102,20 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
         } finally {
             inspector.stop(0)
         }
+    }
+
+    /** T315: the notification without a DevTools address (the Inspector did not answer `/json/list`). */
+    fun testTheDevToolsOfferWithoutAnAddressNamesChromeInspect() {
+        val offer = NodeInspectorAttach.devtoolsOffer("a.node.js", NodeAttach.DEVTOOLS_DEFAULT_PORT, null, null)
+        assertEquals(AutoJs6Bundle.message("debug.node.devtools", "a.node.js", "127.0.0.1:9229"), offer.text)
+        assertTrue(offer.text, offer.text.contains("chrome://inspect"))
+        assertEquals(listOf(AutoJs6Bundle.message("debug.node.devtools.copy.target", "127.0.0.1:9229") to "127.0.0.1:9229"), offer.copies)
+
+        val devtools = "devtools://devtools/bundled/js_app.html?experiments=true&v8only=true&ws=127.0.0.1:9229/9f1c"
+        val direct = NodeInspectorAttach.devtoolsOffer("a.node.js", 9229, devtools, 5_500)
+        assertTrue(direct.text, direct.text.endsWith(AutoJs6Bundle.message("debug.node.devtools.wait", 6)))
+        assertTrue(direct.text, direct.text.contains(devtools) && direct.text.contains("ERR_INVALID_URL"))
+        assertEquals(listOf(devtools, "127.0.0.1:9229"), direct.copies.map { it.second })
     }
 
     companion object {

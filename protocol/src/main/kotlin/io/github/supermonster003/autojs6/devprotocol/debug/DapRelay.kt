@@ -171,6 +171,13 @@ class DapForwarder(
     var terminatedSent: Boolean = false
         private set
 
+    /**
+     * The adapter refused `launch` / `attach` (T310): the session never started, the IDE already has the reason, so the
+     * end of the connection that follows is not reported as a lost connection.
+     */
+    @Volatile
+    private var startRefused = false
+
     val isUpstreamClosed: Boolean get() = transportClosed
 
     /** Starts the upstream; [onUpstreamClosed] runs after the IDE got its final messages. */
@@ -230,6 +237,10 @@ class DapForwarder(
                 if (launchesSentAsAttach.remove(seq)) message.addProperty("command", "launch")
             }
         }
+        if (Dap.isResponse(message) && message["success"]?.takeIf { it.isJsonPrimitive }?.asBoolean == false) {
+            val command = Dap.command(message)
+            if (command == "launch" || command == "attach") startRefused = true
+        }
         hooks.toClient(message)
         if (Dap.isEvent(message, "terminated")) terminatedSent = true
         if (hooks.consume(message)) return
@@ -245,7 +256,7 @@ class DapForwarder(
             log("[dap] onEnd failed: $e")
         }
         if (disposed) return
-        if (!terminatedSent && reason != null) toIde(Dap.output(nextSeq(), "important", texts.connectionEnded(reason)))
+        if (!terminatedSent && !startRefused && reason != null) toIde(Dap.output(nextSeq(), "important", texts.connectionEnded(reason)))
         // LSP4IJ waits for its `disconnect` response, so requests are answered even after `terminated`.
         for (seq in pending.keys.toList()) pending.remove(seq)?.let { answerLocally(it) }
         if (!terminatedSent) {

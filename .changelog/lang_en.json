@@ -8,11 +8,11 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/27",
+      "released_date": "2026/11/28",
       "entries": [
         {
           "category": "hint",
-          "text": "Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device (a newly installed one has to be turned on in the plugin center of AutoJs6 first); the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device (a newly installed one has to be turned on in the plugin center of AutoJs6 first); the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate); debugging TypeScript scripts works best with the TypeScript plugin 0.7.0 or later, debugging Node.js scripts needs the Node.js runtime plugin 2.2.0 or later"
         },
         {
           "category": "hint",
@@ -20,15 +20,15 @@
         },
         {
           "category": "feature",
-          "text": "Debug scripts on the device: start from the context menu of the editor or the Project view, the main toolbar, `Tools` > `AutoJs6`, the Debug button of the AutoJs6 run configurations or the new `AutoJs6 Debug` run configuration, with breakpoints (also conditional breakpoints and log points), stepping, call stack, variables and evaluation; debug single files, AutoJs6 projects and device files, or attach to a running script"
+          "text": "Debug scripts on the device: start from the context menu of the editor or the Project view, the main toolbar, `Tools` > `AutoJs6`, the Debug button of the AutoJs6 run configurations or the new `AutoJs6 Debug` run configuration, with breakpoints (also conditional breakpoints and log points), pausing, stepping, call stack, variables and evaluation; debug single files, AutoJs6 projects and device files, or attach to a running script; while a project is saved before debugging it, the status bar shows the progress"
         },
         {
           "category": "feature",
-          "text": "The debug channel is chosen automatically: ADB forward, LAN direct or the development connection tunnel of AutoJs6; the first debug over the LAN is confirmed on the phone, and after \"Allow and remember\" the pairing key is kept in the password storage of the IDE and removed when the phone revokes the computer"
+          "text": "The debug channel is chosen automatically: ADB forward, LAN direct or the development connection tunnel of AutoJs6; the first debug over the LAN is confirmed on the phone, and after \"Allow and remember\" the pairing key is kept in the password storage of the IDE and removed when the phone revokes the computer; when the phone refuses, nobody confirms within 90 seconds or debugging does not start for another reason, the IDE explains why and ends the debug session"
         },
         {
           "category": "feature",
-          "text": "Node.js scripts: IDEs with the JavaScript debugger attach an \"Attach to Node.js/Chrome\" debug session automatically, which ends with the AutoJs6 debug session; other IDEs show an address to open in Chrome DevTools"
+          "text": "Node.js scripts: IDEs with the JavaScript debugger attach an \"Attach to Node.js/Chrome\" debug session automatically, which ends with the AutoJs6 debug session; other IDEs explain how to debug through `chrome://inspect` in Chrome (with port 9229 of the computer preferred, which Chrome watches by default) and offer an address to copy"
         },
         {
           "category": "feature",

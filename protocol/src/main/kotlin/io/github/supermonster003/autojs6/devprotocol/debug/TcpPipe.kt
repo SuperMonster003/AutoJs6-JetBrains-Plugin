@@ -124,10 +124,26 @@ class TcpPipe private constructor(
         const val CONNECT_TIMEOUT_MILLIS: Int = 5_000
         private const val BUFFER_BYTES = 16 * 1024
 
-        /** Opens a pipe on a free loopback port. */
+        /**
+         * Opens a pipe on loopback: at [preferredLocalPort] when it is free (T315: the Node.js default port 9229), else on
+         * a free port.
+         */
         @JvmStatic
-        fun open(targetHost: String, targetPort: Int, log: (String) -> Unit = {}, connectTimeoutMillis: Int = CONNECT_TIMEOUT_MILLIS): TcpPipe {
-            val server = ServerSocket(0, BACKLOG, InetAddress.getLoopbackAddress())
+        fun open(
+            targetHost: String,
+            targetPort: Int,
+            log: (String) -> Unit = {},
+            connectTimeoutMillis: Int = CONNECT_TIMEOUT_MILLIS,
+            preferredLocalPort: Int = 0,
+        ): TcpPipe {
+            val loopback = InetAddress.getLoopbackAddress()
+            val server = preferredLocalPort.takeIf { it in 1..65535 }?.let { port ->
+                try {
+                    ServerSocket(port, BACKLOG, loopback)
+                } catch (e: IOException) {
+                    null
+                }
+            } ?: ServerSocket(0, BACKLOG, loopback)
             val pipe = TcpPipe(server, targetHost, targetPort, connectTimeoutMillis, log)
             thread(name = "AutoJs6 pipe accept", isDaemon = true) { pipe.acceptLoop() }
             return pipe

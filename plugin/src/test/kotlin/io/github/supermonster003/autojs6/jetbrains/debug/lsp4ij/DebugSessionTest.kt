@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij
 
 import com.google.gson.JsonObject
 import com.intellij.ide.passwordSafe.PasswordSafe
+import com.intellij.xdebugger.impl.XDebugSessionImpl
 import io.github.supermonster003.autojs6.devprotocol.debug.Dap
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugPairing
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
@@ -10,9 +11,12 @@ import io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugService
 import io.github.supermonster003.autojs6.jetbrains.debug.AutoJs6DebugSession
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugRequest
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugSettings
+import io.github.supermonster003.autojs6.jetbrains.debug.DebugMessages
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugTestCase
 import io.github.supermonster003.autojs6.jetbrains.debug.FakeProbe
 import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
+import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Debug sessions end to end in an IDE with LSP4IJ and the JavaScript debugger (3-Probe P9.2 items 2 and 3, the spike
@@ -21,6 +25,17 @@ import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
  * evaluate, `continued` (Q143 B), LAN pairing keys (Q122 B, Q160 A), attach, and the problems of the bootstrap.
  */
 class DebugSessionTest : DebugTestCase() {
+
+    override fun tearDown() {
+        try {
+            DebugMessages.pairingTimeoutAfterMillis = PAIRING_TIMEOUT_AFTER_MILLIS
+            AutoJs6DebugSession.testProgress = null
+        } catch (e: Throwable) {
+            addSuppressedException(e)
+        } finally {
+            super.tearDown()
+        }
+    }
 
     fun testLaunchStopsAtAJavaScriptBreakpoint() = withDevices { devices, port ->
         val probe = probe()
@@ -32,6 +47,9 @@ class DebugSessionTest : DebugTestCase() {
 
         val tracked = startDebug(DebugSettings(name = "main.js", path = file.path))
         awaitSuspended(tracked)
+        // T311: the console says once what is being prepared.
+        val preparing = AutoJs6Bundle.message("debug.console.preparing", "main.js", "Fake Phone")
+        assertEquals(consoleOf(tracked.session), 1, consoleOf(tracked.session).split(preparing).size - 1)
 
         val frame = tracked.session.currentStackFrame!!
         assertEquals(file, frame.sourcePosition?.file)
@@ -109,6 +127,140 @@ class DebugSessionTest : DebugTestCase() {
         assertEquals(emptyList<String>(), dialogs)
     }
 
+    /** T312 (E4 2026-11-27 P9.2 item 12): Pause Program works on a running script; Resume runs it on. */
+    fun testPauseProgramPausesARunningScript() = withDevices { devices, port ->
+        val probe = probe()
+        connect(debugFake("dbg-pause", "Fake Phone", probe), port, devices)
+        useChannel()
+        val file = script("pause.js", SCRIPT)
+
+        val tracked = startDebug(DebugSettings(name = "pause.js", path = file.path))
+        waitUntil("the configuration to be done", 30_000) { probe.requests("configurationDone").isNotEmpty() }
+        assertFalse(tracked.session.isSuspended)
+        assertTrue("the Pause action is enabled", (tracked.session as XDebugSessionImpl).isPauseActionSupported)
+        tracked.session.pause()
+        awaitSuspended(tracked)
+        assertEquals(1, probe.requests("pause").size)
+        assertEquals(1, tracked.paused.get())
+
+        tracked.session.resume()
+        waitUntil("the continue request", 10_000) { probe.requests("continue").isNotEmpty() }
+        // The fake script ends when it continues.
+        waitUntil("the session to end", 20_000) { tracked.stopped.get() || tracked.session.isStopped }
+        assertEquals(emptyList<String>(), dialogs)
+    }
+
+    /**
+     * T310 (E4 2026-11-27 P9.2 item 10): the phone refused the pairing. The console and a notification say so in the
+     * plugin language, without exception classes or the error code, and the session ends.
+     */
+    fun testARefusedPairingIsExplained() = withDevices { devices, port ->
+        val probe = probe()
+        connect(debugFake("dbg-refused", "Fake Phone", probe), port, devices)
+        useChannel(lan = true, host = "192.168.9.8")
+        probe.launchError = DebugMessages.PAIRING_REFUSED to "3-Probe Debugger: the pairing was refused on the phone"
+        val file = script("refused.js", SCRIPT)
+
+        val tracked = startDebug(DebugSettings(name = "refused.js", path = file.path))
+        val text = AutoJs6Bundle.message("debug.start.pairing.refused", "Fake Phone")
+        val notification = awaitNotification(text)
+        assertEquals(listOf(AutoJs6Bundle.message("debug.action.retry")), notification.actions.map { it.templateText })
+        waitUntil("the session to end", 20_000) { tracked.stopped.get() || tracked.session.isStopped }
+        assertStartFailureConsole(consoleOf(tracked.session), text)
+        assertEquals("one notification", 1, notifications.count { it.content == text })
+        waitUntil("the channel to be closed", 10_000) { cleanups.get() == 1 }
+        assertEquals(emptyList<String>(), dialogs)
+    }
+
+    /** T310: nobody answered on the phone within 90 s (here: a shorter deadline). */
+    fun testAPairingTimeoutIsExplained() = withDevices { devices, port ->
+        val probe = probe()
+        connect(debugFake("dbg-timeout", "Fake Phone", probe), port, devices)
+        useChannel(lan = true, host = "192.168.9.7")
+        DebugMessages.pairingTimeoutAfterMillis = 1_000
+        probe.launchDelayMillis = 2_000
+        probe.launchError = DebugMessages.PAIRING_REFUSED to "3-Probe Debugger: the pairing was not confirmed in time"
+        val file = script("timeout.js", SCRIPT)
+
+        val tracked = startDebug(DebugSettings(name = "timeout.js", path = file.path))
+        // The waiting hint first, then the explanation; the hint goes away.
+        val hint = awaitNotification(AutoJs6Bundle.message("debug.pairing.waiting", "Fake Phone"))
+        val text = AutoJs6Bundle.message("debug.start.pairing.timeout", "Fake Phone", DebugMessages.PAIRING_CONFIRM_SECONDS)
+        awaitNotification(text)
+        waitUntil("the session to end", 20_000) { tracked.stopped.get() || tracked.session.isStopped }
+        waitUntil("the waiting hint to go away", 10_000) { hint.isExpired }
+        assertStartFailureConsole(consoleOf(tracked.session), text)
+        assertTrue(text, text.contains("90"))
+        assertEquals(emptyList<String>(), dialogs)
+    }
+
+    /** T310: other refusals keep 3-Probe's text, without the error code. */
+    fun testOtherStartFailuresAreExplained() {
+        assertEquals(
+            AutoJs6Bundle.message("debug.start.token", "Pixel"),
+            DebugMessages.startFailure("token_required", "3-Probe Debugger: a token is required", "Pixel", 0),
+        )
+        assertEquals(
+            AutoJs6Bundle.message("debug.start.too.many", "Pixel"),
+            DebugMessages.startFailure("too_many_sessions", "3-Probe Debugger: too many sessions", "Pixel", 0),
+        )
+        assertEquals(
+            AutoJs6Bundle.message("debug.start.failed", "Pixel", "3-Probe Debugger: the host is unavailable"),
+            DebugMessages.startFailure("host_unavailable", "3-Probe Debugger: the host is unavailable", "Pixel", 0),
+        )
+        assertEquals(AutoJs6Bundle.message("debug.start.failed", "Pixel", "busy"), DebugMessages.startFailure("busy", null, "Pixel", 0))
+        assertEquals(
+            AutoJs6Bundle.message("debug.start.pairing.timeout", "Pixel", 90),
+            DebugMessages.startFailure(DebugMessages.PAIRING_REFUSED, null, "Pixel", 90_000),
+        )
+        assertEquals(
+            AutoJs6Bundle.message("debug.start.pairing.refused", "Pixel"),
+            DebugMessages.startFailure(DebugMessages.PAIRING_REFUSED, null, "Pixel", 3_000),
+        )
+    }
+
+    /**
+     * T313 (E4 2026-11-27 P9.2 item 7): saving a project is a background task of its own, so the status bar says
+     * "Saving project ... to ..." instead of LSP4IJ's "Launching"; the session goes on once the copy on the phone is
+     * the same.
+     */
+    fun testAProjectDebugSaysItSavesTheProject() = withDevices { devices, port ->
+        val probe = probe()
+        val fake = debugFake("dbg-project", "Fake Phone", probe)
+        connect(fake, port, devices)
+        useChannel()
+        val dir = tempDir().resolve("demo-app")
+        Files.createDirectories(dir.resolve("lib"))
+        Files.writeString(dir.resolve("project.json"), PROJECT_JSON)
+        Files.writeString(dir.resolve("main.js"), SCRIPT)
+        Files.writeString(dir.resolve("lib/a.js"), "module.exports = 1;\n")
+        val remote = fake.fs.workingDir + "/demo-app"
+        val titles = CopyOnWriteArrayList<String>()
+        AutoJs6DebugSession.testProgress = { title ->
+            titles += title
+            // The phone stores the project (the fake does not unpack the archive).
+            for (relative in listOf("project.json", "main.js", "lib/a.js")) {
+                fake.fs.writeFile("$remote/$relative", Files.readAllBytes(dir.resolve(relative)))
+            }
+        }
+
+        val tracked = startDebug(DebugSettings(name = "Demo App", path = dir.toString(), isProject = true))
+        waitUntil("the launch", 30_000) { probe.requests("launch").isNotEmpty() }
+        assertEquals(listOf(AutoJs6Bundle.message("debug.project.saving.progress", "Demo App", "Fake Phone")), titles)
+        val console = consoleOf(tracked.session)
+        assertEquals(console, 1, console.split(AutoJs6Bundle.message("debug.project.saving", "Demo App", "Fake Phone")).size - 1)
+        stopAndAwait(tracked)
+        assertEquals(emptyList<String>(), dialogs)
+    }
+
+    private fun assertStartFailureConsole(console: String, text: String) {
+        assertTrue(console, console.contains(text))
+        for (unwanted in listOf("Exception", "pairing_refused", "jsonrpc", "the connection to 3-Probe Debugger ended")) {
+            assertFalse("\"$unwanted\" in the console: $console", console.contains(unwanted))
+        }
+        assertEquals(console, 1, console.split(text).size - 1)
+    }
+
     fun testAttachSendsTheTarget() = withDevices { devices, port ->
         val probe = probe()
         probe.attachError = null
@@ -172,6 +324,10 @@ class DebugSessionTest : DebugTestCase() {
 
     companion object {
         const val JAVASCRIPT_BREAKPOINT = "javascript"
+
+        private const val PROJECT_JSON = """{"name": "Demo App", "main": "main.js"}"""
+
+        private val PAIRING_TIMEOUT_AFTER_MILLIS = DebugMessages.pairingTimeoutAfterMillis
 
         /** Not a real key: 3-Probe Debugger hands out 64 hex digits. */
         private const val PAIRING_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

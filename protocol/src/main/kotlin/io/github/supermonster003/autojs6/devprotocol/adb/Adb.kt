@@ -193,6 +193,20 @@ class Adb(
     }
 
     /**
+     * `adb forward --no-rebind tcp:<localPort> tcp:<remotePort>`: `false` when the local port is taken (another forward,
+     * another program) or adb refused, so the caller picks another port (T315: the Node.js default port 9229, which
+     * `chrome://inspect` lists without configuration).
+     */
+    fun forwardIfFree(serial: String, localPort: Int, remotePort: Int): Boolean {
+        if (localPort !in 1..65535) return false
+        return try {
+            exec("-s", serial, "forward", "--no-rebind", "tcp:$localPort", "tcp:$remotePort").isSuccess
+        } catch (e: IOException) {
+            false
+        }
+    }
+
+    /**
      * `adb forward tcp:0 tcp:<remotePort>`: adb picks a free local port and prints it (3-Probe P9.2 item 2, the DAP port of
      * a debug session). Returns that port.
      */

@@ -67,6 +67,35 @@ object DebugMessages {
         is DebugProblem.Unreachable -> AutoJs6Bundle.message("debug.problem.unreachable", deviceName, problem.failures.joinToString("; ")) + " " + firstOpen()
     }
 
+    /** The error code of 3-Probe Debugger for a LAN computer the phone refused or did not confirm (dap-server.md, 1008). */
+    const val PAIRING_REFUSED: String = "pairing_refused"
+
+    /** How long 3-Probe Debugger waits for the answer on the phone before it refuses (`PairingPrompt.CONFIRM_TIMEOUT_MS`). */
+    const val PAIRING_CONFIRM_SECONDS: Int = 90
+
+    /**
+     * A refusal this long after the `launch` / `attach` is the 90 s deadline (nobody answered on the phone), an earlier one
+     * an answer (or an address blocked after wrong keys). Test seam.
+     */
+    @Volatile
+    var pairingTimeoutAfterMillis: Long = 85_000L
+
+    /**
+     * Why 3-Probe Debugger refused the `launch` / `attach` of a session (T310), in the plugin language: [code] is the
+     * error code (DAP `message`), [adapterText] the English text of 3-Probe Debugger (`body.error.format`), [waitedMillis]
+     * the time since the request was sent.
+     */
+    fun startFailure(code: String?, adapterText: String?, deviceName: String, waitedMillis: Long): String = when (code) {
+        PAIRING_REFUSED -> if (waitedMillis >= pairingTimeoutAfterMillis) {
+            AutoJs6Bundle.message("debug.start.pairing.timeout", deviceName, PAIRING_CONFIRM_SECONDS)
+        } else {
+            AutoJs6Bundle.message("debug.start.pairing.refused", deviceName)
+        }
+        "token_required", "token_rejected" -> AutoJs6Bundle.message("debug.start.token", deviceName)
+        "too_many_sessions" -> AutoJs6Bundle.message("debug.start.too.many", deviceName)
+        else -> AutoJs6Bundle.message("debug.start.failed", deviceName, adapterText?.takeIf { it.isNotBlank() } ?: code ?: "?")
+    }
+
     /**
      * The hint for the failures where the phone answers but 3-Probe Debugger does not listen (3-Probe N1): a new install
      * stays in the Android stopped state until it is opened once; opening the plugin center of AutoJs6 ends that state,
@@ -109,14 +138,19 @@ object DebugMessages {
 
     fun notify(project: Project?, notification: Notification) = show(project, notification)
 
-    /** A warning with a Copy action for [copied] (the Chrome DevTools address of a Node.js launch, 3-Probe P9.3). */
-    fun copyable(project: Project?, text: String, copied: String) {
+    /**
+     * A warning with Copy actions: label to copied text (the Chrome DevTools address and the `127.0.0.1:<port>` of a
+     * Node.js launch, 3-Probe P9.3, T315).
+     */
+    fun copyable(project: Project?, text: String, copies: List<Pair<String, String>>) {
         val notification = notification(NotificationType.WARNING, XmlStringUtil.escapeString(text))
-        notification.addAction(
-            NotificationAction.createSimple(AutoJs6Bundle.message("debug.node.devtools.copy")) {
-                CopyPasteManager.getInstance().setContents(StringSelection(copied))
-            },
-        )
+        for ((label, copied) in copies) {
+            notification.addAction(
+                NotificationAction.createSimple(label) {
+                    CopyPasteManager.getInstance().setContents(StringSelection(copied))
+                },
+            )
+        }
         show(project, notification)
     }
 }

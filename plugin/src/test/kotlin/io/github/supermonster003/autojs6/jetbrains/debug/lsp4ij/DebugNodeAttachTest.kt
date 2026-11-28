@@ -91,6 +91,8 @@ class DebugNodeAttachTest : DebugTestCase() {
         assertEquals(node.local.url, temporary.fileUrl)
         waitUntil("the temporary breakpoint to be removed", 10_000) { breakpointsAt(node.local, 0).isEmpty() }
         assertEquals(listOf(RELAY_PORT), router.remotePorts)
+        // With a JavaScript debugger any local port does (T315).
+        assertEquals(listOf(0), router.preferredPorts)
 
         // The debug session ends: the attach session ends with it, the route is undone once.
         stopAndAwait(parent)
@@ -130,10 +132,12 @@ class DebugNodeAttachTest : DebugTestCase() {
     /** The relay routes of the channel: every remote port asked for leads to the local Inspector at [inspector]. */
     private class Router(private val inspector: Int) {
         val remotePorts: MutableList<Int> = CopyOnWriteArrayList()
+        val preferredPorts: MutableList<Int> = CopyOnWriteArrayList()
         val undone = AtomicInteger()
 
-        fun route(remotePort: Int): AutoJs6DebugSession.RelayRoute {
+        fun route(remotePort: Int, preferredLocalPort: Int): AutoJs6DebugSession.RelayRoute {
             remotePorts += remotePort
+            preferredPorts += preferredLocalPort
             return AutoJs6DebugSession.RelayRoute(inspector) { undone.incrementAndGet() }
         }
     }

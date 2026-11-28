@@ -8,11 +8,11 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/27",
+      "released_date": "2026/11/28",
       "entries": [
         {
           "category": "hint",
-          "text": "调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate); 调试 TypeScript 脚本建议 TypeScript 插件 0.7.0 或更高版本, 调试 Node.js 脚本需要 Node.js 运行时插件 2.2.0 或更高版本"
         },
         {
           "category": "hint",
@@ -20,15 +20,15 @@
         },
         {
           "category": "feature",
-          "text": "在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本"
+          "text": "在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 暂停, 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本; 调试项目前保存项目时, 状态栏显示保存进度"
         },
         {
           "category": "feature",
-          "text": "调试通道自动选择 ADB 转发, 局域网直连或 AutoJs6 的开发连接隧道; 第一次经局域网调试时在手机上确认, 选择 \"允许并记住\" 后配对密钥保存在 IDE 的密码存储中, 在手机上撤销后自动删除"
+          "text": "调试通道自动选择 ADB 转发, 局域网直连或 AutoJs6 的开发连接隧道; 第一次经局域网调试时在手机上确认, 选择 \"允许并记住\" 后配对密钥保存在 IDE 的密码存储中, 在手机上撤销后自动删除; 手机上拒绝, 90 秒内没有人确认或因其他原因没能开始调试时, IDE 给出说明并结束这次调试"
         },
         {
           "category": "feature",
-          "text": "Node.js 脚本: 带 JavaScript 调试器的 IDE 自动附加 \"Attach to Node.js/Chrome\" 调试会话, 并随 AutoJs6 调试会话一起结束; 其他 IDE 给出可在 Chrome DevTools 中打开的地址"
+          "text": "Node.js 脚本: 带 JavaScript 调试器的 IDE 自动附加 \"Attach to Node.js/Chrome\" 调试会话, 并随 AutoJs6 调试会话一起结束; 其他 IDE 说明如何经 Chrome 的 `chrome://inspect` 调试 (优先使用电脑的 9229 端口, Chrome 默认就会查看), 并给出可复制的地址"
         },
         {
           "category": "feature",

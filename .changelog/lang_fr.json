@@ -8,11 +8,11 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/27",
+      "released_date": "2026/11/28",
       "entries": [
         {
           "category": "hint",
-          "text": "Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil (fraîchement installé, il doit d'abord être activé dans le centre de plugins d'AutoJs6); l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil (fraîchement installé, il doit d'abord être activé dans le centre de plugins d'AutoJs6); l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate); le débogage des scripts TypeScript recommande le plugin TypeScript 0.7.0 ou ultérieur, celui des scripts Node.js nécessite le plugin d'exécution Node.js 2.2.0 ou ultérieur"
         },
         {
           "category": "hint",
@@ -20,15 +20,15 @@
         },
         {
           "category": "feature",
-          "text": "Déboguer les scripts sur l'appareil: démarrez depuis le menu contextuel de l'éditeur ou de la vue du projet, la barre d'outils principale, `Tools` > `AutoJs6`, le bouton Debug des configurations d'exécution AutoJs6 ou la nouvelle configuration d'exécution `AutoJs6 Debug`, avec points d'arrêt (y compris conditionnels et points de journalisation), exécution pas à pas, pile d'appels, variables et évaluation; déboguez des fichiers uniques, des projets AutoJs6 et des fichiers de l'appareil, ou attachez-vous à un script en cours"
+          "text": "Déboguer les scripts sur l'appareil: démarrez depuis le menu contextuel de l'éditeur ou de la vue du projet, la barre d'outils principale, `Tools` > `AutoJs6`, le bouton Debug des configurations d'exécution AutoJs6 ou la nouvelle configuration d'exécution `AutoJs6 Debug`, avec points d'arrêt (y compris conditionnels et points de journalisation), pause, exécution pas à pas, pile d'appels, variables et évaluation; déboguez des fichiers uniques, des projets AutoJs6 et des fichiers de l'appareil, ou attachez-vous à un script en cours; pendant l'enregistrement d'un projet avant son débogage, la barre d'état affiche la progression"
         },
         {
           "category": "feature",
-          "text": "Le canal de débogage est choisi automatiquement: redirection ADB, réseau local direct ou tunnel de la connexion de développement d'AutoJs6; le premier débogage par le réseau local se confirme sur le téléphone, et après \"Autoriser et mémoriser\" la clé d'appairage est conservée dans le stockage des mots de passe de l'IDE, puis supprimée quand le téléphone révoque l'ordinateur"
+          "text": "Le canal de débogage est choisi automatiquement: redirection ADB, réseau local direct ou tunnel de la connexion de développement d'AutoJs6; le premier débogage par le réseau local se confirme sur le téléphone, et après \"Autoriser et mémoriser\" la clé d'appairage est conservée dans le stockage des mots de passe de l'IDE, puis supprimée quand le téléphone révoque l'ordinateur; si le téléphone refuse, si personne ne confirme dans les 90 secondes ou si le débogage ne démarre pas pour une autre raison, l'IDE explique pourquoi et termine la session de débogage"
         },
         {
           "category": "feature",
-          "text": "Scripts Node.js: les IDE dotés du débogueur JavaScript attachent automatiquement une session de débogage \"Attach to Node.js/Chrome\", qui se termine avec la session de débogage AutoJs6; les autres IDE affichent une adresse à ouvrir dans Chrome DevTools"
+          "text": "Scripts Node.js: les IDE dotés du débogueur JavaScript attachent automatiquement une session de débogage \"Attach to Node.js/Chrome\", qui se termine avec la session de débogage AutoJs6; les autres IDE expliquent comment déboguer via `chrome://inspect` dans Chrome (de préférence avec le port 9229 de l'ordinateur, que Chrome surveille par défaut) et proposent une adresse à copier"
         },
         {
           "category": "feature",

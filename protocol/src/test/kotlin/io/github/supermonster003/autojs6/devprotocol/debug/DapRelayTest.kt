@@ -213,6 +213,34 @@ class DapRelayTest {
         assertFalse(ide.responseTo(ide.request("evaluate"))["success"].asBoolean)
     }
 
+    /** T310: after a refused `launch` the adapter closes; the IDE has the reason, not a "connection ended" line. */
+    @Test
+    fun aRefusedLaunchEndsWithoutAConnectionEndedLine() {
+        val adapter = FakeAdapter { request, connection ->
+            if (Dap.command(request) == "launch") {
+                connection.send(Dap.response(0, request, "pairing_refused"))
+                connection.close()
+            } else {
+                connection.ok(request)
+            }
+        }
+        val server = relay({ DapRelaySession(TcpUpstream.connect("127.0.0.1", adapter.port)) })
+        val ide = FakeIde(server.port)
+        ide.responseTo(ide.request("initialize"))
+        val launch = ide.request("launch", """{"program":"/sdcard/a.js"}""")
+        val seen = ArrayList<JsonObject>()
+        while (true) {
+            val message = ide.next()
+            seen += message
+            if (Dap.isEvent(message, "terminated")) break
+        }
+        val refused = seen.single { Dap.isResponse(it) && Dap.requestSeq(it) == launch }
+        assertFalse(refused["success"].asBoolean)
+        assertEquals("pairing_refused", refused["message"].asString)
+        assertEquals(emptyList<JsonObject>(), seen.filter { Dap.isEvent(it, "output") })
+        assertTrue(ide.responseTo(ide.request("disconnect"))["success"].asBoolean)
+    }
+
     @Test
     fun childSessionsAttachToTheirTarget() {
         val adapter = FakeAdapter()

@@ -84,13 +84,13 @@
 
 디버깅은 기기의 3-Probe Debugger 플러그인이 수행하고, IDE에서는 LSP4IJ 플러그인을 통해 도구 창 Debug에 표시됩니다. 기기에는 AutoJs6 6.8.1 이상이 필요합니다.
 
-- 준비: IDE에 LSP4IJ 플러그인 0.30.0 이상을 설치합니다 (이 플러그인의 선택적 의존성입니다. 처음 디버깅할 때 없거나 비활성화되었거나 버전이 너무 낮으면 설치, 활성화 또는 업데이트를 안내합니다). AutoJs6 플러그인 센터에서 3-Probe Debugger 플러그인을 설치하고 활성화합니다. TypeScript 스크립트는 TypeScript 플러그인, Node.js 스크립트는 Node.js 런타임 플러그인 2.2.0 이상도 필요합니다
+- 준비: IDE에 LSP4IJ 플러그인 0.30.0 이상을 설치합니다 (이 플러그인의 선택적 의존성입니다. 처음 디버깅할 때 없거나 비활성화되었거나 버전이 너무 낮으면 설치, 활성화 또는 업데이트를 안내합니다. 활성화할 때 IDE의 선택 창에 LSP4IJ가 두 번 나올 수 있는데 (Marketplace의 것과 컴퓨터에서 비활성화된 것), 어느 쪽을 골라도 됩니다). AutoJs6 플러그인 센터에서 3-Probe Debugger 플러그인을 설치하고 활성화합니다. TypeScript 스크립트는 TypeScript 플러그인 (0.7.0 이상 권장: 0.6.x에서는 플러그인이 시작된 뒤 첫 컴파일이 `Compiler process supervisor registration is not ready`로 실패할 수 있으며, 스크립트를 다시 실행하면 됩니다), Node.js 스크립트는 Node.js 런타임 플러그인 2.2.0 이상도 필요합니다
 - 시작: 스크립트를 열고 편집기나 프로젝트 보기의 컨텍스트 메뉴 `AutoJs6`, 메인 도구 모음 또는 `Tools` > `AutoJs6`에서 `Debug on AutoJs6`을 선택합니다. 실행 구성 `AutoJs6 Script`와 `AutoJs6 Project`의 Debug 버튼을 누르거나 실행 구성 `AutoJs6 Debug`를 새로 만들 수도 있습니다 (첫 줄에서 일시 중지, 채널, 하위 스크립트, AutoJs6 내부 모듈 건너뛰기, 연결이 끊길 때 스크립트 종료 여부 등을 설정할 수 있음). 대상 기기는 메인 도구 모음의 선택을 따르며, 선택하지 않은 채 여러 기기가 연결되어 있으면 어느 기기에서 디버깅할지 묻습니다
 - 디버깅 대상: 단일 파일은 편집기의 내용을 실행과 함께 기기로 보내며 (저장하지 않은 변경 사항은 먼저 저장됨), 기기에 해당 파일이 없어도 됩니다. 프로젝트 (`project.json`이 있는 폴더)는 `Save AutoJs6 Project to Device`처럼 먼저 기기에 저장한 뒤 기기의 사본을 디버깅하며, 중단점 (`require`로 불러온 모듈 포함)은 로컬 파일로 대응됩니다. `Device Files`에서 연 기기 파일은 바로 중단점을 설정하고 디버깅할 수 있습니다
-- 중단점: JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)는 JavaScript 줄 중단점을, 다른 IDE는 LSP4IJ의 DAP 중단점을 사용합니다. 두 경우 모두 조건부 중단점, 로그 지점 (일시 중지하지 않고 출력만 함), 도구 창 Debug의 변수와 식 평가를 사용할 수 있습니다
+- 중단점: JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)는 JavaScript 줄 중단점을, 다른 IDE는 LSP4IJ의 DAP 중단점을 사용합니다. 두 경우 모두 조건부 중단점, 로그 지점 (일시 중지하지 않고 출력만 함), 도구 창 Debug의 변수와 식 평가를 사용할 수 있습니다. 적중 조건 (Hit condition)은 DAP 중단점에만 있고 JavaScript 줄 중단점에는 없습니다 (IDE의 중단점 화면에 해당 항목이 없습니다)
 - 채널 (기본값은 자동 선택): ADB로 연결된 기기는 디버그 포트를 자동으로 전달합니다 (`adb forward`, 기기 포트 `8347`). LAN으로 연결된 기기는 `<휴대폰 주소>:8347`에 직접 연결하며, 3-Probe Debugger 설정에서 "수신 대기 범위"를 "LAN (모든 인터페이스)"로 설정해야 합니다. 둘 다 쓸 수 없으면 AutoJs6의 기존 개발 연결 터널로 디버그 메시지를 전달하며 추가 포트가 필요 없습니다. 실행 구성 `AutoJs6 Debug`의 `Channel`로 TCP만 또는 터널만 쓰도록 제한할 수 있습니다
 - LAN 페어링: 컴퓨터가 처음으로 LAN을 통해 디버깅하면 휴대폰의 3-Probe Debugger가 허용할지 묻고, IDE는 휴대폰에서 확인하라고 안내합니다. "허용 및 기억"을 선택하면 휴대폰이 발급한 페어링 키가 IDE의 비밀번호 저장소 (Password Safe)에 저장되며, 이후 컴퓨터 주소가 바뀌어도 휴대폰이 다시 묻지 않습니다. "이번만"은 이번 세션만 허용하고, "거부"는 디버깅을 종료합니다. 휴대폰에서 이 컴퓨터를 취소하면 IDE가 저장된 키를 삭제하고, 다음 디버깅 때 휴대폰이 다시 묻습니다
-- Node.js 스크립트 (`.node.js`, `.mjs`, `.cjs` 등)와 Node.js 프로젝트: JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)는 실행 후 "Attach to Node.js/Chrome" 디버그 세션으로 자동 연결합니다. 중단점, 단계 실행, 호출 스택, 변수는 컴퓨터의 Node.js 프로그램을 디버깅할 때와 같으며, 이 세션은 AutoJs6 디버그 세션과 함께 종료됩니다. 다른 IDE는 연결할 수 없으며 Chrome DevTools에서 열 수 있는 주소를 보여 줍니다 (복사 가능). ADB에서는 Node.js 중계 포트 `8348`을 자동으로 전달합니다. ADB가 없으면 컴퓨터가 LAN을 통해 휴대폰의 `8348`에 연결하므로 "수신 대기 범위"를 LAN으로 설정해야 하며, 터널만으로는 연결할 수 없습니다
+- Node.js 스크립트 (`.node.js`, `.mjs`, `.cjs` 등)와 Node.js 프로젝트: JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)는 실행 후 "Attach to Node.js/Chrome" 디버그 세션으로 자동 연결합니다. 중단점, 단계 실행, 호출 스택, 변수는 컴퓨터의 Node.js 프로그램을 디버깅할 때와 같으며, 이 세션은 AutoJs6 디버그 세션과 함께 종료됩니다. 다른 IDE는 연결할 수 없으므로 Chrome DevTools를 사용합니다. Chrome에서 `chrome://inspect`를 열고 "Remote Target" 아래 스크립트 밑의 "inspect"를 클릭합니다. 플러그인은 휴대폰으로 가는 경로에 컴퓨터의 `9229` 포트를 우선 사용하며, Chrome은 기본적으로 이 포트를 확인합니다. 이 포트가 사용 중이면 알림에 다른 포트가 표시되므로 "Discover network targets" 옆의 "Configure..."에서 `127.0.0.1:<포트>`를 추가합니다. 알림의 `devtools://` 주소를 주소 표시줄에 붙여 넣을 수도 있지만, DevTools를 한 번도 연 적이 없는 Chrome 프로필에서는 ERR_INVALID_URL이 표시됩니다. ADB에서는 Node.js 중계 포트 `8348`을 자동으로 전달합니다. ADB가 없으면 컴퓨터가 LAN을 통해 휴대폰의 `8348`에 연결하므로 "수신 대기 범위"를 LAN으로 설정해야 하며, 터널만으로는 연결할 수 없습니다
 - 하위 스크립트: `engines.execScript` / `execScriptFile`로 시작한 스크립트는 기본적으로 같은 세션에서 디버깅됩니다. 실행 구성 `AutoJs6 Debug`에서 하위 스크립트마다 별도의 디버그 세션을 쓰도록 선택하면 하위 스크립트마다 자체 세션을 가집니다 (ADB 또는 LAN 필요, 터널에서는 불가)
 - 실행 중인 스크립트에 연결: 스크립트에서 `debugging.waitForAttach()`를 호출해 디버거를 기다린 뒤, `Request`를 `Attach`로 설정한 실행 구성 `AutoJs6 Debug`를 시작합니다 (스크립트 ID 또는 이름으로 찾으며, 다음에 시작되는 스크립트를 기다릴 수도 있음)
 
@@ -167,13 +167,13 @@ VSCode 키맵을 쓰려면 `Settings` > `Keymap`에서 `AutoJs6 (VSCode)` (macOS
 
 ### v1.1.0
 
-###### 2026/11/27
+###### 2026/11/28
 
-* `힌트` 디버깅에는 IDE의 LSP4IJ 플러그인 0.30.0 이상 (선택적 의존성, 없으면 설치를 안내함)과 기기의 AutoJs6 6.8.1 이상 및 3-Probe Debugger 플러그인 (새로 설치한 경우 먼저 AutoJs6의 플러그인 센터에서 스위치를 켜야 함)이 필요합니다. Node.js 스크립트의 자동 연결에는 JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)가 필요합니다
+* `힌트` 디버깅에는 IDE의 LSP4IJ 플러그인 0.30.0 이상 (선택적 의존성, 없으면 설치를 안내함)과 기기의 AutoJs6 6.8.1 이상 및 3-Probe Debugger 플러그인 (새로 설치한 경우 먼저 AutoJs6의 플러그인 센터에서 스위치를 켜야 함)이 필요합니다. Node.js 스크립트의 자동 연결에는 JavaScript 디버거가 있는 IDE (WebStorm, IntelliJ IDEA Ultimate)가 필요합니다. TypeScript 스크립트를 디버깅할 때는 TypeScript 플러그인 0.7.0 이상을 권장하며, Node.js 스크립트를 디버깅하려면 Node.js 런타임 플러그인 2.2.0 이상이 필요합니다
 * `힌트` 컴패니언 팩 작업의 플러그인 목록, 기기별 진행 상황 표시, 안전한 취소에는 명령줄 `autojs6-companion` 1.2.0 이상이 필요합니다 (`npm install -g autojs6-companion@latest`). 명령줄이 1.1.0이어도 컴패니언 팩 작업은 이전처럼 쓸 수 있습니다 (플러그인 이름 직접 입력, 기기별 진행 상황 표시 없음, 취소는 기다리기만 멈춤)
-* `추가` 기기에서 스크립트 디버깅: 편집기나 프로젝트 보기의 컨텍스트 메뉴, 메인 도구 모음, `Tools` > `AutoJs6`, AutoJs6 실행 구성의 Debug 버튼 또는 새 실행 구성 `AutoJs6 Debug`에서 시작하며, 중단점 (조건부 중단점과 로그 지점 포함), 단계 실행, 호출 스택, 변수와 식 평가를 지원합니다. 단일 파일, AutoJs6 프로젝트, 기기 파일을 디버깅하거나 실행 중인 스크립트에 연결할 수 있습니다
-* `추가` 디버그 채널은 ADB 전달, LAN 직접 연결, AutoJs6의 개발 연결 터널 중에서 자동으로 선택됩니다. 처음 LAN으로 디버깅할 때 휴대폰에서 확인하며, "허용 및 기억"을 선택하면 페어링 키가 IDE의 비밀번호 저장소에 저장되고 휴대폰에서 취소하면 자동으로 삭제됩니다
-* `추가` Node.js 스크립트: JavaScript 디버거가 있는 IDE는 "Attach to Node.js/Chrome" 디버그 세션으로 자동 연결하며, 이 세션은 AutoJs6 디버그 세션과 함께 종료됩니다. 다른 IDE는 Chrome DevTools에서 열 수 있는 주소를 보여 줍니다
+* `추가` 기기에서 스크립트 디버깅: 편집기나 프로젝트 보기의 컨텍스트 메뉴, 메인 도구 모음, `Tools` > `AutoJs6`, AutoJs6 실행 구성의 Debug 버튼 또는 새 실행 구성 `AutoJs6 Debug`에서 시작하며, 중단점 (조건부 중단점과 로그 지점 포함), 일시 중지, 단계 실행, 호출 스택, 변수와 식 평가를 지원합니다. 단일 파일, AutoJs6 프로젝트, 기기 파일을 디버깅하거나 실행 중인 스크립트에 연결할 수 있습니다. 디버깅 전에 프로젝트를 저장하는 동안 상태 표시줄에 진행 상황이 표시됩니다
+* `추가` 디버그 채널은 ADB 전달, LAN 직접 연결, AutoJs6의 개발 연결 터널 중에서 자동으로 선택됩니다. 처음 LAN으로 디버깅할 때 휴대폰에서 확인하며, "허용 및 기억"을 선택하면 페어링 키가 IDE의 비밀번호 저장소에 저장되고 휴대폰에서 취소하면 자동으로 삭제됩니다. 휴대폰에서 거부하거나 90초 안에 아무도 확인하지 않거나 다른 이유로 디버깅이 시작되지 않으면 IDE가 이유를 설명하고 디버그 세션을 종료합니다
+* `추가` Node.js 스크립트: JavaScript 디버거가 있는 IDE는 "Attach to Node.js/Chrome" 디버그 세션으로 자동 연결하며, 이 세션은 AutoJs6 디버그 세션과 함께 종료됩니다. 다른 IDE는 Chrome의 `chrome://inspect`로 디버깅하는 방법을 안내하고 (Chrome이 기본적으로 확인하는 컴퓨터의 9229 포트를 우선 사용), 복사할 수 있는 주소를 보여 줍니다
 * `추가` 하위 스크립트: `engines.execScript` / `execScriptFile`로 시작한 스크립트를 같은 세션에서 디버깅하거나 하위 스크립트마다 별도의 디버그 세션에서 디버깅할 수 있습니다
 * `추가` 컴패니언 팩을 만들 때 공식 색인의 플러그인 목록에서 플러그인 선택: 제목, 이름, 패키지 이름으로 필터링하고, 선택한 플러그인의 설명, 패키지 이름, ABI, 필요한 AutoJs6 버전을 표시; 목록에 없는 플러그인은 여전히 `Other plugins`에 입력할 수 있음
 * `추가` 여러 기기에 배포할 때 기기별 진행 상황 표시: 끝난 기기 수와 각 기기가 진행 중인 단계 (다운로드, 설치, AutoJs6에 전달, 적용); 컴패니언 팩을 만들 때는 다운로드 중이거나 기록 중인 내용을 표시

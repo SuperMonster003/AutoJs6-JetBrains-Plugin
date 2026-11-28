@@ -15,13 +15,13 @@
 
 # v1.1.0
 
-###### 2026/11/27
+###### 2026/11/28
 
-* `提示` 调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate)
+* `提示` 调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate); 调试 TypeScript 脚本建议 TypeScript 插件 0.7.0 或更高版本, 调试 Node.js 脚本需要 Node.js 运行时插件 2.2.0 或更高版本
 * `提示` 伴生包命令的插件列表, 按设备显示的进度与安全取消需要命令行 `autojs6-companion` 1.2.0 或更高版本 (`npm install -g autojs6-companion@latest`); 命令行是 1.1.0 时伴生包命令照旧可用 (手动输入插件名, 不按设备显示进度, 取消时只停止等待)
-* `新增` 在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本
-* `新增` 调试通道自动选择 ADB 转发, 局域网直连或 AutoJs6 的开发连接隧道; 第一次经局域网调试时在手机上确认, 选择 "允许并记住" 后配对密钥保存在 IDE 的密码存储中, 在手机上撤销后自动删除
-* `新增` Node.js 脚本: 带 JavaScript 调试器的 IDE 自动附加 "Attach to Node.js/Chrome" 调试会话, 并随 AutoJs6 调试会话一起结束; 其他 IDE 给出可在 Chrome DevTools 中打开的地址
+* `新增` 在设备上调试脚本: 从编辑器或项目视图的右键菜单, 主工具栏, `Tools` > `AutoJs6`, AutoJs6 运行配置的 Debug 按钮或新的 `AutoJs6 Debug` 运行配置开始, 支持断点 (含条件断点与日志断点), 暂停, 单步, 调用栈, 变量与求值; 可以调试单个文件, AutoJs6 项目与设备文件, 也可以附加到运行中的脚本; 调试项目前保存项目时, 状态栏显示保存进度
+* `新增` 调试通道自动选择 ADB 转发, 局域网直连或 AutoJs6 的开发连接隧道; 第一次经局域网调试时在手机上确认, 选择 "允许并记住" 后配对密钥保存在 IDE 的密码存储中, 在手机上撤销后自动删除; 手机上拒绝, 90 秒内没有人确认或因其他原因没能开始调试时, IDE 给出说明并结束这次调试
+* `新增` Node.js 脚本: 带 JavaScript 调试器的 IDE 自动附加 "Attach to Node.js/Chrome" 调试会话, 并随 AutoJs6 调试会话一起结束; 其他 IDE 说明如何经 Chrome 的 `chrome://inspect` 调试 (优先使用电脑的 9229 端口, Chrome 默认就会查看), 并给出可复制的地址
 * `新增` 子脚本: `engines.execScript` / `execScriptFile` 启动的脚本可以在同一个会话中调试, 也可以每个子脚本单独一个调试会话
 * `新增` 制作伴生包时从官方索引的插件列表中勾选插件, 可按标题, 名称或包名筛选, 并显示所选插件的说明, 包名, ABI 与所需的 AutoJs6 版本; 列表中没有的插件仍可在 `Other plugins` 中输入
 * `新增` 部署到多台设备时按设备显示进度: 已结束的台数, 以及每台设备正在进行的步骤 (下载, 安装, 交给 AutoJs6, 应用); 制作伴生包时显示正在下载与写入的内容

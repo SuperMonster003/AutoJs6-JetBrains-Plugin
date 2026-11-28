@@ -8,11 +8,11 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/27",
+      "released_date": "2026/11/28",
       "entries": [
         {
           "category": "hint",
-          "text": "La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo (recién instalado, primero hay que activarlo en el centro de plugins de AutoJs6); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate)"
+          "text": "La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo (recién instalado, primero hay que activarlo en el centro de plugins de AutoJs6); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate); para depurar scripts TypeScript se recomienda el plugin TypeScript 0.7.0 o posterior, y para depurar scripts Node.js se necesita el plugin de entorno de ejecución Node.js 2.2.0 o posterior"
         },
         {
           "category": "hint",
@@ -20,15 +20,15 @@
         },
         {
           "category": "feature",
-          "text": "Depurar scripts en el dispositivo: se inicia desde el menú contextual del editor o de la vista de proyecto, la barra de herramientas principal, `Tools` > `AutoJs6`, el botón Debug de las configuraciones de ejecución de AutoJs6 o la nueva configuración de ejecución `AutoJs6 Debug`, con puntos de interrupción (también condicionales y puntos de registro), ejecución paso a paso, pila de llamadas, variables y evaluación; se pueden depurar archivos únicos, proyectos AutoJs6 y archivos del dispositivo, o adjuntarse a un script en ejecución"
+          "text": "Depurar scripts en el dispositivo: se inicia desde el menú contextual del editor o de la vista de proyecto, la barra de herramientas principal, `Tools` > `AutoJs6`, el botón Debug de las configuraciones de ejecución de AutoJs6 o la nueva configuración de ejecución `AutoJs6 Debug`, con puntos de interrupción (también condicionales y puntos de registro), pausa, ejecución paso a paso, pila de llamadas, variables y evaluación; se pueden depurar archivos únicos, proyectos AutoJs6 y archivos del dispositivo, o adjuntarse a un script en ejecución; mientras se guarda un proyecto antes de depurarlo, la barra de estado muestra el progreso"
         },
         {
           "category": "feature",
-          "text": "El canal de depuración se elige automáticamente: reenvío por ADB, red local directa o el túnel de la conexión de desarrollo de AutoJs6; la primera depuración por la red local se confirma en el teléfono, y tras \"Permitir y recordar\" la clave de emparejamiento se guarda en el almacén de contraseñas del IDE y se elimina cuando el teléfono revoca el equipo"
+          "text": "El canal de depuración se elige automáticamente: reenvío por ADB, red local directa o el túnel de la conexión de desarrollo de AutoJs6; la primera depuración por la red local se confirma en el teléfono, y tras \"Permitir y recordar\" la clave de emparejamiento se guarda en el almacén de contraseñas del IDE y se elimina cuando el teléfono revoca el equipo; si el teléfono lo rechaza, nadie confirma en 90 segundos o la depuración no empieza por otro motivo, el IDE explica por qué y termina la sesión de depuración"
         },
         {
           "category": "feature",
-          "text": "Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración \"Attach to Node.js/Chrome\", que termina con la sesión de depuración de AutoJs6; los demás IDE muestran una dirección para abrir en Chrome DevTools"
+          "text": "Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración \"Attach to Node.js/Chrome\", que termina con la sesión de depuración de AutoJs6; los demás IDE explican cómo depurar mediante `chrome://inspect` en Chrome (preferentemente con el puerto 9229 del equipo, que Chrome vigila de forma predeterminada) y ofrecen una dirección para copiar"
         },
         {
           "category": "feature",

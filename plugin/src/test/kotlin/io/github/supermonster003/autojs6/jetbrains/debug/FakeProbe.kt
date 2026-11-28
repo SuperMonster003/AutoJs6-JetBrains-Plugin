@@ -46,6 +46,13 @@ class FakeProbe : AutoCloseable {
     @Volatile
     var pairingKey: String? = null
 
+    /**
+     * `launch` fails with this error code (DAP `message`) and English text (`body.error.format`), after
+     * [launchDelayMillis], and the connection closes, like a refused pairing (T310); `null` answers it.
+     */
+    @Volatile
+    var launchError: Pair<String, String>? = null
+
     /** The error of `attach`; `null` answers it. */
     @Volatile
     var attachError: String? = "No running script matches"
@@ -143,6 +150,21 @@ class FakeProbe : AutoCloseable {
             send(Dap.event(0, name, body))
         }
 
+        /** A failed response as 3-Probe Debugger sends it (dap-server.md: the code in `message`), then the end. */
+        private fun refuse(request: JsonObject, code: String, text: String) {
+            val response = Dap.response(0, request, code)
+            Dap.body(response)?.getAsJsonObject("error")?.apply {
+                addProperty("id", 1008)
+                addProperty("format", text)
+            }
+            send(response)
+            try {
+                socket.close()
+            } catch (e: IOException) {
+                // Ignored.
+            }
+        }
+
         private fun answer(request: JsonObject) {
             val args = Dap.arguments(request) ?: JsonObject()
             when (Dap.command(request)) {
@@ -157,19 +179,28 @@ class FakeProbe : AutoCloseable {
                             "supportsEvaluateForHovers" to true,
                         ),
                     )
-                    event("initialized")
+                    // Like 3-Probe Debugger (DapSession): `initialized` follows a successful `launch` / `attach`.
                 }
                 "launch" -> {
                     program = str(args["program"])
                     val delay = launchDelayMillis
                     val key = pairingKey
+                    val error = launchError
                     thread(isDaemon = true) {
                         if (delay > 0) Thread.sleep(delay)
+                        if (error != null) {
+                            refuse(request, error.first, error.second)
+                            return@thread
+                        }
                         if (key != null) event(DebugPairing.KEY_EVENT, obj("action" to "store", "key" to key, "deviceName" to "Fake Phone"))
                         respond(request)
+                        event("initialized")
                     }
                 }
-                "attach" -> attachError?.let { respond(request, error = it) } ?: respond(request)
+                "attach" -> attachError?.let { respond(request, error = it) } ?: run {
+                    respond(request)
+                    event("initialized")
+                }
                 "setBreakpoints" -> {
                     val lines = (args["breakpoints"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.get("line")?.asInt }.orEmpty()
                     if (lines.isNotEmpty() && stopLine == null) {

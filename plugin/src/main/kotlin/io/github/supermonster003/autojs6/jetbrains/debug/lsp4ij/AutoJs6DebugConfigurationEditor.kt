@@ -28,11 +28,16 @@ import java.awt.BorderLayout
 import java.awt.GridLayout
 import javax.swing.ButtonGroup
 import javax.swing.JComponent
+import javax.swing.JLabel
 import javax.swing.JPanel
 
 /**
  * Editor of `AutoJs6 Debug` (3-Probe P9.2 item 1): the appendix D parameters (launch: a script, a project directory or
  * the current file; attach: `targetId` / `targetName` / `waitForTarget`) and the target device as in `AutoJs6 Script`.
+ *
+ * The fields of the other request and the device list of the other target modes are hidden with their labels, not
+ * greyed out, and keep their values for a switch back (T314, E4 2026-11-27 item 6); "child sessions" depends on "child
+ * scripts" of the same mode and stays in place, enabled with it.
  */
 class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEditor<AutoJs6DebugConfiguration>() {
 
@@ -71,24 +76,41 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
     private val ask = JBRadioButton(AutoJs6Bundle.message("run.editor.target.ask"))
     private val devices = ComboBox<AutoJs6RunConfigurationEditor.DeviceChoice>()
 
+    /** The label of a labeled field (FormBuilder's `labelFor`), hidden with it. */
+    private val labels = HashMap<JComponent, JComponent>()
+    private var form: JComponent? = null
+
     init {
+        mapOf(
+            request to "request", pathField to "path", isProject to "project", stopOnEntry to "stopOnEntry", targetId to "targetId",
+            targetName to "targetName", waitForTarget to "waitForTarget", debugChildScripts to "childScripts",
+            childSessions to "childSessions", follow to "follow", device to "device", ask to "ask", devices to "devices",
+        ).forEach { (component, name) -> component.name = NAME_PREFIX + name }
         (pathField.textField as? JBTextField)?.emptyText?.text = AutoJs6Bundle.message("debug.editor.path.empty")
         ButtonGroup().apply {
             add(follow)
             add(device)
             add(ask)
         }
-        listOf(follow, device, ask).forEach { button -> button.addActionListener { devices.isEnabled = device.isSelected } }
+        listOf(follow, device, ask).forEach { button -> button.addActionListener { updateFields() } }
         pathField.addActionListener { browse() }
-        request.addActionListener { updateEnabled() }
-        debugChildScripts.addActionListener { updateEnabled() }
+        request.addActionListener { updateFields() }
+        debugChildScripts.addActionListener { updateFields() }
     }
 
-    private fun updateEnabled() {
+    private fun updateFields() {
         val attach = request.selectedItem == DebugRequest.ATTACH
-        listOf(pathField, isProject, stopOnEntry).forEach { it.isEnabled = !attach }
-        listOf(targetId, targetName, waitForTarget).forEach { it.isEnabled = attach }
+        listOf(pathField, isProject, stopOnEntry).forEach { show(it, !attach) }
+        listOf(targetId, targetName, waitForTarget).forEach { show(it, attach) }
+        show(devices, device.isSelected)
         childSessions.isEnabled = debugChildScripts.isSelected
+        form?.revalidate()
+        form?.repaint()
+    }
+
+    private fun show(component: JComponent, visible: Boolean) {
+        component.isVisible = visible
+        labels[component]?.isVisible = visible
     }
 
     private fun browse() {
@@ -132,8 +154,7 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
             TargetMode.DEVICE -> device.isSelected = true
             TargetMode.ASK -> ask.isSelected = true
         }
-        devices.isEnabled = device.isSelected
-        updateEnabled()
+        updateFields()
     }
 
     override fun applyEditorTo(configuration: AutoJs6DebugConfiguration) {
@@ -178,7 +199,7 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
             add(deviceRow)
             add(ask)
         }
-        return FormBuilder.createFormBuilder()
+        val panel = FormBuilder.createFormBuilder()
             .addLabeledComponent(AutoJs6Bundle.message("debug.editor.request"), request)
             .addLabeledComponent(AutoJs6Bundle.message("debug.editor.path"), pathField)
             .addComponent(isProject)
@@ -198,10 +219,18 @@ class AutoJs6DebugConfigurationEditor(private val project: Project) : SettingsEd
             .addLabeledComponent(AutoJs6Bundle.message("run.editor.target"), targets, true)
             .addComponentFillVertically(JPanel(), 0)
             .panel
+        labels.clear()
+        for (label in panel.components.filterIsInstance<JLabel>()) (label.labelFor as? JComponent)?.let { labels[it] = label }
+        form = panel
+        updateFields()
+        return panel
     }
 
-    private companion object {
+    companion object {
+        /** The component names of the editor (`autojs6.debug.editor.path` and so on), for tests. */
+        const val NAME_PREFIX: String = "autojs6.debug.editor."
+
         /** Appendix D has no upper bound (0 = never continue); the spinner needs one, a day is beyond any useful pause. */
-        const val MAX_UI_THREAD_PAUSE_TIMEOUT_MS = 86_400_000
+        private const val MAX_UI_THREAD_PAUSE_TIMEOUT_MS = 86_400_000
     }
 }

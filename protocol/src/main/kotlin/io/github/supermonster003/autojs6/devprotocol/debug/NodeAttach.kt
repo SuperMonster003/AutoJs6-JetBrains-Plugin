@@ -150,4 +150,10 @@ object NodeAttach {
 
     private const val FILE_PREFIX_LENGTH = 7
     const val DEVTOOLS_TIMEOUT_MILLIS: Int = 3_000
+
+    /**
+     * The Node.js default Inspector port: `chrome://inspect` looks at `localhost:9229` without configuration, so the relay
+     * of an IDE without a JavaScript debugger prefers it (T315).
+     */
+    const val DEVTOOLS_DEFAULT_PORT: Int = 9229
 }
