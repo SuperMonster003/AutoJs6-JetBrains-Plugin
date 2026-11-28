@@ -1,12 +1,15 @@
 package io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij
 
+import com.intellij.xdebugger.impl.XDebugSessionImpl
+import io.github.supermonster003.autojs6.jetbrains.connection.ConnectionTestSupport.waitUntil
 import io.github.supermonster003.autojs6.jetbrains.debug.DebugSettings
 import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
 
 /**
  * The spike scenarios on a real device without the JavaScript debugger (3-Probe P9.2 item 3, E3, task
  * `testWithoutJavaScript`): LSP4IJ's DAP line breakpoints (T222) with variables and evaluate, a hit condition (LSP4IJ
- * 0.30.0), a false condition and a log point. See [DebugRealDeviceE3Base] for the device setup.
+ * 0.30.0), a false condition and a log point, and Pause Program and Resume (T312: the Community case of E4 2026-11-27
+ * P9.2 item 12). See [DebugRealDeviceE3Base] for the device setup.
  *
  *     AUTOJS6_E3_SERIAL=<serial> AUTOJS6_E3_REPORT=<file> ./gradlew :plugin:testWithoutJavaScript --tests "*DebugRealDeviceE3WithoutJavaScriptTest*" --rerun --no-configuration-cache
  */
@@ -16,6 +19,39 @@ class DebugRealDeviceE3WithoutJavaScriptTest : DebugRealDeviceE3Base() {
         check("no JavaScript debugger: DAP line breakpoints", !Lsp4ijSupport.hasJavaScriptDebugger())
         stage("DAP breakpoint and hit condition") { breakpoints() }
         stage("DAP condition false and log point") { logPoint() }
+        stage("Pause and Resume without the JavaScript debugger") { pauseAndResume() }
+    }
+
+    /** T312: Pause Program is enabled while the script runs, pauses it, and Resume runs it to its end. */
+    private fun pauseAndResume() {
+        val file = script("e3-dap-busy.js", BUSY)
+        val tracked = startDebug(DebugSettings(name = "e3-dap-busy.js", path = file.path), 90_000)
+        pause(4_000)
+        val running = !tracked.session.isSuspended && !tracked.session.isStopped
+        check("Pause Program enabled while the script runs", running && (tracked.session as XDebugSessionImpl).isPauseActionSupported, "running=$running")
+        tracked.session.pause()
+        val paused = try {
+            awaitSuspended(tracked, 20_000)
+            true
+        } catch (e: AssertionError) {
+            false
+        }
+        check("Pause: suspended in the busy loop", paused, position(tracked.session))
+        if (!paused) {
+            stopAndAwait(tracked)
+            return
+        }
+        tracked.session.resume()
+        val resumed = try {
+            waitUntil("the session to run again", 10_000) { !tracked.session.isSuspended }
+            true
+        } catch (e: AssertionError) {
+            false
+        }
+        check("Resume after Pause: running again", resumed)
+        val ended = awaitEnd(tracked, 60_000)
+        check("Resume after Pause: the loop runs to its end", ended && consoleText(tracked.session).contains("e3:busy done"), "ended=$ended")
+        if (!ended) stopAndAwait(tracked)
     }
 
     private fun breakpoints() {
@@ -56,5 +92,8 @@ class DebugRealDeviceE3WithoutJavaScriptTest : DebugRealDeviceE3Base() {
 
     companion object {
         const val DAP_BREAKPOINT = "dap-breakpoint"
+
+        /** About 20 s of a busy loop. */
+        val BUSY: String = "var end = Date.now() + 20000;\nvar n = 0;\nwhile (Date.now() < end) {\n  n++;\n}\nconsole.log('e3:busy done');\n"
     }
 }

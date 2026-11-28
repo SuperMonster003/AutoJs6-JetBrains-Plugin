@@ -46,6 +46,23 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
         results.add((if (ok) "PASS " else "FAIL ") + name + (detail?.let { " | $it" } ?: ""))
     }
 
+    /** A stage that did not run, with the reason (not a failure). */
+    protected fun skip(name: String, reason: String) {
+        results.add("SKIP $name | $reason")
+    }
+
+    /** A shell command on the device. */
+    protected fun deviceShell(command: String): String = device.shell(command)
+
+    /**
+     * A broadcast to the E2E control receiver of a debug build of 3-Probe Debugger (`e2e.ALIAS` and so on, T144); returns
+     * its result data. The receiver needs the DUMP permission of adb shell.
+     */
+    protected fun probeControl(action: String, extras: String = ""): String {
+        val output = device.shell("am broadcast -n $PROBE_PKG/.debugsupport.E2eControlReceiver -a $PROBE_PKG.e2e.$action$extras")
+        return Regex("data=\"([^\"]*)\"").find(output)?.groupValues?.get(1) ?: output.trim().takeLast(80)
+    }
+
     /** Runs [block]; a timeout or other failure in it becomes a FAIL line named [name] instead of ending the run. */
     protected fun stage(name: String, block: () -> Unit) {
         try {
@@ -272,6 +289,9 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
         const val DAP_PORT = 8347
         const val NODE_RELAY_PORT = 8348
         const val PUSH_ROOT = "/sdcard/Download"
+
+        /** The address 3-Probe's E2E alias gives the ADB-forwarded computer (TEST-NET-2, like `check_p35_pairing.py`). */
+        const val OTHER_ADDRESS = "198.51.100.7"
 
         /** 0-based lines of [SCRIPT]: the line after `b = b + a;` (a = 20, b = 42) and the body of the loop. */
         const val LINE_B = 3
