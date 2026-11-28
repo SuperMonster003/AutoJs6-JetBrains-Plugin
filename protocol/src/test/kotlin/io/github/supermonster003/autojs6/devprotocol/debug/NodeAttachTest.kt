@@ -196,4 +196,24 @@ class NodeAttachTest {
         }
         assertTrue(synchronized(logs) { logs.any { it.contains("cannot reach 127.0.0.1:$gone") } }, "logs: $logs")
     }
+
+    /** T315: a pipe takes the preferred local port (the Node.js default 9229) when it is free, else any free port. */
+    @Test
+    fun pipeTakesThePreferredPortWhenItIsFree() {
+        val target = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+        val preferred = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
+        try {
+            TcpPipe.open("127.0.0.1", target.localPort, preferredLocalPort = preferred).use { first ->
+                assertEquals(preferred, first.port)
+                TcpPipe.open("127.0.0.1", target.localPort, preferredLocalPort = preferred).use { second ->
+                    assertTrue(second.port != preferred && second.port > 0, "port ${second.port}")
+                }
+            }
+            TcpPipe.open("127.0.0.1", target.localPort, preferredLocalPort = 0).use { any ->
+                assertTrue(any.port > 0)
+            }
+        } finally {
+            target.close()
+        }
+    }
 }

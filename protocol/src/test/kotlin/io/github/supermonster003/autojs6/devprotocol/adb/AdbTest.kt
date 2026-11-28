@@ -144,6 +144,27 @@ class AdbTest {
         assertEquals(lan.endpoint, hooks.prepare(lan))
     }
 
+    /** T315: the forward to the preferred local port (9229) never takes it over from another forward or program. */
+    @Test
+    fun forwardIfFreeNeverRebinds(@TempDir dir: File) {
+        val adbFile = File(dir, "adb").apply { writeText("") }
+        val runner = RecordingRunner { command ->
+            when (command.drop(1).joinToString(" ")) {
+                "version" -> ok("Android Debug Bridge version 1.0.41")
+                "-s SERIAL1 forward --no-rebind tcp:9229 tcp:8348" -> ok("")
+                else -> fail("adb: error: cannot bind listener: cannot bind to 127.0.0.1:9229")
+            }
+        }
+        val adb = Adb(AdbLocator(configuredPath = { adbFile.path }, environment = { null }, osName = "Linux"), runner)
+        assertTrue(adb.forwardIfFree("SERIAL1", 9229, 8348))
+        assertFalse(adb.forwardIfFree("SERIAL2", 9229, 8348))
+        val forwards = runner.commands.filter { "forward" in it }
+        assertEquals(2, forwards.size)
+        assertTrue(forwards.all { it.drop(1).take(4).drop(2) == listOf("forward", "--no-rebind") }, "commands: $forwards")
+        assertFalse(adb.forwardIfFree("SERIAL1", 0, 8348))
+        assertEquals(2, runner.commands.count { "forward" in it })
+    }
+
     @Test
     fun installsPlatformToolsAndRejectsBrokenArchives(@TempDir dir: File) {
         val zip = File(dir, "pt.zip")
