@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Scripts Node.js: les IDE dotés du débogueur JavaScript attachent automatiquement une session de débogage \"Attach to Node.js/Chrome\", qui se termine avec la session de débogage AutoJs6; les autres IDE expliquent comment déboguer via `chrome://inspect` dans Chrome (de préférence avec le port 9229 de l'ordinateur, que Chrome surveille par défaut) et proposent une adresse à copier"
+          "text": "Scripts Node.js: les IDE dotés du débogueur JavaScript attachent automatiquement une session de débogage \"Attach to Node.js/Chrome\", qui se termine avec la session de débogage AutoJs6; les autres IDE expliquent comment déboguer via `chrome://inspect` dans Chrome (de préférence avec le port 9229 de l'ordinateur, que Chrome surveille par défaut) dans une notification et dans la console de débogage, font attendre le script jusqu'à 120 s et proposent une adresse à copier"
         },
         {
           "category": "feature",

@@ -357,6 +357,9 @@ class DebugRealDeviceE3Test : DebugRealDeviceE3Base() {
             return
         }
         check("ADB: one forward to the Node Inspector relay during the session", forwards(NODE_RELAY_PORT) == 1, "${forwards(NODE_RELAY_PORT)} forward(s)")
+        // Q235: with the JavaScript debugger the launch asks for no wait of its own.
+        val wait = consoleText(tracked.session).lines().firstNotNullOfOrNull { WAIT.find(it)?.groupValues?.get(1) }
+        check("Node.js ($name): the script waits the default 30 s", wait == "30", "within $wait s")
         val line0 = if (stopOnEntry) 0 else NODE_LINE_C
         val paused = awaitNodeLine(child, file, line0)
         check("Node.js ($name): stops at line ${line0 + 1} of the local script", paused, nodePosition(child))
@@ -402,10 +405,6 @@ class DebugRealDeviceE3Test : DebugRealDeviceE3Base() {
 
     companion object {
         const val JAVASCRIPT_BREAKPOINT = "javascript"
-
-        /** A Node.js script; 0-based line [NODE_LINE_C] is `var c = a + b;`. */
-        val NODE: String = "var a = 1;\nvar b = 2;\nvar c = a + b;\nconsole.log('e3:node c=' + c);\n"
-        const val NODE_LINE_C = 2
 
         /** About 20 s of a busy loop (the spike's Pause scenario). */
         val BUSY: String = "var end = Date.now() + 20000;\nvar n = 0;\nwhile (Date.now() < end) {\n  n++;\n}\nconsole.log('e3:busy done');\n"

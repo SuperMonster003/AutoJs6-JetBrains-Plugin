@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Node.js のスクリプト: JavaScript デバッガーを備えた IDE は \"Attach to Node.js/Chrome\" のデバッグセッションで自動的にアタッチし, このセッションは AutoJs6 のデバッグセッションと一緒に終了します. その他の IDE は Chrome の `chrome://inspect` でデバッグする方法を説明し (Chrome が既定で確認するコンピューターのポート 9229 を優先して使います), コピーできるアドレスを表示します"
+          "text": "Node.js のスクリプト: JavaScript デバッガーを備えた IDE は \"Attach to Node.js/Chrome\" のデバッグセッションで自動的にアタッチし, このセッションは AutoJs6 のデバッグセッションと一緒に終了します. その他の IDE は Chrome の `chrome://inspect` でデバッグする方法を説明し (Chrome が既定で確認するコンピューターのポート 9229 を優先して使います), 手順を通知とデバッグコンソールの両方に表示し, スクリプトを最大 120 秒待機させ, コピーできるアドレスを表示します"
         },
         {
           "category": "feature",

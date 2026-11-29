@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración \"Attach to Node.js/Chrome\", que termina con la sesión de depuración de AutoJs6; los demás IDE explican cómo depurar mediante `chrome://inspect` en Chrome (preferentemente con el puerto 9229 del equipo, que Chrome vigila de forma predeterminada) y ofrecen una dirección para copiar"
+          "text": "Scripts Node.js: los IDE con el depurador de JavaScript adjuntan automáticamente una sesión de depuración \"Attach to Node.js/Chrome\", que termina con la sesión de depuración de AutoJs6; los demás IDE explican cómo depurar mediante `chrome://inspect` en Chrome (preferentemente con el puerto 9229 del equipo, que Chrome vigila de forma predeterminada) en una notificación y en la consola de depuración, hacen que el script espere hasta 120 s y ofrecen una dirección para copiar"
         },
         {
           "category": "feature",

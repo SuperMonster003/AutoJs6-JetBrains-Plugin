@@ -79,6 +79,8 @@ class DebugNodeAttachTest : DebugTestCase() {
         val parent = startDebug(DebugSettings(name = ENTRY, path = node.local.path, stopOnEntry = true))
         waitUntil("the launch", 20_000) { probe.requests("launch").isNotEmpty() }
         assertTrue(Dap.arguments(probe.requests("launch").single())!!["stopOnEntry"].asBoolean)
+        // The JavaScript debugger attaches by itself: the default wait stays (Q235).
+        assertNull(Dap.arguments(probe.requests("launch").single())!![NodeAttach.WAIT_ARGUMENT])
 
         val child = attach(probe, node)
         assertEquals(AutoJs6Bundle.message("debug.node.attach.name", ENTRY), child.sessionName)

@@ -156,4 +156,16 @@ object NodeAttach {
      * of an IDE without a JavaScript debugger prefers it (T315).
      */
     const val DEVTOOLS_DEFAULT_PORT: Int = 9229
+
+    /**
+     * The `launch` argument of 3-Probe Debugger 1.1.0 and later for how long a Node.js script waits for a debugger (Q235);
+     * 1.0.x ignores it. [NodeInspectorEvent.waitForFrontendTimeoutMs] is the wait that applies.
+     */
+    const val WAIT_ARGUMENT: String = "waitForFrontendTimeoutMs"
+
+    /**
+     * The wait an IDE without a JavaScript debugger asks for (Q235): the person attaches Chrome DevTools by hand, and the
+     * default of 30 s was too short to find the entry in `chrome://inspect`.
+     */
+    const val DEVTOOLS_WAIT_MILLIS: Long = 120_000L
 }

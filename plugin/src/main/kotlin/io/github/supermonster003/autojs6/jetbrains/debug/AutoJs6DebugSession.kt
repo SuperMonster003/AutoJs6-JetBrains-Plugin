@@ -187,8 +187,12 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
     /** The person was told why the session did not start (one notification per session). */
     private val failureNotified = AtomicBoolean()
 
+    /** Prints a line on the debug console (set by the process handler). */
+    @Volatile
+    var console: (String) -> Unit = {}
+
     /** The Node.js attach sessions of Node.js launches (3-Probe P9.3). */
-    private val nodeAttach = NodeInspectorAttach(project)
+    private val nodeAttach = NodeInspectorAttach(project) { console(it) }
 
     private class PairingHint(val timer: ScheduledFuture<*>?) {
         @Volatile
@@ -237,6 +241,10 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         val (channel, upstream) = openChannel(ready)
         try {
             arguments.addProperty("childSessions", spec.settings.childSessions && channel.childSessions)
+            // Without a JavaScript debugger the person attaches Chrome DevTools by hand, which takes longer (Q235).
+            if (spec.nodeLaunch && !Lsp4ijSupport.hasJavaScriptDebugger()) {
+                arguments.addProperty(NodeAttach.WAIT_ARGUMENT, NodeAttach.DEVTOOLS_WAIT_MILLIS)
+            }
             val identity = if (channel.lan) DebugPairing.identity(device.deviceId, channel.host) else null
             val key = identity?.let { readKey(it) }
             LOG.info("prepared ${spec.request.wire} of ${spec.source.javaClass.simpleName} over ${channel.kind}")

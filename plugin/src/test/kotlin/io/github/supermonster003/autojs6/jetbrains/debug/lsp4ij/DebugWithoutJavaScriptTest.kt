@@ -3,6 +3,7 @@ package io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij
 import com.intellij.xml.util.XmlStringUtil
 import com.redhat.devtools.lsp4ij.dap.DebugAdapterManager
 import com.sun.net.httpserver.HttpServer
+import io.github.supermonster003.autojs6.devprotocol.debug.Dap
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugConfigs
 import io.github.supermonster003.autojs6.devprotocol.debug.NodeAttach
 import io.github.supermonster003.autojs6.jetbrains.AutoJs6Bundle
@@ -20,7 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * 3-Probe P9.2 item 3 in an IDE without the JavaScript debugger (task `testWithoutJavaScript`, the JavaScript plugin
  * disabled, LSP4IJ present): breakpoints are LSP4IJ's DAP line breakpoints (T222), and a session stops at one; a
- * Node.js launch gets the Chrome DevTools address instead of an attach (3-Probe P9.3).
+ * Node.js launch gets the way to Chrome DevTools instead of an attach (3-Probe P9.3) and asks for a longer wait (Q235).
  */
 class DebugWithoutJavaScriptTest : DebugTestCase() {
 
@@ -42,12 +43,21 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
         assertEquals(2, frame.sourcePosition?.line)
         assertEquals(mapOf("a" to "20", "b" to "42"), variables(frame))
         assertEquals("62", evaluate(frame, "a + b"))
+        // Only a Node.js launch waits for Chrome DevTools (Q235).
+        assertNull(Dap.arguments(probe.requests("launch").single())!![NodeAttach.WAIT_ARGUMENT])
 
         stopAndAwait(tracked)
         assertEquals(emptyList<String>(), dialogs)
     }
 
-    fun testANodeLaunchOffersTheChromeDevToolsAddress() = withDevices { devices, port ->
+    /** 3-Probe Debugger 1.1.0 with an AutoJs6 of Q236: the script waits as long as the launch asked for. */
+    fun testANodeLaunchOffersTheChromeDevToolsAddress() = nodeLaunchOffersDevTools("dbg-node-devtools") { asked -> asked }
+
+    /** 3-Probe Debugger 1.0.x, or an AutoJs6 from before Q236, ignores the wait: the launch works, the texts name its own 30 s. */
+    fun testAProbeThatIgnoresTheWaitStillGetsTheOffer() = nodeLaunchOffersDevTools("dbg-node-old-probe") { 30_000 }
+
+    /** A Node.js launch whose script waits [waits] (the wait the launch asked for) ms. */
+    private fun nodeLaunchOffersDevTools(id: String, waits: (Long) -> Long) = withDevices { devices, port ->
         // The Inspector behind the relay route: only `/json/list` is asked.
         val inspector = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         val devtools = "devtools://devtools/bundled/js_app.html?experiments=true&v8only=true&ws=127.0.0.1:${inspector.address.port}/9f1c"
@@ -60,7 +70,7 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
         inspector.start()
         try {
             val probe = probe()
-            connect(debugFake("dbg-node-devtools", "Fake Phone", probe), port, devices)
+            connect(debugFake(id, "Fake Phone", probe), port, devices)
             val remotePorts = ArrayList<Int>()
             val preferredPorts = ArrayList<Int>()
             val undone = AtomicInteger()
@@ -75,19 +85,30 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
 
             val parent = startDebug(DebugSettings(name = "server.node.js", path = file.path))
             waitUntil("the launch", 20_000) { probe.requests("launch").isNotEmpty() }
+            val asked = Dap.arguments(probe.requests("launch").single())!![NodeAttach.WAIT_ARGUMENT].asLong
+            assertEquals(120_000L, asked)
+            val wait = waits(asked)
             probe.event(
                 NodeAttach.EVENT,
                 FakeProbe.obj(
                     "port" to 8348, "targetId" to "node:1", "name" to "server.node.js", "entryUrl" to "file:///data/s/server.node.js",
-                    "remoteRoot" to "/data/s", "waitForFrontendTimeoutMs" to 30_000,
+                    "remoteRoot" to "/data/s", "waitForFrontendTimeoutMs" to wait,
                 ),
             )
-            // chrome://inspect first (with the address to add under "Configure..."), then the direct address (T315).
+            // chrome://inspect first (the entry by its port, and the address to add under "Configure..."), then the wait
+            // 3-Probe Debugger reported and the direct address (T315, T317).
             val target = "127.0.0.1:${inspector.address.port}"
-            val text = AutoJs6Bundle.message("debug.node.devtools", "server.node.js", target) + " " +
-                AutoJs6Bundle.message("debug.node.devtools.direct", devtools) + " " +
-                AutoJs6Bundle.message("debug.node.devtools.wait", 30)
-            val notification = awaitNotification(XmlStringUtil.escapeString(text))
+            val lines = listOf(
+                AutoJs6Bundle.message("debug.node.devtools", "server.node.js", inspector.address.port.toString()),
+                AutoJs6Bundle.message("debug.node.devtools.entry"),
+                AutoJs6Bundle.message("debug.node.devtools.configure", target),
+                AutoJs6Bundle.message("debug.node.devtools.wait", wait / 1000),
+                AutoJs6Bundle.message("debug.node.devtools.direct", devtools),
+            )
+            val notification = awaitNotification(XmlStringUtil.escapeString(lines.joinToString(" ")))
+            // The same sentences on the console, one line each: the balloon is collapsed at first (T317).
+            waitUntil("the steps on the console", 10_000) { consoleOf(parent.session).lines().containsAll(lines) }
+            assertEquals(lines, consoleOf(parent.session).lines().filter { it in lines })
             assertEquals(
                 listOf(AutoJs6Bundle.message("debug.node.devtools.copy"), AutoJs6Bundle.message("debug.node.devtools.copy.target", target)),
                 notification.actions.map { it.templateText },
@@ -107,14 +128,26 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
     /** T315: the notification without a DevTools address (the Inspector did not answer `/json/list`). */
     fun testTheDevToolsOfferWithoutAnAddressNamesChromeInspect() {
         val offer = NodeInspectorAttach.devtoolsOffer("a.node.js", NodeAttach.DEVTOOLS_DEFAULT_PORT, null, null)
-        assertEquals(AutoJs6Bundle.message("debug.node.devtools", "a.node.js", "127.0.0.1:9229"), offer.text)
-        assertTrue(offer.text, offer.text.contains("chrome://inspect"))
+        assertEquals(
+            listOf(
+                AutoJs6Bundle.message("debug.node.devtools", "a.node.js", "9229"),
+                AutoJs6Bundle.message("debug.node.devtools.entry"),
+                AutoJs6Bundle.message("debug.node.devtools.configure", "127.0.0.1:9229"),
+            ),
+            offer.lines,
+        )
+        // The first sentence (what a collapsed balloon shows) says where to go and by what to find the entry (Q235).
+        assertTrue(offer.lines[0], listOf("a.node.js", "chrome://inspect", "9229", "\"inspect\"").all { it in offer.lines[0] })
+        // What the entry looks like while the script waits: the Inspector's title and URL, not the script name.
+        assertTrue(offer.lines[1], listOf("Node.js[<", "]", "file:///", "Sources").all { it in offer.lines[1] })
+        assertFalse(offer.lines[1], "a.node.js" in offer.lines[1])
         assertEquals(listOf(AutoJs6Bundle.message("debug.node.devtools.copy.target", "127.0.0.1:9229") to "127.0.0.1:9229"), offer.copies)
 
         val devtools = "devtools://devtools/bundled/js_app.html?experiments=true&v8only=true&ws=127.0.0.1:9229/9f1c"
         val direct = NodeInspectorAttach.devtoolsOffer("a.node.js", 9229, devtools, 5_500)
-        assertTrue(direct.text, direct.text.endsWith(AutoJs6Bundle.message("debug.node.devtools.wait", 6)))
-        assertTrue(direct.text, direct.text.contains(devtools) && direct.text.contains("ERR_INVALID_URL"))
+        assertEquals(AutoJs6Bundle.message("debug.node.devtools.wait", 6), direct.lines[3])
+        assertTrue(direct.text, direct.lines.last().contains(devtools) && direct.lines.last().contains("ERR_INVALID_URL"))
+        assertEquals(direct.lines.joinToString(" "), direct.text)
         assertEquals(listOf(devtools, "127.0.0.1:9229"), direct.copies.map { it.second })
     }
 

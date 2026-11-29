@@ -293,6 +293,13 @@ abstract class DebugRealDeviceE3Base : DebugTestCase() {
         /** The address 3-Probe's E2E alias gives the ADB-forwarded computer (TEST-NET-2, like `check_p35_pairing.py`). */
         const val OTHER_ADDRESS = "198.51.100.7"
 
+        /** A Node.js script; 0-based line [NODE_LINE_C] is `var c = a + b;`. */
+        val NODE: String = "var a = 1;\nvar b = 2;\nvar c = a + b;\nconsole.log('e3:node c=' + c);\n"
+        const val NODE_LINE_C = 2
+
+        /** The line of 3-Probe Debugger on the console that names the wait of a Node.js launch (`DapTexts.nodeWaiting`). */
+        val WAIT = Regex("waits for a CDP debugger.* within (\\d+) s")
+
         /** 0-based lines of [SCRIPT]: the line after `b = b + a;` (a = 20, b = 42) and the body of the loop. */
         const val LINE_B = 3
         const val LINE_LOOP = 6

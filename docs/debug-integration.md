@@ -72,7 +72,13 @@
 Node.js 自动附加:
 
 - 收到 3-Probe 的 `autojs6.nodeInspector` 事件后, 装有 JavaScript Debugger 插件的 IDE 用反射创建并启动一个 Chromium 远程调试配置 (`ChromiumRemoteDebugType`): 主机 127.0.0.1, 端口是到设备 8348 的本地端口 (ADB 通道用 `adb forward tcp:0`; 局域网通道经 `TcpPipe`; 开发连接隧道只传 DAP, 所以先用设备的 ADB 序列号, 设备以客户端模式经 `adb reverse` 连入时用唯一在线或由用户选择的 ADB 设备, 再不行用设备的局域网地址, 都没有时提示改用 ADB 或打开 3-Probe 的局域网监听), 把 `entryUrl` 所在目录 (`file://` 加解码后的远程目录) 与设备文件的本地副本映射到本地文件, 在入口第一行下临时断点 (只在调试配置要求 stopOnEntry 时保留), 附加会话随父会话结束. 本插件不声明对 JavaScript Debugger 的依赖, 只在运行时检测, 所以没有编译期的类引用.
-- 没有 JavaScript Debugger 时提示不支持, 并给出可以在 Chrome DevTools 里打开的地址.
-- 测试: `DebugNodeAttachTest` (平台测试, 假的 Inspector 端点), `protocol` 的 `NodeAttachTest`, 真机 `DebugRealDeviceE3Test` 的 Node.js 一项.
+- 没有 JavaScript Debugger 时说明怎样用 Chrome DevTools 调试 (T315, T317): 中继的本机端口优先用 9229 (`chrome://inspect` 默认就看它, 被占用时退回随机端口). 同样的几句话既在通知里 (连成一段, 带复制按钮), 也逐行写在调试控制台里 (通知气泡默认折叠): 在 `chrome://inspect` 按端口找条目并点 inspect; 脚本等待期间条目显示为 `Node.js[<进程 ID>]` 与 `file:///` 而不是脚本名 (取自 `/json/list` 的 title 与 url; url 的原值是 `file://`, Chrome 显示成 `file:///`; G8441 真机核对), 点开后 Sources 里才有脚本名; 没有列出时在 Configure... 添加 `127.0.0.1:<端口>`; 脚本还等多久; 最后是 DevTools 直连地址.
+- 等待时限 (Q235, Q236): 只有没有 JavaScript Debugger 时, `launch` 才带 `waitForFrontendTimeoutMs: 120000` (`NodeAttach.WAIT_ARGUMENT`, `DEVTOOLS_WAIT_MILLIS`), 因为手动附加要先在 Chrome 里找到条目; 自动附加与 Rhino 启动不带, 仍是 30 秒. 这个参数由 3-Probe 1.1.0 传给 AutoJs6 (`target.launch` 的 `inspectorWaitForFrontendTimeoutMs`, AutoJs6 6.8.1 起, 上限 10 分钟); 3-Probe 1.0.x 或较早的 AutoJs6 忽略它, 照常工作, 仍是 30 秒. 文字里的秒数一律取自 `autojs6.nodeInspector` 事件的 `waitForFrontendTimeoutMs`, 不写死.
+- 测试: `DebugNodeAttachTest` (平台测试, 假的 Inspector 端点), `DebugWithoutJavaScriptTest` (没有 JavaScript Debugger: 启动参数, 认识与不认识该参数的 3-Probe, 通知与控制台的文字), `protocol` 的 `NodeAttachTest`, 真机 `DebugRealDeviceE3Test` 的 Node.js 一项 (自动附加, 30 秒) 与 `DebugRealDeviceE3WithoutJavaScriptTest` 的 "Node.js through Chrome DevTools" (120 秒, 条目的显示, 第 45 秒用 CDP 客户端附加; 用较早的 AutoJs6 或 3-Probe 时设 `AUTOJS6_E3_NODE_WAIT=30`).
+
+项目的保存进度 (T313, T318):
+
+- 调试项目前的保存不另开后台任务, 而是在 LSP4IJ 启动调试适配器的任务里进行 (`AutoJs6DapClient.connectToServer` 调用 `AutoJs6DebugProcessHandler.prepareProject(indicator)`): 借用它的进度指示器: 主文字是 "正在把项目 <名称> 保存到 <设备> (<百分比>%)", 状态栏折叠时也看得到, 第二行是剩余文件数, 全部核对一致才到 100%; 保存完还原指示器原来的文字与进度. 取消这个任务就取消保存并结束这次调试. 控制台的保存行仍只有一行. 因为启动任务要先有就绪的端口, 项目启动时处理器先打印就绪行再准备; 脚本与设备文件仍先准备再打印.
+- 测试: `DebugSessionTest` (部分进度, 取消), 真机 `DebugRealDeviceE3Test` 的项目一项.
 
 Plugin Verifier 的两种环境 (P9.4): 默认 (`-PverifyOptional=with`) 在线解析 LSP4IJ, 校验的 IDE 自带 JavaScript 与 JavaScript Debugger; `-PverifyOptional=without` 离线运行 (不解析 LSP4IJ), 2025.2 及以前改用 IntelliJ IDEA Community (没有 JavaScript 与 JavaScript Debugger). 两份工作流的每个校验分组都跑这两种环境, 本地用法见 `docs/releasing.md` 第 7 节.

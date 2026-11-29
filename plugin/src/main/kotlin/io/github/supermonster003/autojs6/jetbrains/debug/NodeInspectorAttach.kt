@@ -29,14 +29,15 @@ import java.util.concurrent.CopyOnWriteArrayList
  * The Node.js attach of one debug session (3-Probe P9.3, T157, T303): when 3-Probe Debugger reports the Node Inspector
  * relay of a Node.js launch (`autojs6.nodeInspector`), the JavaScript debugger of the IDE (WebStorm, IntelliJ IDEA
  * Ultimate) attaches to it with an "Attach to Node.js/Chrome" configuration made by reflection: the plugin does not
- * depend on the JavaScript debugger. Without it the person gets the address for Chrome DevTools instead.
+ * depend on the JavaScript debugger. Without it the person gets the way to Chrome DevTools instead, in a notification
+ * and, with the same sentences, on the debug console ([console]): the balloon is collapsed at first (T317).
  *
  * The launch always stops at the first line (`stopOnEntry` goes to 3-Probe Debugger): the JavaScript debugger places
  * the breakpoints in that pause and goes on by itself. When the person asked for `stopOnEntry`, a temporary JavaScript
  * line breakpoint on the first line of the local entry keeps it there; it is removed at the first pause. The attach
  * sessions end with their debug session ([stopAll]).
  */
-class NodeInspectorAttach(private val project: Project) {
+class NodeInspectorAttach(private val project: Project, private val console: (String) -> Unit = {}) {
 
     /** One Inspector to attach to. */
     class Target(
@@ -199,37 +200,45 @@ class NodeInspectorAttach(private val project: Project) {
         )
     }
 
-    /** No JavaScript debugger: the ways to Chrome DevTools, with Copy (3-Probe P9.3, T315). */
+    /** No JavaScript debugger: the ways to Chrome DevTools, with Copy (3-Probe P9.3, T315, T317). */
     private fun offerDevtools(target: Target) {
         val offer = devtoolsOffer(target.name, target.port, NodeAttach.devtoolsUrl(target.port), target.waitMillis)
-        LOG.info("no JavaScript debugger: the ways to Chrome DevTools were offered (port ${target.port})")
+        LOG.info("no JavaScript debugger: the ways to Chrome DevTools were offered (port ${target.port}, wait ${target.waitMillis} ms)")
+        for (line in offer.lines) console(line)
         DebugMessages.copyable(project, offer.text, offer.copies)
     }
 
-    /** What [offerDevtools] says: the text and the Copy actions (label to copied text). */
-    class DevtoolsOffer(val text: String, val copies: List<Pair<String, String>>)
+    /** What [offerDevtools] says: the sentences (one line each on the console) and the Copy actions (label to copied text). */
+    class DevtoolsOffer(val lines: List<String>, val copies: List<Pair<String, String>>) {
+        /** The text of the notification. */
+        val text: String get() = lines.joinToString(" ")
+    }
 
     companion object {
         private val LOG = Logger.getInstance(NodeInspectorAttach::class.java)
 
         /**
-         * The notification of a Node.js launch in an IDE without a JavaScript debugger (T315): chrome://inspect first (at
-         * the Node.js default port 9229 it lists the script without configuration, else `127.0.0.1:<port>` is added under
-         * "Configure..."), then the direct DevTools address, which a Chrome profile that never opened DevTools answers with
-         * ERR_INVALID_URL (E4 2026-11-27, P9.3 item 3).
+         * What a Node.js launch says in an IDE without a JavaScript debugger (T315, T317): chrome://inspect first (at the
+         * Node.js default port 9229 it lists the script without configuration, else `127.0.0.1:<port>` is added under
+         * "Configure..."). The person finds the entry by its port: while the script waits, the Inspector calls itself
+         * `Node.js[<process ID>]` and `file:///` (Q235). Then how long the script waits, as 3-Probe Debugger reported it,
+         * and the direct DevTools address, which a Chrome profile that never opened DevTools answers with ERR_INVALID_URL
+         * (E4 2026-11-27, P9.3 item 3).
          */
         fun devtoolsOffer(name: String, port: Int, devtools: String?, waitMillis: Long?): DevtoolsOffer {
             val target = "$LOOPBACK:$port"
-            val text = buildString {
-                append(AutoJs6Bundle.message("debug.node.devtools", name, target))
-                if (devtools != null) append(' ').append(AutoJs6Bundle.message("debug.node.devtools.direct", devtools))
-                waitMillis?.takeIf { it > 0 }?.let { append(' ').append(AutoJs6Bundle.message("debug.node.devtools.wait", (it + 999) / 1000)) }
+            val lines = buildList {
+                add(AutoJs6Bundle.message("debug.node.devtools", name, port.toString()))
+                add(AutoJs6Bundle.message("debug.node.devtools.entry"))
+                add(AutoJs6Bundle.message("debug.node.devtools.configure", target))
+                waitMillis?.takeIf { it > 0 }?.let { add(AutoJs6Bundle.message("debug.node.devtools.wait", (it + 999) / 1000)) }
+                if (devtools != null) add(AutoJs6Bundle.message("debug.node.devtools.direct", devtools))
             }
             val copies = buildList {
                 if (devtools != null) add(AutoJs6Bundle.message("debug.node.devtools.copy") to devtools)
                 add(AutoJs6Bundle.message("debug.node.devtools.copy.target", target) to target)
             }
-            return DevtoolsOffer(text, copies)
+            return DevtoolsOffer(lines, copies)
         }
 
         /** "Attach to Node.js/Chrome" of the JavaScript debugger. */

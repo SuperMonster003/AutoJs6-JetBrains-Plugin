@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Node.js 腳本: 帶 JavaScript 調試器的 IDE 自動附加 \"Attach to Node.js/Chrome\" 調試會話, 並隨 AutoJs6 調試會話一起結束; 其他 IDE 說明如何經 Chrome 的 `chrome://inspect` 調試 (優先使用電腦的 9229 端口, Chrome 默認就會查看), 並給出可複製的地址"
+          "text": "Node.js 腳本: 帶 JavaScript 調試器的 IDE 自動附加 \"Attach to Node.js/Chrome\" 調試會話, 並隨 AutoJs6 調試會話一起結束; 其他 IDE 說明如何經 Chrome 的 `chrome://inspect` 調試 (優先使用電腦的 9229 端口, Chrome 默認就會查看), 步驟同時寫在通知與調試控制台裡, 腳本為此最多等待 120 秒, 並給出可複製的地址"
         },
         {
           "category": "feature",

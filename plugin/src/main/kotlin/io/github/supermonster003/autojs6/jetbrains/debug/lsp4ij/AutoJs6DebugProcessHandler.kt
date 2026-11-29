@@ -30,6 +30,10 @@ class AutoJs6DebugProcessHandler(private val session: AutoJs6DebugSession, priva
 
     private val ended = AtomicBoolean()
 
+    init {
+        session.console = ::printStatus
+    }
+
     override fun startNotify() {
         super.startNotify()
         if (mode == DebugMode.LAUNCH) {

@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Node.js scripts: IDEs with the JavaScript debugger attach an \"Attach to Node.js/Chrome\" debug session automatically, which ends with the AutoJs6 debug session; other IDEs explain how to debug through `chrome://inspect` in Chrome (with port 9229 of the computer preferred, which Chrome watches by default) and offer an address to copy"
+          "text": "Node.js scripts: IDEs with the JavaScript debugger attach an \"Attach to Node.js/Chrome\" debug session automatically, which ends with the AutoJs6 debug session; other IDEs explain how to debug through `chrome://inspect` in Chrome (with port 9229 of the computer preferred, which Chrome watches by default) in a notification and on the debug console, let the script wait up to 120 s for it, and offer an address to copy"
         },
         {
           "category": "feature",

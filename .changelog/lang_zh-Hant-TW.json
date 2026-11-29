@@ -28,7 +28,7 @@
         },
         {
           "category": "feature",
-          "text": "Node.js 指令碼: 具備 JavaScript 偵錯工具的 IDE 自動附加 \"Attach to Node.js/Chrome\" 偵錯工作階段, 並隨 AutoJs6 偵錯工作階段一起結束; 其他 IDE 說明如何經 Chrome 的 `chrome://inspect` 偵錯 (優先使用電腦的 9229 連接埠, Chrome 預設就會查看), 並提供可複製的位址"
+          "text": "Node.js 指令碼: 具備 JavaScript 偵錯工具的 IDE 自動附加 \"Attach to Node.js/Chrome\" 偵錯工作階段, 並隨 AutoJs6 偵錯工作階段一起結束; 其他 IDE 說明如何經 Chrome 的 `chrome://inspect` 偵錯 (優先使用電腦的 9229 連接埠, Chrome 預設就會查看), 步驟同時寫在通知與偵錯主控台中, 指令碼為此最多等待 120 秒, 並提供可複製的位址"
         },
         {
           "category": "feature",
