@@ -175,8 +175,8 @@ class DebugRealDeviceE3Test : DebugRealDeviceE3Base() {
     }
 
     /**
-     * T313 (P9.2 item 7): a project debug saves the project in a background task of its own ("Saving project ... to
-     * ..."), then stops at the breakpoint of its main script. The copy on the device is deleted afterwards.
+     * A project debug shows the save on its launch indicator, then stops at the main script's breakpoint.
+     * The copy on the device is deleted afterwards.
      */
     private fun projectDebug(connection: DeviceConnection) {
         val name = "$tag-project"
@@ -189,7 +189,7 @@ class DebugRealDeviceE3Test : DebugRealDeviceE3Base() {
         val roots = DeviceRequests(connection).roots().get(15, TimeUnit.SECONDS)
         val remote = DebugConfigs.joinRemotePath(roots.workingDir, name)
         val titles = CopyOnWriteArrayList<String>()
-        AutoJs6DebugSession.testProgress = { titles += it }
+        AutoJs6DebugSession.testProgress = { titles += it.text }
         try {
             val tracked = startDebug(DebugSettings(name = name, path = dir.toString(), isProject = true), 90_000)
             val stopped = try {
@@ -199,7 +199,7 @@ class DebugRealDeviceE3Test : DebugRealDeviceE3Base() {
                 false
             }
             val title = AutoJs6Bundle.message("debug.project.saving.progress", name, connection.deviceName)
-            check("project: the save is a background task of its own", titles.toList() == listOf(title), titles.joinToString().ifEmpty { "no task" })
+            check("project: launch progress names the project and device", titles.toList() == listOf(title), titles.joinToString().ifEmpty { "no progress" })
             check("project: stops at line ${LINE_B + 1} of main.js", stopped && tracked.session.currentStackFrame?.sourcePosition?.line == LINE_B, position(tracked.session))
             if (stopped) tracked.session.resume()
             val ended = awaitEnd(tracked)

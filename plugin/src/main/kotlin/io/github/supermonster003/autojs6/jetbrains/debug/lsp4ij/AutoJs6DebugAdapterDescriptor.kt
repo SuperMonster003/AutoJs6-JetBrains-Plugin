@@ -27,7 +27,8 @@ import java.io.IOException
  * One AutoJs6 debug session for LSP4IJ (3-Probe P9.2 items 1 - 2). The "server" is the IDE side's loopback relay of
  * [AutoJs6DebugSession], one 127.0.0.1 ephemeral port per session:
  *
- * - LAUNCH (current file, project, device file): [AutoJs6DebugProcessHandler] prepares, then prints the ready line.
+ * - LAUNCH: [AutoJs6DebugProcessHandler] prints the local relay's ready line. Projects prepare on LSP4IJ's launch task
+ *   before the client connects. Scripts and device files prepare before the ready line.
  * - ATTACH (`targetId` / `targetName`): the relay listens before LSP4IJ connects and prepares then; the handler is
  *   ours instead of LSP4IJ's `NopProcessHandler`, so the session ends with the relay (T301 l).
  *
@@ -45,7 +46,7 @@ class AutoJs6DebugAdapterDescriptor(
 
     private val mode: DebugMode = if (spec.request == DebugRequest.ATTACH) DebugMode.ATTACH else DebugMode.LAUNCH
 
-    private val handler: AutoJs6DebugProcessHandler by lazy { AutoJs6DebugProcessHandler(session, mode) }
+    internal val handler: AutoJs6DebugProcessHandler by lazy { AutoJs6DebugProcessHandler(session, mode) }
 
     override fun getDebugMode(): DebugMode = mode
 

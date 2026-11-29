@@ -55,15 +55,20 @@ class AutoJs6DapClient(
     }
 
     override fun connectToServer(indicator: ProgressIndicator): CompletableFuture<Void> {
+        if (parent != null) return super.connectToServer(indicator)
+        val descriptor = process.serverDescriptor as? AutoJs6DebugAdapterDescriptor
+        // LSP4IJ calls this on its launch task after the local relay is ready, before opening the DAP connection.
+        if (descriptor != null && !descriptor.handler.prepareProject(indicator)) {
+            return CompletableFuture.failedFuture(CancellationException())
+        }
         val started = super.connectToServer(indicator)
-        if (parent != null) return started
         val result = CompletableFuture<Void>()
         started.whenComplete { value, error ->
             if (error == null) {
                 result.complete(value)
                 return@whenComplete
             }
-            val session = (process.serverDescriptor as? AutoJs6DebugAdapterDescriptor)?.session
+            val session = descriptor?.session
             val refused = rootCause(error) as? ResponseErrorException
             when {
                 session == null || refused == null -> result.completeExceptionally(error)

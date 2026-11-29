@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.jetbrains.debug.lsp4ij
 
 import com.google.gson.JsonObject
 import com.intellij.ide.passwordSafe.PasswordSafe
+import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.xdebugger.impl.XDebugSessionImpl
 import io.github.supermonster003.autojs6.devprotocol.debug.Dap
 import io.github.supermonster003.autojs6.devprotocol.debug.DebugPairing
@@ -17,6 +18,7 @@ import io.github.supermonster003.autojs6.jetbrains.debug.FakeProbe
 import io.github.supermonster003.autojs6.jetbrains.debug.Lsp4ijSupport
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Debug sessions end to end in an IDE with LSP4IJ and the JavaScript debugger (3-Probe P9.2 items 2 and 3, the spike
@@ -220,9 +222,7 @@ class DebugSessionTest : DebugTestCase() {
     }
 
     /**
-     * T313 (E4 2026-11-27 P9.2 item 7): saving a project is a background task of its own, so the status bar says
-     * "Saving project ... to ..." instead of LSP4IJ's "Launching"; the session goes on once the copy on the phone is
-     * the same.
+     * The project save uses the debugger's launch indicator. The session goes on once the device copy matches.
      */
     fun testAProjectDebugSaysItSavesTheProject() = withDevices { devices, port ->
         val probe = probe()
@@ -235,22 +235,50 @@ class DebugSessionTest : DebugTestCase() {
         Files.writeString(dir.resolve("main.js"), SCRIPT)
         Files.writeString(dir.resolve("lib/a.js"), "module.exports = 1;\n")
         val remote = fake.fs.workingDir + "/demo-app"
-        val titles = CopyOnWriteArrayList<String>()
-        AutoJs6DebugSession.testProgress = { title ->
-            titles += title
-            // The phone stores the project (the fake does not unpack the archive).
-            for (relative in listOf("project.json", "main.js", "lib/a.js")) {
+        val indicators = CopyOnWriteArrayList<ProgressIndicator>()
+        AutoJs6DebugSession.testProgress = { indicator ->
+            indicators += indicator
+            // The fake does not unpack the archive. Leave one file outstanding until the save is visible.
+            for (relative in listOf("project.json", "main.js")) {
                 fake.fs.writeFile("$remote/$relative", Files.readAllBytes(dir.resolve(relative)))
             }
         }
 
         val tracked = startDebug(DebugSettings(name = "Demo App", path = dir.toString(), isProject = true))
+        val title = AutoJs6Bundle.message("debug.project.saving.progress", "Demo App", "Fake Phone")
+        val partial = AutoJs6Bundle.message("debug.project.saving.percent", title, 66)
+        val details = AutoJs6Bundle.message("debug.project.saving.left", 1, 3)
+        waitUntil("the collapsed launch text and file progress", 15_000) {
+            indicators.singleOrNull()?.let {
+                it.text == partial && it.text2 == details && !it.isIndeterminate && it.fraction == 2.0 / 3
+            } == true
+        }
+        assertTrue("launch must wait for the device copy", probe.requests("launch").isEmpty())
+        fake.fs.writeFile("$remote/lib/a.js", Files.readAllBytes(dir.resolve("lib/a.js")))
         waitUntil("the launch", 30_000) { probe.requests("launch").isNotEmpty() }
-        assertEquals(listOf(AutoJs6Bundle.message("debug.project.saving.progress", "Demo App", "Fake Phone")), titles)
+        assertFalse("save text left after launch", indicators.single().text.orEmpty().contains(title))
         val console = consoleOf(tracked.session)
         assertEquals(console, 1, console.split(AutoJs6Bundle.message("debug.project.saving", "Demo App", "Fake Phone")).size - 1)
         stopAndAwait(tracked)
         assertEquals(emptyList<String>(), dialogs)
+    }
+
+    fun testCancellingProjectSaveStopsTheLaunch() = withDevices { devices, port ->
+        val probe = probe()
+        connect(debugFake("dbg-cancel-project", "Fake Phone", probe), port, devices)
+        useChannel()
+        val dir = tempDir().resolve("cancel-project")
+        Files.createDirectories(dir)
+        Files.writeString(dir.resolve("project.json"), PROJECT_JSON)
+        Files.writeString(dir.resolve("main.js"), SCRIPT)
+        val saving = AtomicReference<ProgressIndicator>()
+        AutoJs6DebugSession.testProgress = saving::set
+        val tracked = startDebug(DebugSettings(name = "Cancel save", path = dir.toString(), isProject = true))
+        waitUntil("the project save to start", 15_000) { saving.get() != null }
+        saving.get().cancel()
+        waitUntil("the cancelled launch to end", 15_000) { tracked.session.isStopped }
+        assertTrue("a cancelled save sent a launch", probe.requests("launch").isEmpty())
+        assertFalse(consoleOf(tracked.session).contains("CancellationException"))
     }
 
     private fun assertStartFailureConsole(console: String, text: String) {

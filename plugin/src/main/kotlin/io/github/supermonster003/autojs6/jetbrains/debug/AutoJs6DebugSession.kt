@@ -12,10 +12,8 @@ import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProgressIndicator
-import com.intellij.openapi.progress.ProgressManager
-import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogBuilder
@@ -62,7 +60,6 @@ import io.github.supermonster003.autojs6.jetbrains.run.AutoJs6RunService
 import io.github.supermonster003.autojs6.jetbrains.run.ScriptSources
 import java.io.IOException
 import java.util.concurrent.CancellationException
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -73,7 +70,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * One debug session on the IDE side (3-Probe P9.2 item 2, T221): prepares it in the background (`debug.info` /
  * `debug.start`, the channel to 3-Probe Debugger, the source) and owns the loopback relay that LSP4IJ connects to.
  *
- * - LAUNCH: the process handler calls [prepare], then [startRelay], and prints the ready line.
+ * - LAUNCH: the process handler starts the relay and prints its ready line. For a project the DAP client calls [prepare]
+ *   with the launch indicator before connecting. Other launches prepare before the handler starts the relay.
  * - ATTACH: the relay is started at once and [prepare] runs when LSP4IJ connects (in the relay's connector).
  *
  * Nothing here runs on the EDT. Logs name commands and events only (no arguments, no keys).
@@ -204,11 +202,14 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
      * error. [status] gets progress texts for the console. Throws [DebugProblemException], [ExecutionException] with a
      * message for the user, or [CancellationException].
      */
-    fun prepare(status: (String) -> Unit = {}): Prepared = synchronized(lock) {
+    fun prepare(status: (String) -> Unit = {}): Prepared = prepare(null, status)
+
+    /** [indicator] is the debugger's launch task when preparing a project. */
+    fun prepare(indicator: ProgressIndicator?, status: (String) -> Unit): Prepared = synchronized(lock) {
         prepared?.let { return it }
         failure?.let { throw it }
         try {
-            val result = doPrepare(status)
+            val result = doPrepare(indicator, status)
             // Published before the check, so a concurrent close() either sees it or is seen here (T301 g).
             prepared = result
             if (cancelled) {
@@ -222,15 +223,17 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         }
     }
 
-    private fun doPrepare(status: (String) -> Unit): Prepared {
+    private fun doPrepare(indicator: ProgressIndicator?, status: (String) -> Unit): Prepared {
         checkCancelled()
+        indicator?.checkCanceled()
         if (!device.isAttached) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
         status(AutoJs6Bundle.message("debug.console.preparing", spec.source.label, deviceName))
-        val ready = DebugBootstrap.ready(device, device.device?.appVersion.orEmpty(), { cancelled }) { LOG.info("bootstrap: $it") }
+        val ready = DebugBootstrap.ready(device, device.device?.appVersion.orEmpty(), { cancelled || indicator?.isCanceled == true }) { LOG.info("bootstrap: $it") }
         checkCancelled()
         val arguments = JsonObject()
-        source(arguments, status)
+        source(arguments, status, indicator)
         checkCancelled()
+        indicator?.checkCanceled()
         val (channel, upstream) = openChannel(ready)
         try {
             arguments.addProperty("childSessions", spec.settings.childSessions && channel.childSessions)
@@ -377,7 +380,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
     }
 
     /** Completes the arguments with the source (VSCode `applySource`, T221). */
-    private fun source(arguments: JsonObject, status: (String) -> Unit) {
+    private fun source(arguments: JsonObject, status: (String) -> Unit, indicator: ProgressIndicator?) {
         when (val source = spec.source) {
             is DebugSource.Script -> {
                 // T301 m: local paths are nio strings, like LSP4IJ's DAPIJUtils.getFilePath.
@@ -385,7 +388,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                 arguments.addProperty("content", ScriptSources.text(source.file))
             }
             is DebugSource.Project -> {
-                val remoteDir = syncProject(source.project, status)
+                val remoteDir = syncProject(source.project, status, indicator ?: EmptyProgressIndicator())
                 val localRoot = source.project.path.toString()
                 arguments.addProperty("project", localRoot)
                 arguments.addProperty("localRoot", localRoot)
@@ -405,18 +408,33 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
      * an incremental `save_project`, then a comparison every 400 ms; after 10 s one full `save_project`; 30 s at most.
      * Returns the device directory.
      */
-    private fun syncProject(autoJs6: AutoJs6Project, status: (String) -> Unit): String {
-        val requests = DeviceRequests(device)
-        val roots = try {
-            requests.roots().get(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        } catch (e: Exception) {
-            throw ExecutionException(AutoJs6Bundle.message("debug.project.no.roots", deviceName, describe(e)), e)
-        }
-        val remoteDir = DebugConfigs.joinRemotePath(roots.workingDir, autoJs6.folderName)
-        val local = ProjectPull.listLocalFiles(autoJs6.path, autoJs6.filter).mapValues { (_, info) -> info.size to Md5.ofFile(info.path) }
+    private fun syncProject(autoJs6: AutoJs6Project, status: (String) -> Unit, indicator: ProgressIndicator): String {
+        val title = AutoJs6Bundle.message("debug.project.saving.progress", autoJs6.name, deviceName)
         status(AutoJs6Bundle.message("debug.project.saving", autoJs6.name, deviceName))
-        return withProgress(AutoJs6Bundle.message("debug.project.saving.progress", autoJs6.name, deviceName)) { indicator ->
-            saveAndCompare(autoJs6, requests, remoteDir, local, indicator)
+        indicator.pushState()
+        try {
+            indicator.checkCanceled()
+            indicator.text = title
+            indicator.text2 = ""
+            indicator.isIndeterminate = true
+            testProgress?.invoke(indicator)
+            val requests = DeviceRequests(device)
+            val roots = try {
+                requests.roots().get(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw ExecutionException(AutoJs6Bundle.message("debug.project.no.roots", deviceName, describe(e)), e)
+            }
+            val remoteDir = DebugConfigs.joinRemotePath(roots.workingDir, autoJs6.folderName)
+            val local = ProjectPull.listLocalFiles(autoJs6.path, autoJs6.filter).mapValues { (_, info) ->
+                checkCancelled()
+                indicator.checkCanceled()
+                info.size to Md5.ofFile(info.path)
+            }
+            return saveAndCompare(autoJs6, requests, remoteDir, local, indicator, title)
+        } finally {
+            indicator.popState()
         }
     }
 
@@ -426,8 +444,22 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         remoteDir: String,
         local: Map<String, Pair<Long, String>>,
         indicator: ProgressIndicator,
+        title: String,
     ): String {
+        fun showProgress(remaining: Int) {
+            if (local.isEmpty()) return
+            val matched = local.size - remaining
+            indicator.fraction = matched.toDouble() / local.size
+            // Only a fully verified device copy gets 100%, even when just one file out of thousands is missing.
+            val percent = matched * 100L / local.size
+            indicator.text = AutoJs6Bundle.message("debug.project.saving.percent", title, percent)
+            indicator.text2 = AutoJs6Bundle.message("debug.project.saving.left", remaining, local.size)
+        }
+
+        checkCancelled()
+        indicator.checkCanceled()
         indicator.isIndeterminate = local.isEmpty()
+        showProgress(local.size)
         send(autoJs6, full = false)
         val started = System.currentTimeMillis()
         var fullSent = false
@@ -450,10 +482,9 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
                 // Not saved yet (the directory may not exist): compare again.
                 local.size
             }
-            if (local.isNotEmpty()) {
-                indicator.fraction = (local.size - differ).toDouble() / local.size
-                indicator.text2 = AutoJs6Bundle.message("debug.project.saving.left", differ, local.size)
-            }
+            checkCancelled()
+            indicator.checkCanceled()
+            showProgress(differ)
             if (differ == 0) return remoteDir
             val elapsed = System.currentTimeMillis() - started
             if (elapsed >= SYNC_TIMEOUT_MILLIS) {
@@ -479,40 +510,6 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
             throw ExecutionException(AutoJs6Bundle.message("debug.project.pack.failed", autoJs6.name, describe(e)), e)
         }
         if (archive == null) throw ExecutionException(AutoJs6Bundle.message("debug.device.gone", deviceName))
-    }
-
-    /**
-     * Runs [work] in a background task titled [title] (T313), so the status bar says what the session waits for instead
-     * of LSP4IJ's generic "Launching"; cancelling the task cancels the session. Blocks this (background) thread until
-     * [work] ends; the session's own cancellation ([close]) ends the wait as well.
-     */
-    private fun <T> withProgress(title: String, work: (ProgressIndicator) -> T): T {
-        val result = CompletableFuture<T>()
-        ProgressManager.getInstance().run(object : Task.Backgroundable(project, title, true) {
-            override fun run(indicator: ProgressIndicator) {
-                testProgress?.invoke(title)
-                try {
-                    result.complete(work(indicator))
-                } catch (e: ProcessCanceledException) {
-                    result.completeExceptionally(CancellationException())
-                } catch (e: Throwable) {
-                    result.completeExceptionally(e)
-                }
-            }
-
-            override fun onCancel() {
-                result.completeExceptionally(CancellationException())
-            }
-        })
-        while (true) {
-            try {
-                return result.get(PROGRESS_POLL_MILLIS, TimeUnit.MILLISECONDS)
-            } catch (e: TimeoutException) {
-                checkCancelled()
-            } catch (e: java.util.concurrent.ExecutionException) {
-                throw e.cause ?: e
-            }
-        }
     }
 
     /**
@@ -602,8 +599,8 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
     /* The relay. */
 
     /**
-     * Starts the loopback relay (once). LAUNCH calls it after [prepare]; ATTACH before, and the relay prepares when
-     * LSP4IJ connects. [onFinished] runs once when the relay ended (T301 g).
+     * Starts the loopback relay (once). A launch is prepared before LSP4IJ connects. An attach prepares on connection.
+     * [onFinished] runs once when the relay ended (T301 g).
      */
     fun startRelay(onFinished: () -> Unit = {}): DapRelayServer = synchronized(relayLock) {
         relay?.let { return it }
@@ -639,7 +636,7 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
     private fun connect(index: Int): DapRelaySession {
         if (index == 0) {
             val prepared = try {
-                prepare()
+                if (spec.request == DebugRequest.ATTACH) prepare() else this.prepared ?: throw CancellationException()
             } catch (e: Throwable) {
                 val text = report(e)
                 throw DapRelayRefusedException(text ?: AutoJs6Bundle.message("debug.relay.cancelled"), e)
@@ -855,12 +852,11 @@ class AutoJs6DebugSession(val project: Project, val spec: DebugSpec) {
         private const val UPLOAD_SETTLE_MILLIS = 300L
         private const val UPLOAD_WAIT_MILLIS = 5_000L
         private const val UPLOAD_POLL_MILLIS = 200L
-        private const val PROGRESS_POLL_MILLIS = 200L
 
-        /** Test seam: gets the title of each background task of a session when it starts (T313). */
+        /** Test seam: observes the launch indicator at the start of a project save. */
         @Volatile
         @JvmStatic
-        var testProgress: ((String) -> Unit)? = null
+        var testProgress: ((ProgressIndicator) -> Unit)? = null
 
         /** Test seam: the channel to 3-Probe Debugger instead of ADB / LAN / tunnel (platform tests). */
         @Volatile
