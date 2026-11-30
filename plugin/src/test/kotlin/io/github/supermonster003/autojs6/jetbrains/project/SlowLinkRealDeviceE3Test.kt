@@ -32,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * No taps on the phone and no Wi-Fi: server mode is switched on by the helper script (as in [ProjectRealDeviceE3Test]),
  * and the plugin connects to a local port ([SlowLink]) that passes everything on through `adb forward`, the direction to
- * the device at 1 MiB/s. The project is a folder `jb-q239-e3-<random>` with a 36 MiB file that does not compress, deleted
+ * the device at 1 MiB/s (`AUTOJS6_E3_KIB_PER_SECOND` sets another rate). The project is a folder `jb-q239-e3-<random>` with a 36 MiB file that does not compress, deleted
  * on the device at the end and checked to be gone; server mode, discovery and forwards are left as found. Device ids are
  * not printed. About 3 minutes.
  *
@@ -40,10 +40,15 @@ import java.util.concurrent.CopyOnWriteArrayList
  * the ping is behind the archive. The project is saved right after connecting: AutoJs6 looks at its heartbeat every 20 s
  * and sends its own ping only after 20 s without a whole message, so the first one would come after 40 s - nothing
  * arrives from the device during the transfer. AutoJs6 itself drops a connection after 60 s without a whole message.
+ *
+ * That is AutoJs6 without 3-Probe Q240 (6.8.0). With it (6.8.1) received bytes count, so that the rate may be lower (a
+ * transfer of 90 s at 400 KiB/s), and AutoJs6 pings every 5 s while the archive arrives, so that the IDE is not silent
+ * long enough to send a ping itself.
  */
 class SlowLinkRealDeviceE3Test : RunTestCase() {
 
     private val serial: String? = System.getenv("AUTOJS6_E3_SERIAL")?.trim()?.takeIf { it.isNotEmpty() }
+    private val bytesPerSecond = (System.getenv("AUTOJS6_E3_KIB_PER_SECOND")?.trim()?.toIntOrNull() ?: 1024) * 1024
     private val results = ArrayList<String>()
     private val prefix = "jb-q239-e3-" + UUID.randomUUID().toString().replace("-", "").take(8)
 
@@ -84,7 +89,7 @@ class SlowLinkRealDeviceE3Test : RunTestCase() {
             Thread.sleep(QUIET_MILLIS)
             val forward = device.adb("forward", "tcp:0", "tcp:$DEVICE_PORT").trim().toInt()
             try {
-                SlowLink(forward).use { link -> slowLinkChecks(link) }
+                SlowLink(forward, bytesPerSecond).use { link -> slowLinkChecks(link) }
             } catch (e: Throwable) {
                 check("no unexpected error", false, e.toString().lines().first().take(300))
             } finally {
@@ -134,11 +139,16 @@ class SlowLinkRealDeviceE3Test : RunTestCase() {
             service.saveProject(target, listOf(connection)) { outcome = it }
             pollFor(30_000) { outcome }
             check("the project is sent", outcome?.sent == listOf(connection) && outcome?.error == null, outcome?.error?.toString())
-            pollFor(120_000) { (!connection.isOpen || link.forwarded - before >= FILE_BYTES).takeIf { it } }
+            var silence = 0L
+            pollFor(60_000L + 2_000L * FILE_BYTES / bytesPerSecond) {
+                silence = maxOf(silence, connection.idleMillis)
+                (!connection.isOpen || link.forwarded - before >= FILE_BYTES).takeIf { it }
+            }
             val seconds = (System.nanoTime() - started) / 1_000_000_000
             check("the connection outlives a transfer that is longer than the heartbeat", connection.isAttached && seconds > 30,
                 "$seconds s, ${(link.forwarded - before) / 1024} KiB passed on, ${connection.closeFuture.getNow(null) ?: "connected"}")
-            check("a ping waited behind the archive", connection.pingsSent >= 1, "${connection.pingsSent} ping(s)")
+            check("a ping waited behind the archive, or AutoJs6 sent its own meanwhile", connection.pingsSent >= 1 || silence < 10_000,
+                "${connection.pingsSent} ping(s), longest silence $silence ms")
             if (connection.isAttached) {
                 val arrived = pollFor(30_000) { device.files(remote).takeIf { files -> files == local && local.all { device.md5("$remote/$it") == md5(dir.resolve(it)) } } }
                 check("the project arrives (md5)", arrived != null, device.files(remote).sorted().joinToString())
@@ -183,8 +193,8 @@ class SlowLinkRealDeviceE3Test : RunTestCase() {
         assertTrue("E3 failures:\n" + failed.joinToString("\n"), failed.isEmpty())
     }
 
-    /** A port of this computer that passes everything on to [target] and back, towards [target] at 1 MiB/s. */
-    private class SlowLink(private val target: Int) : AutoCloseable {
+    /** A port of this computer that passes everything on to [target] and back, towards [target] at [bytesPerSecond]. */
+    private class SlowLink(private val target: Int, private val bytesPerSecond: Int) : AutoCloseable {
         private val server = ServerSocket()
         private val sockets = CopyOnWriteArrayList<Socket>()
         private val threads = CopyOnWriteArrayList<Thread>()
@@ -217,7 +227,7 @@ class SlowLinkRealDeviceE3Test : RunTestCase() {
                 if (read < 0) break
                 to.getOutputStream().write(buffer, 0, read)
                 forwarded += read
-                free = maxOf(free, System.nanoTime() - 100_000_000L) + read * 1_000_000_000L / BYTES_PER_SECOND
+                free = maxOf(free, System.nanoTime() - 100_000_000L) + read * 1_000_000_000L / bytesPerSecond
                 val millis = (free - System.nanoTime()) / 1_000_000
                 if (millis > 0) Thread.sleep(millis)
             }
@@ -247,7 +257,6 @@ class SlowLinkRealDeviceE3Test : RunTestCase() {
         const val DEVICE_PORT = 7347
         const val QUIET_MILLIS = 40_000L
         const val FILE_BYTES = 36 * 1024 * 1024
-        const val BYTES_PER_SECOND = 1024 * 1024
         const val CHUNK = 16 * 1024
     }
 }
