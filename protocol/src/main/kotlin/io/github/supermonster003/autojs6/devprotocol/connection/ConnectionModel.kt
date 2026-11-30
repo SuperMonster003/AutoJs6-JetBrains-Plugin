@@ -18,7 +18,7 @@ data class ConnectionOptions(
     val handshakeTimeoutMillis: Long = 6_000,
     /** Idle time before a ping is sent; 0 disables the heartbeat. */
     val heartbeatIntervalMillis: Long = 15_000,
-    /** Time to wait for any inbound data after a ping. */
+    /** Time to wait for any inbound data after a ping; behind a large frame, counted from when the device last took bytes of it. */
     val heartbeatTimeoutMillis: Long = 10_000,
     /** Reconnect after an unexpected disconnect of a connection this side opened. */
     val autoReconnect: Boolean = true,

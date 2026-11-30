@@ -18,7 +18,9 @@ import io.github.supermonster003.autojs6.devprotocol.message.ScriptEndReason
 import io.github.supermonster003.autojs6.devprotocol.message.ScriptEvent
 import io.github.supermonster003.autojs6.devprotocol.message.ScriptEventKind
 import java.io.BufferedOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -70,6 +72,9 @@ class FakeBehavior {
     /** Close the socket without `bye` as soon as the IDE's hello arrives (a device rejecting the IDE). */
     @Volatile var closeAfterClientHello: Boolean = false
 
+    /** Pause after every read of at most 64 KiB (a slow link); 0 reads at full speed. See `receiveBufferSize` of [FakeAutoJs6.listen]. */
+    @Volatile var readPauseMillis: Long = 0
+
     /** Device-side idle ping interval; 0 disables (the real device pings after 20 s). */
     @Volatile var pingIntervalMillis: Long = 0
 
@@ -117,8 +122,10 @@ class FakeAutoJs6(val behavior: FakeBehavior = FakeBehavior()) : AutoCloseable {
 
     /* Server mode. */
 
-    fun listen(port: Int = 0, host: String = "127.0.0.1"): Int {
+    /** [receiveBufferSize] bounds what the system reads ahead of a slow [FakeBehavior.readPauseMillis]. */
+    fun listen(port: Int = 0, host: String = "127.0.0.1", receiveBufferSize: Int? = null): Int {
         val socket = ServerSocket()
+        receiveBufferSize?.let { socket.receiveBufferSize = it }
         // Tests restart a device on the same port right after closing it; connections in TIME_WAIT must not block that.
         socket.reuseAddress = true
         socket.bind(InetSocketAddress(InetAddress.getByName(host), port))
@@ -261,7 +268,7 @@ class FakePeer internal constructor(private val device: FakeAutoJs6, val socket:
 
     private fun readLoop() {
         try {
-            val reader = FrameReader(socket.getInputStream())
+            val reader = FrameReader(LinkInputStream(socket.getInputStream()))
             while (true) {
                 val frame = reader.read() ?: break
                 lastInboundAt = System.currentTimeMillis()
@@ -283,6 +290,17 @@ class FakePeer internal constructor(private val device: FakeAutoJs6, val socket:
         } finally {
             closeSocket()
             closed.complete(Unit)
+        }
+    }
+
+    /** The link to the device: slow while [FakeBehavior.readPauseMillis] is set. */
+    private inner class LinkInputStream(input: InputStream) : FilterInputStream(input) {
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val pause = device.behavior.readPauseMillis
+            if (pause <= 0) return super.read(b, off, len)
+            val count = super.read(b, off, minOf(len, 64 * 1024))
+            Thread.sleep(pause)
+            return count
         }
     }
 

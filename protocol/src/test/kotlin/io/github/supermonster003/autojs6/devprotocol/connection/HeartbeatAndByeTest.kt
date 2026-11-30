@@ -8,6 +8,7 @@ import io.github.supermonster003.autojs6.devprotocol.message.ByeReason
 import io.github.supermonster003.autojs6.devprotocol.message.MessageCodec
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
 import io.github.supermonster003.autojs6.devprotocol.message.Messages
+import io.github.supermonster003.autojs6.devprotocol.testing.FakeAutoJs6
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -90,6 +91,58 @@ class HeartbeatAndByeTest {
         }
         assertTrue(connection.isAttached, "${connection.closeFuture.getNow(null)}")
         await("the line of the frame") { harness.events.logs == listOf(line) }
+    }
+
+    @Test
+    fun aDeviceThatKeepsReadingALargeFrameIsNotDropped() {
+        // 3-Probe Q239: the ping waits behind the frame, whose transfer (6 s) takes a multiple of interval + timeout. The send
+        // buffer must be small as well: what Linux keeps in there by itself (1 to 2 MiB) takes longer than the timeout here.
+        val (fake, connection) = slowLink(readPauseMillis = 100, timeoutMillis = 1_500)
+        val frame = ByteArray(4 * 1024 * 1024)
+        assertTrue(connection.sendBytes(frame))
+        await("the frame at the device", 60_000) { fake.peers[0].receivedBytes.isNotEmpty() || !connection.isOpen }
+        assertTrue(connection.isAttached, "${connection.closeFuture.getNow(null)}")
+        assertEquals(frame.size, fake.peers[0].receivedBytes.single().size)
+        assertTrue(connection.pingsSent >= 1, "a ping waited behind the frame")
+        Thread.sleep(2_500)
+        assertTrue(connection.isAttached, "the pings after the frame are answered: ${connection.closeFuture.getNow(null)}")
+        assertTrue(fake.peers[0].messages(MessageType.PING).isNotEmpty())
+    }
+
+    @Test
+    fun aDeviceThatStopsReadingALargeFrameIsDropped() {
+        val (fake, connection) = slowLink(readPauseMillis = 60_000, timeoutMillis = 700)
+        val started = System.nanoTime()
+        assertTrue(connection.sendBytes(ByteArray(16 * 1024 * 1024)))
+        assertEquals(DisconnectReason.HeartbeatTimeout, connection.closeFuture.await(10_000))
+        val millis = (System.nanoTime() - started) / 1_000_000
+        assertTrue(millis < 5_000, "dropped after interval + timeout, not later ($millis ms)")
+        assertTrue(fake.peers[0].receivedBytes.isEmpty())
+    }
+
+    @Test
+    fun outgoingTrafficDoesNotHideASilentDevice() {
+        harness.options = harness.options.copy(autoReconnect = false)
+        val (_, target) = harness.serverFake { behavior.answerPings = false }
+        val connection = harness.connect(target)
+        // Nothing comes back for these, and all of them fit into the socket's buffers.
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (connection.isOpen && System.nanoTime() < deadline) {
+            connection.send(Messages.log("from the IDE"))
+            Thread.sleep(20)
+        }
+        assertFalse(connection.isOpen, "dropped while the messages went out")
+        assertEquals(DisconnectReason.HeartbeatTimeout, connection.closeFuture.await(1_000))
+    }
+
+    /** A connection to a device on a slow link: one read of at most 64 KiB, then a pause. */
+    private fun slowLink(readPauseMillis: Long, timeoutMillis: Long): Pair<FakeAutoJs6, DeviceConnection> {
+        harness.options = harness.options.copy(heartbeatIntervalMillis = 200, heartbeatTimeoutMillis = timeoutMillis, autoReconnect = false)
+        val fake = harness.fake()
+        val port = fake.listen(receiveBufferSize = 64 * 1024)
+        val connection = harness.connect(ConnectionTarget.lan("127.0.0.1", port))
+        fake.behavior.readPauseMillis = readPauseMillis
+        return fake to connection
     }
 
     @Test

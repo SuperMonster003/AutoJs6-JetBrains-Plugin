@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/30",
       "entries": [
         {
           "category": "hint",
@@ -41,6 +41,10 @@
         {
           "category": "feature",
           "text": "Progress of each device when deploying to several devices: how many devices have ended and the step each device is at (downloading, installing, handing the pack to AutoJs6, applying it); making a companion pack shows what is being downloaded and written"
+        },
+        {
+          "category": "fix",
+          "text": "Issue where running or saving a large project over a slow connection (a transfer of more than about 25 seconds) could make the IDE take the device for unresponsive and disconnect it in the middle of the transfer"
         },
         {
           "category": "improvement",

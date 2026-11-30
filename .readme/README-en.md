@@ -167,7 +167,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 
 ### v1.1.0
 
-###### 2026/11/28
+###### 2026/11/30
 
 * `Hint` Debugging needs the LSP4IJ plugin 0.30.0 or later in the IDE (an optional dependency, offered for installation when missing), and AutoJs6 6.8.1 or later with the 3-Probe Debugger plugin on the device (a newly installed one has to be turned on in the plugin center of AutoJs6 first); the automatic attach of Node.js scripts needs an IDE with the JavaScript debugger (WebStorm, IntelliJ IDEA Ultimate); debugging TypeScript scripts works best with the TypeScript plugin 0.7.0 or later, debugging Node.js scripts needs the Node.js runtime plugin 2.2.0 or later
 * `Hint` The plugin list, the progress of each device and the safe cancel of the companion pack actions need the command line `autojs6-companion` 1.2.0 or later (`npm install -g autojs6-companion@latest`); with the command line 1.1.0 the companion pack actions work as before (plugin names typed by hand, no progress of each device, cancelling only stops waiting)
@@ -177,6 +177,7 @@ The plugin collects no telemetry. It only accesses the network for device connec
 * `Feature` Child scripts: scripts started by `engines.execScript` / `execScriptFile` are debugged in the same session, or each in a debug session of its own
 * `Feature` Plugin list of the official index for making a companion pack: check the plugins to add, filter by title, name or package name, and see the description, package name, ABIs and required AutoJs6 version of the selected plugin; plugins not in the list can still be typed in `Other plugins`
 * `Feature` Progress of each device when deploying to several devices: how many devices have ended and the step each device is at (downloading, installing, handing the pack to AutoJs6, applying it); making a companion pack shows what is being downloaded and written
+* `Fix` Issue where running or saving a large project over a slow connection (a transfer of more than about 25 seconds) could make the IDE take the device for unresponsive and disconnect it in the middle of the transfer
 * `Improvement` Improved cancelling of deploying and making companion packs into a safe cancel: a deployment stops after the current step and leaves out the steps not begun, the devices and steps left out are listed in the `Companion Pack` tab, and deploying again completes them; a make cancelled before the pack is written leaves no file
 
 ### v1.0.0

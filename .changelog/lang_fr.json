@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/30",
       "entries": [
         {
           "category": "hint",
@@ -41,6 +41,10 @@
         {
           "category": "feature",
           "text": "Progression par appareil lors d'un déploiement sur plusieurs appareils: le nombre d'appareils terminés et l'étape en cours sur chaque appareil (téléchargement, installation, remise du pack à AutoJs6, application); la création d'un pack compagnon affiche ce qui est téléchargé et écrit"
+        },
+        {
+          "category": "fix",
+          "text": "Problème où, sur une connexion lente, exécuter ou enregistrer un projet volumineux (transfert de plus d'environ 25 secondes) pouvait amener l'IDE à considérer l'appareil comme ne répondant plus et à le déconnecter en plein transfert"
         },
         {
           "category": "improvement",

@@ -67,6 +67,8 @@ class RealDeviceE3Test : BasePlatformTestCase() {
         val clientNormallyBefore = Regex(" clientNormally=(\\w+)").find(before)?.groupValues?.get(1) ?: "true"
         var reversePort = 0
         var deviceId: String? = null
+        // The hello of a real IDE carries the plugin version; hosts with P7.1 refuse "unknown" in client mode (T188).
+        AutoJs6DeviceService.testClientVersion = System.getProperty("autojs6.pluginVersion")
         try {
             ConnectionTestSupport.withSettings({ serverPort = freePort(); listenOnStartup = false; restoreOnStartup = true; confirmUnknownDevices = true }) {
                 if (serverBefore) device.helper("server-stop", "false", expect = Regex("^server-stop"))
@@ -77,6 +79,7 @@ class RealDeviceE3Test : BasePlatformTestCase() {
                 reversePort = clientModeChecks(device)
             }
         } finally {
+            AutoJs6DeviceService.testClientVersion = null
             if (reversePort > 0) device.adb("reverse", "--remove", "tcp:$reversePort")
             device.helper("client-stop", expect = Regex("^client-stop"))
             device.helper("client-normally", clientNormallyBefore, expect = Regex("^client-normally"))

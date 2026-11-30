@@ -28,7 +28,9 @@ import java.io.EOFException
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.Socket
+import java.net.SocketException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -125,13 +127,20 @@ class DeviceConnection internal constructor(
     @Volatile
     private var lastInboundNanos = System.nanoTime()
 
+    /** When the socket last took bytes of an outgoing frame ([System.nanoTime]); a blocked write leaves it as it was. */
+    @Volatile
+    private var lastOutboundNanos = System.nanoTime()
+
     private var handshakeTimer: ScheduledFuture<*>? = null
     private var heartbeatTimer: ScheduledFuture<*>? = null
     @Volatile
     private var pingTimeout: ScheduledFuture<*>? = null
 
-    /** When the pending ping was sent ([System.nanoTime]); guarded by [lock]. */
+    /** When the pending ping was queued ([System.nanoTime]); guarded by [lock]. */
     private var pingSentAt = 0L
+
+    /** When the pending ping was handed to the socket; `null` while it waits behind other frames. Guarded by [lock]. */
+    private var pingWrittenAt: Long? = null
     private var readerThread: Thread? = null
     private var writerThread: Thread? = null
 
@@ -181,7 +190,14 @@ class DeviceConnection internal constructor(
 
     internal fun start() {
         val input = ActivityInputStream(socket.getInputStream()) { onInboundActivity() }
-        val output = BufferedOutputStream(socket.getOutputStream(), 64 * 1024)
+        try {
+            // Bytes that only reached the system's buffer say nothing about the device. Keep few of them, so that a ping
+            // behind a large frame is written when the device has read nearly all of that frame ([onPingTimeout]).
+            socket.sendBufferSize = SEND_BUFFER_BYTES
+        } catch (e: SocketException) {
+            logger.debug("send buffer size unchanged ($this): ${e.message}")
+        }
+        val output = BufferedOutputStream(ActivityOutputStream(socket.getOutputStream()) { lastOutboundNanos = System.nanoTime() }, 64 * 1024)
         val handshakeTimeout = options.handshakeTimeoutMillis
         synchronized(lock) {
             handshakeTimer = runtime.schedule(handshakeTimeout) {
@@ -215,9 +231,12 @@ class DeviceConnection internal constructor(
     /* Sending. */
 
     /** Queues a JSON message. Messages without an id get the next one (pongs keep none). Returns `false` once closed. */
-    fun send(message: Message): Boolean {
+    fun send(message: Message): Boolean = send(message, onWritten = null)
+
+    /** [onWritten] runs on the writer thread once the socket took the whole frame. */
+    private fun send(message: Message, onWritten: (() -> Unit)?): Boolean {
         val withId = if (message.id == null && message.type != MessageType.PONG) message.withId(nextId.getAndIncrement()) else message
-        return enqueue(Outgoing.FrameOut(FrameType.JSON, MessageCodec.encode(withId), withId.type))
+        return enqueue(Outgoing.FrameOut(FrameType.JSON, MessageCodec.encode(withId), withId.type, onWritten))
     }
 
     /** Queues a BYTES frame (project zip archives). Throws for payloads over the frame limit. */
@@ -435,18 +454,39 @@ class DeviceConnection internal constructor(
             pingCount.incrementAndGet()
             // Armed before the ping goes out: on loopback the pong can arrive before send() returns.
             val sentAt = System.nanoTime()
+            val timeout = current.heartbeatTimeoutMillis
             pingSentAt = sentAt
-            pingTimeout = runtime.schedule(current.heartbeatTimeoutMillis) { onPingTimeout(sentAt) }
-            send(Messages.ping(System.currentTimeMillis()))
+            pingWrittenAt = null
+            pingTimeout = runtime.schedule(timeout) { onPingTimeout(sentAt, timeout) }
+            send(Messages.ping(System.currentTimeMillis()), onWritten = { onPingWritten(sentAt) })
         }
     }
 
-    private fun onPingTimeout(sentAt: Long) {
+    private fun onPingWritten(sentAt: Long) {
+        synchronized(lock) {
+            if (pingSentAt == sentAt) pingWrittenAt = System.nanoTime()
+        }
+    }
+
+    /**
+     * No inbound byte for [timeout] milliseconds after a ping. The device cannot answer it before it has read what was sent
+     * earlier, and one large frame (a project archive) on a slow network takes longer than that. The time therefore counts
+     * from when the ping was written and, while it still waits behind other frames, from when the device last took bytes of
+     * them. Other outgoing traffic does not count: a device that stopped reading or answering is dropped as before
+     * (3-Probe Q239, T325).
+     */
+    private fun onPingTimeout(sentAt: Long, timeout: Long) {
         synchronized(lock) {
             if (pingSentAt != sentAt) return // A stale timer whose cancel came too late; a newer ping is pending.
             pingTimeout = null
+            if (state == ConnectionState.CLOSED) return
             // Anything received after the ping proves the peer is alive, even if the cancel raced with this timer.
             if (lastInboundNanos - sentAt >= 0) return
+            val waited = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - (pingWrittenAt ?: lastOutboundNanos))
+            if (waited < timeout) {
+                pingTimeout = runtime.schedule(timeout - waited) { onPingTimeout(sentAt, timeout) }
+                return
+            }
         }
         logger.warn("heartbeat timed out ($this)")
         setLocalReason(DisconnectReason.HeartbeatTimeout)
@@ -474,7 +514,8 @@ class DeviceConnection internal constructor(
                     is Outgoing.FrameOut -> {
                         if (item.label != MessageType.PING && item.label != MessageType.PONG) logger.debug(">> $this: ${item.label} (${item.payload.size} bytes)")
                         FrameEncoder.write(output, item.type, item.payload)
-                        if (outgoing.isEmpty()) output.flush()
+                        if (outgoing.isEmpty() || item.onWritten != null) output.flush()
+                        item.onWritten?.invoke()
                     }
                     Outgoing.HalfClose -> {
                         output.flush()
@@ -562,7 +603,7 @@ class DeviceConnection internal constructor(
     }
 
     private sealed class Outgoing {
-        class FrameOut(val type: FrameType, val payload: ByteArray, val label: String) : Outgoing()
+        class FrameOut(val type: FrameType, val payload: ByteArray, val label: String, val onWritten: (() -> Unit)? = null) : Outgoing()
         object HalfClose : Outgoing()
         object Stop : Outgoing()
     }
@@ -574,8 +615,36 @@ class DeviceConnection internal constructor(
         override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) onActivity() }
     }
 
+    /** Writes in slices and reports each one the socket took, so that a large frame on a slow network shows its progress. */
+    private class ActivityOutputStream(private val output: OutputStream, private val onProgress: () -> Unit) : OutputStream() {
+        override fun write(b: Int) {
+            output.write(b)
+            onProgress()
+        }
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            var done = 0
+            while (done < len) {
+                val count = minOf(WRITE_SLICE_BYTES, len - done)
+                output.write(b, off + done, count)
+                done += count
+                onProgress()
+            }
+        }
+
+        override fun flush() = output.flush()
+
+        override fun close() = output.close()
+    }
+
     companion object {
         private val SEQUENCE = AtomicLong()
+
+        /** Largest piece of a frame written at once. */
+        private const val WRITE_SLICE_BYTES: Int = 16 * 1024
+
+        /** Bound of the system's send buffer; enough for 25 MB/s at 10 ms round trip time. */
+        private const val SEND_BUFFER_BYTES: Int = 256 * 1024
 
         /** Time the device gets to close its side after our last frame (`bye`, rejecting hello). */
         internal const val GRACEFUL_CLOSE_MILLIS: Long = 500

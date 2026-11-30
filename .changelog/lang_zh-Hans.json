@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/30",
       "entries": [
         {
           "category": "hint",
@@ -41,6 +41,10 @@
         {
           "category": "feature",
           "text": "部署到多台设备时按设备显示进度: 已结束的台数, 以及每台设备正在进行的步骤 (下载, 安装, 交给 AutoJs6, 应用); 制作伴生包时显示正在下载与写入的内容"
+        },
+        {
+          "category": "fix",
+          "text": "连接较慢时, 运行或保存较大的项目 (传输超过约 25 秒) 可能在传输途中被 IDE 误判为设备没有响应而断开连接的问题"
         },
         {
           "category": "improvement",

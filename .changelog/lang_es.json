@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/30",
       "entries": [
         {
           "category": "hint",
@@ -41,6 +41,10 @@
         {
           "category": "feature",
           "text": "Progreso por dispositivo al desplegar en varios dispositivos: cuántos dispositivos han terminado y el paso en que está cada uno (descarga, instalación, entrega del paquete a AutoJs6, aplicación); al crear un paquete complementario se muestra lo que se descarga y se escribe"
+        },
+        {
+          "category": "fix",
+          "text": "Problema por el que, con una conexión lenta, al ejecutar o guardar un proyecto grande (transferencia de más de unos 25 segundos) el IDE podía dar el dispositivo por inactivo y desconectarlo en plena transferencia"
         },
         {
           "category": "improvement",

@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/28",
+      "released_date": "2026/11/30",
       "entries": [
         {
           "category": "hint",
@@ -41,6 +41,10 @@
         {
           "category": "feature",
           "text": "部署到多臺裝置時依裝置顯示進度: 已結束的臺數, 以及每臺裝置正在進行的步驟 (下載, 安裝, 交給 AutoJs6, 套用); 製作伴生包時顯示正在下載與寫入的內容"
+        },
+        {
+          "category": "fix",
+          "text": "連線較慢時, 執行或儲存較大的專案 (傳輸超過約 25 秒) 可能在傳輸途中被 IDE 誤判為裝置沒有回應而中斷連線的問題"
         },
         {
           "category": "improvement",
