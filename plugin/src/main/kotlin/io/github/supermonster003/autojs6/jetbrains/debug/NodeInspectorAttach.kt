@@ -228,8 +228,8 @@ class NodeInspectorAttach(private val project: Project, private val console: (St
         fun devtoolsOffer(name: String, port: Int, devtools: String?, waitMillis: Long?): DevtoolsOffer {
             val target = "$LOOPBACK:$port"
             val lines = buildList {
-                add(AutoJs6Bundle.message("debug.node.devtools", name, port.toString()))
-                add(AutoJs6Bundle.message("debug.node.devtools.entry"))
+                add(AutoJs6Bundle.message("debug.node.devtools", port.toString()))
+                add(AutoJs6Bundle.message("debug.node.devtools.entry", name))
                 add(AutoJs6Bundle.message("debug.node.devtools.configure", target))
                 waitMillis?.takeIf { it > 0 }?.let { add(AutoJs6Bundle.message("debug.node.devtools.wait", (it + 999) / 1000)) }
                 if (devtools != null) add(AutoJs6Bundle.message("debug.node.devtools.direct", devtools))

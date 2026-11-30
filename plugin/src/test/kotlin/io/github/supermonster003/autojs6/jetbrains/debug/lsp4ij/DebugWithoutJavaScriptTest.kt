@@ -99,8 +99,8 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
             // 3-Probe Debugger reported and the direct address (T315, T317).
             val target = "127.0.0.1:${inspector.address.port}"
             val lines = listOf(
-                AutoJs6Bundle.message("debug.node.devtools", "server.node.js", inspector.address.port.toString()),
-                AutoJs6Bundle.message("debug.node.devtools.entry"),
+                AutoJs6Bundle.message("debug.node.devtools", inspector.address.port.toString()),
+                AutoJs6Bundle.message("debug.node.devtools.entry", "server.node.js"),
                 AutoJs6Bundle.message("debug.node.devtools.configure", target),
                 AutoJs6Bundle.message("debug.node.devtools.wait", wait / 1000),
                 AutoJs6Bundle.message("debug.node.devtools.direct", devtools),
@@ -130,17 +130,17 @@ class DebugWithoutJavaScriptTest : DebugTestCase() {
         val offer = NodeInspectorAttach.devtoolsOffer("a.node.js", NodeAttach.DEVTOOLS_DEFAULT_PORT, null, null)
         assertEquals(
             listOf(
-                AutoJs6Bundle.message("debug.node.devtools", "a.node.js", "9229"),
-                AutoJs6Bundle.message("debug.node.devtools.entry"),
+                AutoJs6Bundle.message("debug.node.devtools", "9229"),
+                AutoJs6Bundle.message("debug.node.devtools.entry", "a.node.js"),
                 AutoJs6Bundle.message("debug.node.devtools.configure", "127.0.0.1:9229"),
             ),
             offer.lines,
         )
-        // The first sentence (what a collapsed balloon shows) says where to go and by what to find the entry (Q235).
-        assertTrue(offer.lines[0], listOf("a.node.js", "chrome://inspect", "9229", "\"inspect\"").all { it in offer.lines[0] })
-        // What the entry looks like while the script waits: the Inspector's title and URL, not the script name.
-        assertTrue(offer.lines[1], listOf("Node.js[<", "]", "file:///", "Sources").all { it in offer.lines[1] })
-        assertFalse(offer.lines[1], "a.node.js" in offer.lines[1])
+        // A long script name must never push the inspect action out of the collapsed balloon.
+        assertTrue(offer.lines.first(), offer.lines.first().contains("chrome://inspect") && offer.lines.first().endsWith("inspect."))
+        assertTrue(offer.lines.first(), "9229" in offer.lines.first())
+        assertFalse(offer.lines.first(), "a.node.js" in offer.lines.first())
+        assertTrue(offer.lines[1], listOf("Remote Target", "Node.js[<", "file:///", "Sources", "a.node.js").all { it in offer.lines[1] })
         assertEquals(listOf(AutoJs6Bundle.message("debug.node.devtools.copy.target", "127.0.0.1:9229") to "127.0.0.1:9229"), offer.copies)
 
         val devtools = "devtools://devtools/bundled/js_app.html?experiments=true&v8only=true&ws=127.0.0.1:9229/9f1c"

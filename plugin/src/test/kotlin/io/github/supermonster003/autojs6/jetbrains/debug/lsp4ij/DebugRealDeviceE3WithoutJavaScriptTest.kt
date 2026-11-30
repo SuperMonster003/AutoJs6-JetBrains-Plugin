@@ -63,8 +63,8 @@ class DebugRealDeviceE3WithoutJavaScriptTest : DebugRealDeviceE3Base() {
             return
         }
         val steps = listOf(
-            AutoJs6Bundle.message("debug.node.devtools", name, port.toString()),
-            AutoJs6Bundle.message("debug.node.devtools.entry"),
+            AutoJs6Bundle.message("debug.node.devtools", port.toString()),
+            AutoJs6Bundle.message("debug.node.devtools.entry", name),
             AutoJs6Bundle.message("debug.node.devtools.configure", "127.0.0.1:$port"),
             AutoJs6Bundle.message("debug.node.devtools.wait", wait),
         )
