@@ -2,6 +2,7 @@ package io.github.supermonster003.autojs6.devprotocol.request
 
 import com.google.gson.JsonObject
 import io.github.supermonster003.autojs6.devprotocol.ConnectionClosedException
+import io.github.supermonster003.autojs6.devprotocol.FAST_WITHOUT_HEARTBEAT
 import io.github.supermonster003.autojs6.devprotocol.Harness
 import io.github.supermonster003.autojs6.devprotocol.NotConnectedException
 import io.github.supermonster003.autojs6.devprotocol.RemoteAccessDeniedException
@@ -40,7 +41,7 @@ import kotlin.random.Random
 /** P1.7: typed `sys.info` / `fs.*` / `script.run`, error mapping, timeouts, ids, chunked transfers with progress and cancel. */
 class DeviceRequestsTest {
 
-    private val harness = Harness()
+    private val harness = Harness(FAST_WITHOUT_HEARTBEAT)
 
     private lateinit var fake: FakeAutoJs6
     private lateinit var connection: DeviceConnection

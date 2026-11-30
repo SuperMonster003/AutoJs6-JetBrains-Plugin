@@ -38,6 +38,14 @@ val FAST = ConnectionOptions(
     pairingTimeoutMillis = 2_000,
 )
 
+/**
+ * [FAST] without the heartbeat, for tests that move large frames and are not about the heartbeat. [FakePeer] decodes and
+ * answers on its reader thread; a 4 MiB frame in a cold JVM keeps that thread busy for about 130 ms on an idle machine and
+ * for more than 350 ms on a busy one, and pings are not read meanwhile. The 200 ms of [FAST] would therefore measure the
+ * speed of the machine (3-Probe T323: `heartbeat timed out` on the ubuntu runner).
+ */
+val FAST_WITHOUT_HEARTBEAT = FAST.copy(heartbeatIntervalMillis = 0)
+
 val TEST_IDENTITY = ClientIdentity(clientVersion = "1.0.0", ide = "IntelliJ IDEA 2024.2.6", name = "TEST-PC", platform = "win32")
 
 /** Everything a test needs: a runtime, a manager with a recording listener, and cleanup. */

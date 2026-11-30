@@ -2,8 +2,12 @@ package io.github.supermonster003.autojs6.devprotocol.connection
 
 import io.github.supermonster003.autojs6.devprotocol.Harness
 import io.github.supermonster003.autojs6.devprotocol.await
+import io.github.supermonster003.autojs6.devprotocol.frame.FrameEncoder
+import io.github.supermonster003.autojs6.devprotocol.frame.FrameType
 import io.github.supermonster003.autojs6.devprotocol.message.ByeReason
+import io.github.supermonster003.autojs6.devprotocol.message.MessageCodec
 import io.github.supermonster003.autojs6.devprotocol.message.MessageType
+import io.github.supermonster003.autojs6.devprotocol.message.Messages
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -70,6 +74,22 @@ class HeartbeatAndByeTest {
         logger.start()
         logger.join()
         assertTrue(connection.isAttached, "a device that keeps logging is alive even without pongs")
+    }
+
+    @Test
+    fun aLargeFrameInTransitCountsAsLiveness() {
+        // Every inbound byte counts, not only whole frames: this one takes 2 s, the connection would be gone after 1.1 s.
+        harness.options = harness.options.copy(heartbeatIntervalMillis = 200, heartbeatTimeoutMillis = 700)
+        val (fake, target) = harness.serverFake { behavior.answerPings = false }
+        val connection = harness.connect(target)
+        val line = "x".repeat(20_000)
+        val frame = FrameEncoder.encode(FrameType.JSON, MessageCodec.encode(Messages.log(line)))
+        for (piece in frame.toList().chunked(frame.size / 20 + 1)) {
+            assertTrue(fake.peers[0].sendRaw(piece.toByteArray()), "closed in the middle of the frame: ${connection.closeFuture.getNow(null)}")
+            Thread.sleep(100)
+        }
+        assertTrue(connection.isAttached, "${connection.closeFuture.getNow(null)}")
+        await("the line of the frame") { harness.events.logs == listOf(line) }
     }
 
     @Test
