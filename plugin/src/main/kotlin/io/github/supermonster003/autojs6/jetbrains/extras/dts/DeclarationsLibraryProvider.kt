@@ -29,7 +29,7 @@ class DeclarationsLibraryProvider : AdditionalLibraryRootsProvider(), JSSyntheti
     }
 }
 
-/** "AutoJs6 declarations 4.87.0" under External Libraries. */
+/** "AutoJs6 declarations 4.88.0" under External Libraries. */
 class DeclarationsLibrary(private val root: VirtualFile, val version: String) : SyntheticLibrary(), ItemPresentation {
 
     override fun getSourceRoots(): Collection<VirtualFile> = listOf(root)
