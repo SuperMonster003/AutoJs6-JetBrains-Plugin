@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/30",
+      "released_date": "2026/12/05",
       "entries": [
         {
           "category": "hint",
@@ -49,6 +49,14 @@
         {
           "category": "improvement",
           "text": "Improved cancelling of deploying and making companion packs into a safe cancel: a deployment stops after the current step and leaves out the steps not begun, the devices and steps left out are listed in the `Companion Pack` tab, and deploying again completes them; a make cancelled before the pack is written leaves no file"
+        },
+        {
+          "category": "improvement",
+          "text": "Updated the links to autojs6.com to their GitHub addresses (the domain expires in March 2027)"
+        },
+        {
+          "category": "dependency",
+          "text": "Upgraded AutoJs6 declaration files (`@sm003/autojs6-dts`) version 4.87.0 -> 4.88.0"
         }
       ]
     },

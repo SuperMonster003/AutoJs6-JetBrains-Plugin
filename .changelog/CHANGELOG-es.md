@@ -15,7 +15,7 @@
 
 # v1.1.0
 
-###### 2026/11/30
+###### 2026/12/05
 
 * `Sugerencia` La depuración requiere el plugin LSP4IJ 0.30.0 o posterior en el IDE (dependencia opcional; si falta, se ofrece instalarlo), y AutoJs6 6.8.1 o posterior con el plugin 3-Probe Debugger en el dispositivo (recién instalado, primero hay que activarlo en el centro de plugins de AutoJs6); adjuntarse automáticamente a los scripts Node.js requiere un IDE con el depurador de JavaScript (WebStorm, IntelliJ IDEA Ultimate); para depurar scripts TypeScript se recomienda el plugin TypeScript 0.7.0 o posterior, y para depurar scripts Node.js se necesita el plugin de entorno de ejecución Node.js 2.2.0 o posterior
 * `Sugerencia` La lista de plugins, el progreso por dispositivo y la cancelación segura de las acciones de paquetes complementarios necesitan la línea de comandos `autojs6-companion` 1.2.0 o posterior (`npm install -g autojs6-companion@latest`); con la línea de comandos 1.1.0, las acciones de paquetes complementarios funcionan como antes (nombres de plugins escritos a mano, sin progreso por dispositivo, cancelar solo deja de esperar)
@@ -27,6 +27,8 @@
 * `Nuevo` Progreso por dispositivo al desplegar en varios dispositivos: cuántos dispositivos han terminado y el paso en que está cada uno (descarga, instalación, entrega del paquete a AutoJs6, aplicación); al crear un paquete complementario se muestra lo que se descarga y se escribe
 * `Corrección` Problema por el que, con una conexión lenta, al ejecutar o guardar un proyecto grande (transferencia de más de unos 25 segundos) el IDE podía dar el dispositivo por inactivo y desconectarlo en plena transferencia
 * `Mejora` Mejorada la cancelación del despliegue y de la creación de paquetes complementarios, que pasa a ser una cancelación segura: un despliegue se detiene tras el paso en curso y omite los pasos no empezados, los dispositivos y pasos omitidos se listan en la pestaña `Companion Pack`, y volver a desplegar los completa; una creación cancelada antes de escribir el paquete no deja ningún archivo
+* `Mejora` Se reemplazaron los enlaces a autojs6.com por sus direcciones en GitHub (el dominio caduca en marzo de 2027)
+* `Dependencia` Actualizados los archivos de declaraciones de AutoJs6 (`@sm003/autojs6-dts`) versión 4.87.0 -> 4.88.0
 
 # v1.0.0
 

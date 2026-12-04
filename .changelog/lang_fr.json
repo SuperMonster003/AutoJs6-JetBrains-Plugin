@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/30",
+      "released_date": "2026/12/05",
       "entries": [
         {
           "category": "hint",
@@ -49,6 +49,14 @@
         {
           "category": "improvement",
           "text": "Amélioration de l'annulation du déploiement et de la création des packs compagnons, qui devient une annulation sûre: un déploiement s'arrête après l'étape en cours et laisse de côté les étapes non commencées, les appareils et étapes laissés de côté sont listés dans l'onglet `Companion Pack`, et un nouveau déploiement les complète; une création annulée avant l'écriture du pack ne laisse aucun fichier"
+        },
+        {
+          "category": "improvement",
+          "text": "Remplacement des liens vers autojs6.com par leurs adresses GitHub (ce domaine expire en mars 2027)"
+        },
+        {
+          "category": "dependency",
+          "text": "Mise à niveau des fichiers de déclaration AutoJs6 (`@sm003/autojs6-dts`) version 4.87.0 -> 4.88.0"
         }
       ]
     },

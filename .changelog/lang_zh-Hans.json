@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/30",
+      "released_date": "2026/12/05",
       "entries": [
         {
           "category": "hint",
@@ -49,6 +49,14 @@
         {
           "category": "improvement",
           "text": "部署与制作伴生包时的取消改为安全取消: 部署在当前步骤完成后停止, 没开始的步骤不再进行, 被跳过的设备与步骤列在 `Companion Pack` 标签中, 再部署一次即可补齐; 在写出伴生包之前取消制作时不留下文件"
+        },
+        {
+          "category": "improvement",
+          "text": "指向 autojs6.com 的链接改为 GitHub 上的地址 (该域名将于 2027 年 3 月到期)"
+        },
+        {
+          "category": "dependency",
+          "text": "升级 AutoJs6 声明文件 (`@sm003/autojs6-dts`) 版本 4.87.0 -> 4.88.0"
         }
       ]
     },

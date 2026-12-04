@@ -8,7 +8,7 @@
   },
   "$data": {
     "v1.1.0": {
-      "released_date": "2026/11/30",
+      "released_date": "2026/12/05",
       "entries": [
         {
           "category": "hint",
@@ -49,6 +49,14 @@
         {
           "category": "improvement",
           "text": "Mejorada la cancelación del despliegue y de la creación de paquetes complementarios, que pasa a ser una cancelación segura: un despliegue se detiene tras el paso en curso y omite los pasos no empezados, los dispositivos y pasos omitidos se listan en la pestaña `Companion Pack`, y volver a desplegar los completa; una creación cancelada antes de escribir el paquete no deja ningún archivo"
+        },
+        {
+          "category": "improvement",
+          "text": "Se reemplazaron los enlaces a autojs6.com por sus direcciones en GitHub (el dominio caduca en marzo de 2027)"
+        },
+        {
+          "category": "dependency",
+          "text": "Actualizados los archivos de declaraciones de AutoJs6 (`@sm003/autojs6-dts`) versión 4.87.0 -> 4.88.0"
         }
       ]
     },

@@ -15,7 +15,7 @@
 
 # v1.1.0
 
-###### 2026/11/30
+###### 2026/12/05
 
 * `Astuce` Le débogage nécessite le plugin LSP4IJ 0.30.0 ou ultérieur dans l'IDE (dépendance facultative, son installation est proposée s'il manque), ainsi qu'AutoJs6 6.8.1 ou ultérieur avec le plugin 3-Probe Debugger sur l'appareil (fraîchement installé, il doit d'abord être activé dans le centre de plugins d'AutoJs6); l'attachement automatique des scripts Node.js nécessite un IDE doté du débogueur JavaScript (WebStorm, IntelliJ IDEA Ultimate); le débogage des scripts TypeScript recommande le plugin TypeScript 0.7.0 ou ultérieur, celui des scripts Node.js nécessite le plugin d'exécution Node.js 2.2.0 ou ultérieur
 * `Astuce` La liste des plugins, la progression par appareil et l'annulation sûre des actions des packs compagnons nécessitent la ligne de commande `autojs6-companion` 1.2.0 ou ultérieure (`npm install -g autojs6-companion@latest`); avec la ligne de commande 1.1.0, les actions des packs compagnons fonctionnent comme avant (noms des plugins saisis à la main, pas de progression par appareil, l'annulation arrête seulement l'attente)
@@ -27,6 +27,8 @@
 * `Fonctionnalité` Progression par appareil lors d'un déploiement sur plusieurs appareils: le nombre d'appareils terminés et l'étape en cours sur chaque appareil (téléchargement, installation, remise du pack à AutoJs6, application); la création d'un pack compagnon affiche ce qui est téléchargé et écrit
 * `Correction` Problème où, sur une connexion lente, exécuter ou enregistrer un projet volumineux (transfert de plus d'environ 25 secondes) pouvait amener l'IDE à considérer l'appareil comme ne répondant plus et à le déconnecter en plein transfert
 * `Amélioration` Amélioration de l'annulation du déploiement et de la création des packs compagnons, qui devient une annulation sûre: un déploiement s'arrête après l'étape en cours et laisse de côté les étapes non commencées, les appareils et étapes laissés de côté sont listés dans l'onglet `Companion Pack`, et un nouveau déploiement les complète; une création annulée avant l'écriture du pack ne laisse aucun fichier
+* `Amélioration` Remplacement des liens vers autojs6.com par leurs adresses GitHub (ce domaine expire en mars 2027)
+* `Dépendance` Mise à niveau des fichiers de déclaration AutoJs6 (`@sm003/autojs6-dts`) version 4.87.0 -> 4.88.0
 
 # v1.0.0
 

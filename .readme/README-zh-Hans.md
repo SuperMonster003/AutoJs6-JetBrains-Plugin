@@ -90,7 +90,7 @@
 - 断点: 带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate) 使用 JavaScript 行断点, 其他 IDE 使用 LSP4IJ 的 DAP 断点; 两者都可以使用条件断点, 日志断点 (不暂停, 只输出) 以及 Debug 工具窗口中的变量与求值; 命中条件 (Hit condition) 只有 DAP 断点有, JavaScript 行断点没有这一项 (IDE 的断点界面本身不提供)
 - 通道 (默认自动选择): 经 ADB 连接的设备自动转发调试端口 (`adb forward`, 设备端口 `8347`); 经局域网连接的设备直接访问 `<手机地址>:8347`, 需要在 3-Probe Debugger 的设置中把 "监听范围" 设为 "局域网 (所有网络接口)"; 两者都不可用时经 AutoJs6 已有的开发连接隧道传输, 不需要额外的端口. `AutoJs6 Debug` 运行配置的 `Channel` 可以限定只用 TCP 或只用隧道
 - 局域网配对: 电脑第一次经局域网调试时, 手机上的 3-Probe Debugger 会询问是否允许, IDE 提示到手机上确认. 选择 "允许并记住" 后, 手机发来的配对密钥保存在 IDE 的密码存储 (Password Safe) 中, 之后手机不再询问, 电脑的地址变了也不再询问; "仅本次" 只放行这一次, "拒绝" 结束本次调试. 在手机上撤销这台电脑后, IDE 会删除保存的密钥, 下次调试时手机重新询问
-- Node.js 脚本 (例如 `.node.js`, `.mjs`, `.cjs`) 与 Node.js 项目: 带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate) 在启动后自动建立 "Attach to Node.js/Chrome" 调试会话, 断点, 单步, 调用栈与变量和调试电脑上的 Node.js 程序相同, 该会话随 AutoJs6 调试会话一起结束; 其他 IDE 不能附加, 改用 Chrome DevTools: 在 Chrome 中打开 `chrome://inspect`, 在 "Remote Target" 下找到端口为 `9229` 的条目并点 "inspect" (脚本等待期间, Chrome 把它显示为 `Node.js[<进程 ID>]` 与 `file:///`, 不显示脚本名; 点开之后, 脚本名出现在 "Sources" 中); 插件优先把电脑的 `9229` 端口转到手机, Chrome 默认就会查看这个端口, 端口被占用时通知里会给出另一个端口, 在 "Discover network targets" 旁的 "Configure..." 中加上 `127.0.0.1:<端口>` 即可. 这些步骤同时写在通知与调试控制台里, 脚本最多等待 120 秒 (3-Probe Debugger 低于 1.1.0 时为 30 秒). 通知里的 `devtools://` 地址也可以复制后粘贴到地址栏, 但从没打开过 DevTools 的 Chrome 配置会报 ERR_INVALID_URL. 经 ADB 时自动转发 Node.js 中继端口 `8348`; 不经 ADB 时电脑经局域网访问手机的 `8348`, 所以 "监听范围" 需要设为局域网, 只有隧道时无法附加
+- Node.js 脚本 (例如 `.node.js`, `.mjs`, `.cjs`) 与 Node.js 项目: 带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate) 在启动后自动建立 "Attach to Node.js/Chrome" 调试会话, 断点, 单步, 调用栈与变量和调试电脑上的 Node.js 程序相同, 该会话随 AutoJs6 调试会话一起结束; 其他 IDE 不能附加, 改用 Chrome DevTools: 在 Chrome 中打开 `chrome://inspect`, 在 "Remote Target" 下找到端口为 `9229` 的条目并点 "inspect" (脚本等待期间, Chrome 把它显示为 `Node.js[<进程 ID>]` 与 `file:///`, 不显示脚本名; 点开之后, 脚本名出现在 "Sources" 中); 插件优先把电脑的 `9229` 端口转到手机, Chrome 默认就会查看这个端口, 端口被占用时通知里会给出另一个端口, 在 "Discover network targets" 旁的 "Configure..." 中加上 `127.0.0.1:<端口>` 即可. 这些步骤同时写在通知与调试控制台里, 脚本最多等待 120 秒. 通知里的 `devtools://` 地址也可以复制后粘贴到地址栏, 但从没打开过 DevTools 的 Chrome 配置会报 ERR_INVALID_URL. 经 ADB 时自动转发 Node.js 中继端口 `8348`; 不经 ADB 时电脑经局域网访问手机的 `8348`, 所以 "监听范围" 需要设为局域网, 只有隧道时无法附加
 - 子脚本: `engines.execScript` / `execScriptFile` 启动的脚本默认在同一个会话中调试; 在 `AutoJs6 Debug` 运行配置中勾选为每个子脚本单独建立调试会话后, 每个子脚本各用一个会话 (需要 ADB 或局域网, 不能经隧道)
 - 附加到运行中的脚本: 在脚本中调用 `debugging.waitForAttach()` 等待调试器, 然后启动 `Request` 选为 `Attach` 的 `AutoJs6 Debug` 运行配置 (按脚本 ID 或名称匹配, 也可以等待下一个启动的脚本)
 
@@ -167,7 +167,7 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 
 ### v1.1.0
 
-###### 2026/11/30
+###### 2026/12/05
 
 * `提示` 调试需要 IDE 中的 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 缺少时会提示安装), 以及设备上的 AutoJs6 6.8.1 或更高版本与 3-Probe Debugger 插件 (刚安装的要先在 AutoJs6 的插件中心打开它的开关); Node.js 脚本的自动附加需要带 JavaScript 调试器的 IDE (WebStorm, IntelliJ IDEA Ultimate); 调试 TypeScript 脚本建议 TypeScript 插件 0.7.0 或更高版本, 调试 Node.js 脚本需要 Node.js 运行时插件 2.2.0 或更高版本
 * `提示` 伴生包命令的插件列表, 按设备显示的进度与安全取消需要命令行 `autojs6-companion` 1.2.0 或更高版本 (`npm install -g autojs6-companion@latest`); 命令行是 1.1.0 时伴生包命令照旧可用 (手动输入插件名, 不按设备显示进度, 取消时只停止等待)
@@ -179,6 +179,8 @@ F6 系列在 JetBrains IDE 中是重构快捷键, 因此默认快捷键是两段
 * `新增` 部署到多台设备时按设备显示进度: 已结束的台数, 以及每台设备正在进行的步骤 (下载, 安装, 交给 AutoJs6, 应用); 制作伴生包时显示正在下载与写入的内容
 * `修复` 连接较慢时, 运行或保存较大的项目 (传输超过约 25 秒) 可能在传输途中被 IDE 误判为设备没有响应而断开连接的问题
 * `优化` 部署与制作伴生包时的取消改为安全取消: 部署在当前步骤完成后停止, 没开始的步骤不再进行, 被跳过的设备与步骤列在 `Companion Pack` 标签中, 再部署一次即可补齐; 在写出伴生包之前取消制作时不留下文件
+* `优化` 指向 autojs6.com 的链接改为 GitHub 上的地址 (该域名将于 2027 年 3 月到期)
+* `依赖` 升级 AutoJs6 声明文件 (`@sm003/autojs6-dts`) 版本 4.87.0 -> 4.88.0
 
 ### v1.0.0
 
