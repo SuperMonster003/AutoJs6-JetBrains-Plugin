@@ -3,7 +3,7 @@
   "text_current_lowercase": "当前",
   "h2_languages": "语言 (Languages)",
   "p_tagline": "JetBrains IDE 的 AutoJs6 开发插件",
-  "p_status": "**状态**: 1.1.0 提供 VSCode 扩展的全部功能, 包括在设备上调试脚本 (需要 LSP4IJ 插件), 不同之处见下文的差异一节.",
+  "p_status": "**状态**: 已停止维护. AutoJs6 已于 2026 年 12 月 2 日宣布永久停止维护 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), 1.1.0 是本插件的最后一个版本, 提供 VSCode 扩展的全部功能, 包括在设备上调试脚本 (需要 LSP4IJ 插件), 不同之处见下文的差异一节.",
   "h2_install": "安装",
   "install_marketplace": "从 [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official) 安装: `Settings` > `Plugins` > `Marketplace`, 搜索 \"AutoJs6 Official\" (厂商 SuperMonster003) 并安装",
   "install_disk": "从磁盘安装: 在 [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases) 下载 `autojs6-jetbrains-plugin-<版本>-signed.zip`, 然后选择 `Settings` > `Plugins` > 齿轮图标 > `Install Plugin from Disk...`",

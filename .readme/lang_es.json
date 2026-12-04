@@ -3,7 +3,7 @@
   "text_current_lowercase": "actual",
   "h2_languages": "Idiomas",
   "p_tagline": "Plugin de desarrollo de AutoJs6 para los IDE de JetBrains",
-  "p_status": "**Estado**: la versión 1.1.0 ofrece todas las funciones de la extensión de VSCode, incluida la depuración de scripts en el dispositivo (requiere el plugin LSP4IJ); consulte las diferencias con la extensión de VSCode más abajo.",
+  "p_status": "**Estado**: sin mantenimiento. AutoJs6 anunció el fin definitivo de su mantenimiento el 2 de diciembre de 2026 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), y la versión 1.1.0 es la última versión de este plugin. Ofrece todas las funciones de la extensión de VSCode, incluida la depuración de scripts en el dispositivo (requiere el plugin LSP4IJ); consulte las diferencias con la extensión de VSCode más abajo.",
   "h2_install": "Instalación",
   "install_marketplace": "Desde [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, busque \"AutoJs6 Official\" (proveedor SuperMonster003) e instálelo",
   "install_disk": "Desde el disco: descargue `autojs6-jetbrains-plugin-<versión>-signed.zip` de [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases) y elija `Settings` > `Plugins` > icono de engranaje > `Install Plugin from Disk...`",

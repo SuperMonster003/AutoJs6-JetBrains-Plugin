@@ -33,7 +33,7 @@
   </p>
 </div>
 
-> **Estado**: la versión 1.1.0 ofrece todas las funciones de la extensión de VSCode, incluida la depuración de scripts en el dispositivo (requiere el plugin LSP4IJ); consulte las diferencias con la extensión de VSCode más abajo.
+> **Estado**: sin mantenimiento. AutoJs6 anunció el fin definitivo de su mantenimiento el 2 de diciembre de 2026 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), y la versión 1.1.0 es la última versión de este plugin. Ofrece todas las funciones de la extensión de VSCode, incluida la depuración de scripts en el dispositivo (requiere el plugin LSP4IJ); consulte las diferencias con la extensión de VSCode más abajo.
 
 ******
 

@@ -3,7 +3,7 @@
   "text_current_lowercase": "현재",
   "h2_languages": "언어 (Languages)",
   "p_tagline": "JetBrains IDE용 AutoJs6 개발 플러그인",
-  "p_status": "**상태**: 1.1.0 버전은 기기에서의 스크립트 디버깅 (LSP4IJ 플러그인 필요)을 포함해 VSCode 확장 기능의 모든 기능을 제공합니다. 다른 점은 아래의 VSCode 확장 기능과의 차이를 참고하세요.",
+  "p_status": "**상태**: 유지 관리 종료. AutoJs6는 2026년 12월 2일 유지 관리의 영구 종료를 발표했습니다 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)). 1.1.0 버전은 이 플러그인의 마지막 버전으로, 기기에서의 스크립트 디버깅 (LSP4IJ 플러그인 필요)을 포함해 VSCode 확장 기능의 모든 기능을 제공합니다. 다른 점은 아래의 VSCode 확장 기능과의 차이를 참고하세요.",
   "h2_install": "설치",
   "install_marketplace": "[JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official)에서: `Settings` > `Plugins` > `Marketplace`에서 \"AutoJs6 Official\"(공급업체 SuperMonster003)을 검색하여 설치",
   "install_disk": "디스크에서: [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases)에서 `autojs6-jetbrains-plugin-<버전>-signed.zip`을 내려받은 뒤 `Settings` > `Plugins` > 톱니바퀴 아이콘 > `Install Plugin from Disk...`를 선택",

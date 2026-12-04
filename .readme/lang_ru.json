@@ -3,7 +3,7 @@
   "text_current_lowercase": "текущий",
   "h2_languages": "Языки",
   "p_tagline": "Плагин для разработки на AutoJs6 в IDE JetBrains",
-  "p_status": "**Статус**: версия 1.1.0 даёт все возможности расширения VSCode, включая отладку скриптов на устройстве (нужен плагин LSP4IJ); отличия от расширения VSCode описаны ниже.",
+  "p_status": "**Статус**: больше не поддерживается. 2 декабря 2026 года AutoJs6 объявил о полном прекращении поддержки ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), версия 1.1.0 - последняя версия этого плагина. Она даёт все возможности расширения VSCode, включая отладку скриптов на устройстве (нужен плагин LSP4IJ); отличия от расширения VSCode описаны ниже.",
   "h2_install": "Установка",
   "install_marketplace": "Из [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, найдите \"AutoJs6 Official\" (поставщик SuperMonster003) и установите",
   "install_disk": "С диска: скачайте `autojs6-jetbrains-plugin-<версия>-signed.zip` из [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases), затем выберите `Settings` > `Plugins` > значок шестерёнки > `Install Plugin from Disk...`",

@@ -3,7 +3,7 @@
   "text_current_lowercase": "الحالية",
   "h2_languages": "اللغات",
   "p_tagline": "إضافة تطوير AutoJs6 لبيئات تطوير JetBrains",
-  "p_status": "**الحالة**: يوفر الإصدار 1.1.0 كل ميزات إضافة VSCode, بما فيها تنقيح السكربتات على الجهاز (يتطلب إضافة LSP4IJ); راجع الاختلافات عن إضافة VSCode أدناه.",
+  "p_status": "**الحالة**: توقفت الصيانة. أعلن AutoJs6 في 2 ديسمبر 2026 التوقف الدائم عن الصيانة ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), والإصدار 1.1.0 هو الإصدار الأخير من هذه الإضافة. يوفر كل ميزات إضافة VSCode, بما فيها تنقيح السكربتات على الجهاز (يتطلب إضافة LSP4IJ); راجع الاختلافات عن إضافة VSCode أدناه.",
   "h2_install": "التثبيت",
   "install_marketplace": "من [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36490-autojs6-official): `Settings` > `Plugins` > `Marketplace`, ابحث عن \"AutoJs6 Official\" (المورّد SuperMonster003) وثبّته",
   "install_disk": "من القرص: نزّل `autojs6-jetbrains-plugin-<version>-signed.zip` من [GitHub Releases](https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin/releases), ثم اختر `Settings` > `Plugins` > أيقونة الترس > `Install Plugin from Disk...`",

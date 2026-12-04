@@ -10,6 +10,7 @@
     <vendor url="https://github.com/SuperMonster003">SuperMonster003</vendor>
 
     <description><![CDATA[
+<p><b>No longer maintained.</b> AutoJs6 announced its permanent end of maintenance on December 2, 2026, and this plugin is no longer updated. AutoJs6 6.8.1 is the final version of AutoJs6. The source code and past discussions stay on <a href="https://github.com/SuperMonster003/AutoJs6-JetBrains-Plugin">GitHub</a>.</p>
 <p>Develop <a href="https://github.com/SuperMonster003/AutoJs6">AutoJs6</a> scripts in IntelliJ-based IDEs:
 connect Android devices running AutoJs6, run, stop and debug scripts, view device logs, save files, sync projects
 and manage device files.</p>
@@ -43,6 +44,7 @@ confirm (adb, updates of the declaration files). LAN debugging pairing keys are 
 of the IDE (Password Safe).
 The companion pack command line accesses the official plugin index when you inspect, deploy or make a pack.
 The local HTTP command bridge accepts requests from this computer only by default.</p>
+<p><b>已停止维护.</b> AutoJs6 已于 2026 年 12 月 2 日宣布永久停止维护, 本插件不再更新, AutoJs6 的最后一个版本是 6.8.1. 源码与历史讨论保留在 GitHub.</p>
 <p>在基于 IntelliJ 平台的 IDE 中开发 AutoJs6 脚本: 连接设备 (局域网, 二维码, ADB), 运行与停止脚本, 查看日志,
 保存文件, 同步项目, 管理设备文件, 检查, 部署与制作伴生包, 以及在设备上调试脚本. 需要 IntelliJ 平台 2024.2
 或更高版本的 IDE, 设备上需要 AutoJs6 6.8.0 或更高版本. 调试需要 LSP4IJ 插件 0.30.0 或更高版本 (可选依赖, 第一次调试时提示安装),

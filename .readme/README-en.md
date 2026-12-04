@@ -33,7 +33,7 @@
   </p>
 </div>
 
-> **Status**: version 1.1.0 offers all features of the VSCode extension, including debugging scripts on the device (needs the LSP4IJ plugin); see the differences from the VSCode extension below.
+> **Status**: no longer maintained. AutoJs6 announced its permanent end of maintenance on December 2, 2026 ([#603](https://github.com/SuperMonster003/AutoJs6/issues/603)), and version 1.1.0 is the final version of this plugin. It offers all features of the VSCode extension, including debugging scripts on the device (needs the LSP4IJ plugin); see the differences from the VSCode extension below.
 
 ******
 
