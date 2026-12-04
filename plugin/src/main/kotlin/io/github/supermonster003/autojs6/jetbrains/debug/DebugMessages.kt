@@ -20,7 +20,7 @@ import java.awt.datatransfer.StringSelection
 /** Texts and notifications of debugging (3-Probe P9.2), worded like the VSCode extension (`debug.ts`). */
 object DebugMessages {
 
-    const val DEBUG_DOCS_URL: String = "https://docs.autojs6.com/#/debugScripts"
+    const val DEBUG_DOCS_URL: String = "https://supermonster003.github.io/AutoJs6-Documentation/#/debugScripts"
     const val AUTOJS6_RELEASES_URL: String = "https://github.com/SuperMonster003/AutoJs6/releases/"
 
     /** The relay texts in the plugin language. */

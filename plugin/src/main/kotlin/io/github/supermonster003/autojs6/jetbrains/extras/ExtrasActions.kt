@@ -23,7 +23,7 @@ import io.github.supermonster003.autojs6.jetbrains.connection.toolwindow.AutoJs6
 import io.github.supermonster003.autojs6.jetbrains.project.AutoJs6Projects
 import io.github.supermonster003.autojs6.jetbrains.run.ScriptSources
 
-/** "View Online Documentation" (P6.6, extension command `viewDocument`): opens docs.autojs6.com in the browser. */
+/** "View Online Documentation" (P6.6, extension command `viewDocument`): opens the AutoJs6 documentation in the browser. */
 class ViewDocumentAction : DumbAwareAction() {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
@@ -31,7 +31,7 @@ class ViewDocumentAction : DumbAwareAction() {
     override fun actionPerformed(e: AnActionEvent) = browser(DOCS_URL)
 
     companion object {
-        const val DOCS_URL: String = "https://docs.autojs6.com/"
+        const val DOCS_URL: String = "https://supermonster003.github.io/AutoJs6-Documentation/"
 
         /** Opens a URL; tests replace it so that no browser starts. */
         @Volatile

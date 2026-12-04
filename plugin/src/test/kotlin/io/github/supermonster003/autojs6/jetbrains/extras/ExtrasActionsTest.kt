@@ -85,7 +85,7 @@ class ExtrasActionsTest : BasePlatformTestCase() {
         ViewDocumentAction.browser = { opened += it }
         val action = action(ExtrasActionIds.VIEW_DOCUMENT)
         action.actionPerformed(event(action, project))
-        assertEquals(listOf("https://docs.autojs6.com/"), opened)
+        assertEquals(listOf("https://supermonster003.github.io/AutoJs6-Documentation/"), opened)
     }
 
     fun testNewScriptFileCreatesAndOpensAJavaScriptScratchFile() {

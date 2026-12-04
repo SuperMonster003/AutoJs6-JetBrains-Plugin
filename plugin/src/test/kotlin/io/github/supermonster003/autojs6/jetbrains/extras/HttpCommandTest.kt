@@ -73,7 +73,7 @@ class HttpCommandTest {
         assertEquals(file, HttpRequest.refinePath(file.toUri().toString()))
         assertEquals(file, HttpRequest.refinePath(file.toString()))
         assertEquals(file, HttpRequest.refinePath("  $file  "))
-        assertNull("only file URIs name local files", HttpRequest.refinePath("https://docs.autojs6.com/a.js"))
+        assertNull("only file URIs name local files", HttpRequest.refinePath("https://supermonster003.github.io/AutoJs6-Documentation/a.js"))
         assertNull(HttpRequest.refinePath("   "))
         assertNull(HttpRequest("run", null).localPath())
     }
