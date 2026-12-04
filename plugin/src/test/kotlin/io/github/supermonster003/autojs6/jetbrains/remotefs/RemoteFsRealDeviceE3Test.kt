@@ -76,7 +76,8 @@ import javax.swing.tree.DefaultMutableTreeNode
 import kotlin.random.Random
 
 /**
- * E3 of P5 (device files) against a real device with AutoJs6 6.8.0+ (debuggable host, for `run-as`). Skipped unless
+ * E3 of P5 (device files) against a real device with AutoJs6 6.8.0+ (a debuggable host takes the helper script through `run-as`, a release host from the shared
+ * Download folder). Skipped unless
  * `AUTOJS6_E3_SERIAL` names the device; `AUTOJS6_E3_REPORT` (optional) receives one PASS / FAIL line per check.
  *
  *     AUTOJS6_E3_SERIAL=<serial> AUTOJS6_E3_REPORT=<file> ./gradlew :plugin:test --tests "*RemoteFsRealDeviceE3Test*" --rerun
@@ -692,15 +693,31 @@ class RemoteFsRealDeviceE3Test : BasePlatformTestCase() {
             } finally {
                 local.delete()
             }
-            shell("chmod 644 $TMP_PATH && run-as $PKG sh -c 'mkdir -p files && cp $TMP_PATH files/$NAME'; rm -f $TMP_PATH")
+            val path = place()
             adb("logcat", "-c")
-            shell("am start -n $RUN_INTENT -e path /data/user/0/$PKG/files/$NAME")
-            val deadline = System.currentTimeMillis() + 25_000
-            while (System.currentTimeMillis() < deadline) {
-                markerLines().firstOrNull { expect.containsMatchIn(it) }?.let { return it }
-                Thread.sleep(400)
+            shell("am start -n $RUN_INTENT -e path $path")
+            try {
+                val deadline = System.currentTimeMillis() + 25_000
+                while (System.currentTimeMillis() < deadline) {
+                    markerLines().firstOrNull { expect.containsMatchIn(it) }?.let { return it }
+                    Thread.sleep(400)
+                }
+                return null
+            } finally {
+                if (path == SHARED_PATH) shell("rm -f $SHARED_PATH")
             }
-            return null
+        }
+
+        /**
+         * Puts the pushed helper where `RunIntentActivity` runs it from: the host's files directory through `run-as` on a
+         * debuggable host, or the shared Download folder on a release host such as the published AutoJs6 6.8.1, which
+         * `run-as` refuses (deleted there as soon as the helper has answered).
+         */
+        private fun place(): String {
+            val placed = shell("chmod 644 $TMP_PATH && run-as $PKG sh -c 'mkdir -p files && cp $TMP_PATH files/$NAME && echo $PLACED'")
+            val path = if (PLACED in placed) "/data/user/0/$PKG/files/$NAME" else SHARED_PATH.also { shell("cp $TMP_PATH $it") }
+            shell("rm -f $TMP_PATH")
+            return path
         }
 
         private fun markerLines(): List<String> = adb("logcat", "-d", "-v", "brief").lines()
@@ -708,7 +725,7 @@ class RemoteFsRealDeviceE3Test : BasePlatformTestCase() {
             .map { it.substringAfter("$MARKER ").trim().removeSuffix("\"}}") }
 
         fun cleanup() {
-            shell("run-as $PKG rm -f files/$NAME; rm -f $TMP_PATH")
+            shell("run-as $PKG rm -f files/$NAME; rm -f $TMP_PATH $SHARED_PATH")
         }
 
         companion object {
@@ -716,6 +733,8 @@ class RemoteFsRealDeviceE3Test : BasePlatformTestCase() {
             const val RUN_INTENT = "$PKG/org.autojs.autojs.external.open.RunIntentActivity"
             const val NAME = "aj6-jb-p5-e3-helper.js"
             const val TMP_PATH = "/data/local/tmp/$NAME"
+            const val SHARED_PATH = "/sdcard/Download/$NAME"
+            const val PLACED = "AJ6JBE3-PLACED"
             const val MARKER = "AJ6JBE3"
         }
     }

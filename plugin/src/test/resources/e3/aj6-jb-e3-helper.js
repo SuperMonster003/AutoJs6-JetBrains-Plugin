@@ -1,4 +1,5 @@
-// Host helper of RealDeviceE3Test (JetBrains plugin P2, E3). Run by RunIntentActivity from the host's files directory;
+// Host helper of RealDeviceE3Test (JetBrains plugin P2, E3). Run by RunIntentActivity from the host's files directory
+// (a debuggable host) or from the shared Download folder (a release host);
 // prints one marker line per action to logcat. No tokens or ids are printed.
 let host = org.autojs.autojs.AutoJs.getInstance();
 let getters = host.getClass().getMethods();
@@ -85,6 +86,18 @@ if (mode === 'state') {
         while (String(owner.getState().getValue().getState()) !== 'STOPPED' && Date.now() < deadline) sleep(200);
     }
     out(mode + ' ' + owner.getState().getValue().getState());
+} else if (mode === 'project-caches') {
+    // Folders of the project cache (run_project unpacks there) whose project.json names arg; arg2 'remove' deletes them.
+    let root = new java.io.File(context.getCacheDir(), 'remote_project');
+    let dirs = root.listFiles() || [];
+    let found = 0, removed = 0;
+    for (let i = 0; i < dirs.length; i++) {
+        let json = new java.io.File(dirs[i], 'project.json');
+        if (!json.isFile() || String(files.read(json.getPath())).indexOf(arg) < 0) continue;
+        found++;
+        if (arg2 === 'remove' && files.removeDir(dirs[i].getPath())) removed++;
+    }
+    out('project-caches ' + found + ' removed=' + removed);
 } else if (mode === 'scripts' || mode === 'stop-others') {
     // DebugRealDeviceE3Test: how many other scripts run (the run stops its leftovers only when none ran before it).
     let me = engines.myEngine(), count = 0;

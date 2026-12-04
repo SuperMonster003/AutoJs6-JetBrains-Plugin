@@ -279,16 +279,29 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
 
         fun cat(path: String): String = shell("cat '$path'")
 
+        /** Whether `run-as` works: a debuggable host. The published AutoJs6 is a release build, its files are reached by the helper. */
+        private val debuggable: Boolean by lazy { shell("run-as $PKG id").contains("uid=") }
+
         /** Deletes the files `<tag>*` that the checks saved, and the host's cache of the project that `runProject` sent. */
         fun removeSaved(tag: String) {
             shell("find /storage/emulated/0/ -maxdepth 5 -name '$tag*' -exec rm -rf {} + 2>/dev/null")
-            for (dir in projectCaches(tag)) shell("run-as $PKG rm -rf '$dir'")
+            if (debuggable) for (dir in projectCaches(tag)) shell("run-as $PKG rm -rf '$dir'")
+            else helper("project-caches", tag, "remove", expect = Regex("^project-caches "))
         }
 
-        /** Folders of the host's project cache (`run_project` unpacks there) whose `project.json` names [tag]. */
+        /**
+         * Folders of the host's project cache (`run_project` unpacks there) whose `project.json` names [tag]. On a release
+         * host the helper counts them (placeholders stand for the folders; a helper that does not answer counts as one).
+         */
         fun projectCaches(tag: String): List<String> =
-            shell("run-as $PKG sh -c 'grep -l $tag $PROJECT_CACHE/*/project.json 2>/dev/null'").lines().map { it.trim() }
-                .filter { it.startsWith("$PROJECT_CACHE/") && it.endsWith("/project.json") }.map { it.removeSuffix("/project.json") }
+            if (debuggable) {
+                shell("run-as $PKG sh -c 'grep -l $tag $PROJECT_CACHE/*/project.json 2>/dev/null'").lines().map { it.trim() }
+                    .filter { it.startsWith("$PROJECT_CACHE/") && it.endsWith("/project.json") }.map { it.removeSuffix("/project.json") }
+            } else {
+                val count = helper("project-caches", tag, expect = Regex("^project-caches "))
+                    ?.removePrefix("project-caches ")?.substringBefore(' ')?.toIntOrNull() ?: 1
+                List(count) { "$PROJECT_CACHE/<$tag $it>" }
+            }
 
         /** Runs the helper and returns its first marker line that matches [expect] (`null` after 25 s). */
         fun helper(mode: String, arg: String = "", arg2: String = "", expect: Regex): String? {
@@ -300,15 +313,31 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             } finally {
                 local.delete()
             }
-            shell("chmod 644 $TMP_PATH && run-as $PKG sh -c 'mkdir -p files && cp $TMP_PATH files/$NAME'; rm -f $TMP_PATH")
+            val path = place()
             adb("logcat", "-c")
-            shell("am start -n $RUN_INTENT -e path /data/user/0/$PKG/files/$NAME")
-            val deadline = System.currentTimeMillis() + 25_000
-            while (System.currentTimeMillis() < deadline) {
-                markerLines().firstOrNull { expect.containsMatchIn(it) }?.let { return it }
-                Thread.sleep(400)
+            shell("am start -n $RUN_INTENT -e path $path")
+            try {
+                val deadline = System.currentTimeMillis() + 25_000
+                while (System.currentTimeMillis() < deadline) {
+                    markerLines().firstOrNull { expect.containsMatchIn(it) }?.let { return it }
+                    Thread.sleep(400)
+                }
+                return null
+            } finally {
+                if (path == SHARED_PATH) shell("rm -f $SHARED_PATH")
             }
-            return null
+        }
+
+        /**
+         * Puts the pushed helper where `RunIntentActivity` runs it from: the host's files directory through `run-as` on a
+         * debuggable host, or the shared Download folder on a release host such as the published AutoJs6 6.8.1, which
+         * `run-as` refuses (deleted there as soon as the helper has answered).
+         */
+        private fun place(): String {
+            val placed = shell("chmod 644 $TMP_PATH && run-as $PKG sh -c 'mkdir -p files && cp $TMP_PATH files/$NAME && echo $PLACED'")
+            val path = if (PLACED in placed) "/data/user/0/$PKG/files/$NAME" else SHARED_PATH.also { shell("cp $TMP_PATH $it") }
+            shell("rm -f $TMP_PATH")
+            return path
         }
 
         private fun markerLines(): List<String> = adb("logcat", "-d", "-v", "brief").lines()
@@ -316,17 +345,19 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             .map { it.substringAfter("$MARKER ").trim().removeSuffix("\"}}") }
 
         fun cleanup() {
-            shell("run-as $PKG rm -f files/$NAME; rm -f $TMP_PATH")
+            shell("run-as $PKG rm -f files/$NAME; rm -f $TMP_PATH $SHARED_PATH")
         }
 
         fun helperLeft(): Boolean =
-            shell("ls $TMP_PATH 2>/dev/null; run-as $PKG ls files/$NAME 2>/dev/null").lines().any { it.trim().endsWith(NAME) }
+            shell("ls $TMP_PATH $SHARED_PATH 2>/dev/null; run-as $PKG ls files/$NAME 2>/dev/null").lines().any { it.trim().endsWith(NAME) }
 
         companion object {
             const val PKG = "org.autojs.autojs6"
             const val RUN_INTENT = "$PKG/org.autojs.autojs.external.open.RunIntentActivity"
             const val NAME = "aj6-jb-e3-helper.js"
             const val TMP_PATH = "/data/local/tmp/$NAME"
+            const val SHARED_PATH = "/sdcard/Download/$NAME"
+            const val PLACED = "AJ6JBE3-PLACED"
             const val MARKER = "AJ6JBE3"
             const val PROJECT_CACHE = "cache/remote_project"
         }
