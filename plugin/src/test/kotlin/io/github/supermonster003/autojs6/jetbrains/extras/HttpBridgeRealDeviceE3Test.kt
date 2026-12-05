@@ -305,7 +305,10 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
 
         /** Runs the helper and returns its first marker line that matches [expect] (`null` after 25 s). */
         fun helper(mode: String, arg: String = "", arg2: String = "", expect: Regex): String? {
-            val script = helperSource.replace("%MODE%", mode).replace("%ARG%", arg).replace("%ARG2%", arg2).replace("%MARKER%", MARKER)
+            // A marker of its own per run: the project cache is counted after it was removed, and the log may still hold the
+            // line of the removal (logcat -c does not always clear it in time), which the same marker would match.
+            val marker = "$MARKER-${System.nanoTime().toString(36)}"
+            val script = helperSource.replace("%MODE%", mode).replace("%ARG%", arg).replace("%ARG2%", arg2).replace("%MARKER%", marker)
             val local = FileUtil.createTempFile("aj6-jb-e3", ".js")
             try {
                 local.writeText(script)
@@ -319,7 +322,7 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             try {
                 val deadline = System.currentTimeMillis() + 25_000
                 while (System.currentTimeMillis() < deadline) {
-                    markerLines().firstOrNull { expect.containsMatchIn(it) }?.let { return it }
+                    markerLines(marker).firstOrNull { expect.containsMatchIn(it) }?.let { return it }
                     Thread.sleep(400)
                 }
                 return null
@@ -340,9 +343,9 @@ class HttpBridgeRealDeviceE3Test : RunTestCase() {
             return path
         }
 
-        private fun markerLines(): List<String> = adb("logcat", "-d", "-v", "brief").lines()
-            .filter { "$MARKER " in it }
-            .map { it.substringAfter("$MARKER ").trim().removeSuffix("\"}}") }
+        private fun markerLines(marker: String): List<String> = adb("logcat", "-d", "-v", "brief").lines()
+            .filter { "$marker " in it }
+            .map { it.substringAfter("$marker ").trim().removeSuffix("\"}}") }
 
         fun cleanup() {
             shell("run-as $PKG rm -f files/$NAME; rm -f $TMP_PATH $SHARED_PATH")
